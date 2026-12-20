@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　05</div>
+<div id="brand"> NIGHT CIRCUIT　/　06</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2281,23 +2281,26 @@ function fight(delta=1000/60){
  const [a,b]=actors,dist=abs(a.x-b.x),high=Math.max(a.y,b.y);
  const contacts=actors.map(f=>f.contact).filter(h=>h&&tick-h.at>=0&&tick-h.at<38).sort((x,y)=>y.at-x.at);
  const h=contacts[0],age=h?tick-h.at:40;
- const power=!!h?.special,ko=phase==='end'&&msg==='K.O.',still=book||paused||net.hold||screen==='done';
+ const power=!!h?.special,parry=!!h?.perfect,riposte=!!h?.riposte,ko=phase==='end'&&msg==='K.O.',still=book||paused||net.hold||screen==='done';
  const frameStep=still?0:clamp(delta*.06,0,4),ease=v=>1-(1-v)**frameStep;
  let pulse=!reduceMotion&&h&&!h.guard?(power?smooth((age+1)/5)*(1-smooth((age-11)/22)):h.heavy?(1-smooth(age/18))*.29:0):0;
+ const parryPulse=!reduceMotion&&parry?smooth((age+1)/3)*(1-smooth((age-5)/12)):0;
+ const ripostePulse=!reduceMotion&&riposte?(1-smooth(age/21))*.62:0;
+ const defensePulse=Math.max(parryPulse,ripostePulse);
  const peak=power?pulse:0;
  let z=clamp(1320/(dist+455),1.015,1.37)-.28*smooth((high-22)/138);
  if(phase==='intro')z+=.12*(1-smooth(elapsed/58));
  z=clamp(z,1.015,1.54);
  if(!reduceMotion&&actors.some(f=>f.act?.lock))z+=.095;
- if(dist<500)z+=pulse*.55;
- zoom+=(z-zoom)*ease(power&&age<14?.36:high>60?.24:.118);
+ if(dist<500)z+=pulse*.55+parryPulse*.17+ripostePulse*.24;
+ zoom+=(z-zoom)*ease(power&&age<14?.36:defensePulse>.05?.29:high>60?.24:.118);
  const maxCam=Math.max(0,640-640/zoom);
  const target=clamp(640-(a.x+b.x)/2,-maxCam,maxCam);
- const focus=h&&power?clamp((a.x+b.x)*.5-h.x,-55,55)*pulse:0;
+ const focus=h&&(power||defensePulse>.01)?clamp((a.x+b.x)*.5-h.x,-55,55)*Math.max(pulse,defensePulse):0;
  cam=clamp(cam+(target+focus-cam)*ease(.18),-maxCam,maxCam);
  const bounce=reduceMotion?0:shake*(stop>0?Math.max(.1,1-age*.088):.66);
- const ty=575+Math.min((zoom-1)*47,34)+peak*64+clamp((high-56)*.32,0,65);
- const tiltTo=reduceMotion?0:peak*(h?.dir||1)*-.043;
+ const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+clamp((high-56)*.32,0,65);
+ const tiltTo=reduceMotion?0:(peak*-.043+parryPulse*.014-ripostePulse*.027)*(h?.dir||1);
  tilt+=(tiltTo-tilt)*ease(.32);
  fill('#070b1b',0,0,1280,720);
  c.save();c.translate(640+Math.sin(tick*2.03)*bounce,ty+Math.cos(tick*2.3)*bounce*.59);
@@ -2311,6 +2314,16 @@ function fight(delta=1000/60){
  for(const o of balls)projectile(o);
  drawFx();for(const hit of contacts)shock(hit,true);
  c.restore();
+ if(defensePulse>.01){
+  // Screen-space lensing makes the defensive turn readable without covering
+  // either fighter or changing the underlying timing and damage rules.
+  const lensX=640+(h.x-640+cam)*zoom,lensY=ty+(h.y-575)*zoom;
+  const lens=c.createRadialGradient(lensX,lensY,22,lensX,lensY,parry?410:350);
+  lens.addColorStop(0,parry?'#eaffff00':'#fff0df00');
+  lens.addColorStop(.34,parry?'#9befff12':'#ffaf7220');
+  lens.addColorStop(1,parry?'#07172fa6':'#28100c91');
+  c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=lens;c.fillRect(0,0,1280,720);c.restore()
+ }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
  if(peak<.86){c.save();c.globalAlpha=1-smooth(peak/.86);hud();c.restore()}
  if(peak>0){

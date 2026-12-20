@@ -690,16 +690,24 @@ function classicImages(){
  const ratio=side/768;
  head.drawImage(bust.canvas,(372-285)*ratio,13*ratio,570*ratio,570*ratio,0,0,384,384);
  head.globalCompositeOperation='destination-in';originalTang(head,192,192,384);
- // Feather the nape inside the ear, keeping the silhouette at the chin.
- const full=square(384);full.drawImage(head.canvas,0,0);
- const nape=head.createLinearGradient(99,275,71,309);
- nape.addColorStop(0,'#fff');nape.addColorStop(1,'#fff0');
- head.fillStyle=nape;head.fillRect(0,0,384,384);
- const shade=square(512);shade.filter='blur(18px)';
- shade.drawImage(full.canvas,64,64);shade.filter='none';
- shade.globalCompositeOperation='source-in';shade.fillStyle='rgba(54,20,7,.56)';
- shade.fillRect(0,0,512,512);
- tangImages={bust:bust.canvas,head:head.canvas,full:full.canvas,shade:shade.canvas};return tangImages
+ // The atlas and portrait have different pixel densities. Keep the original
+ // portrait for closeups and prefilter the in-game material just once.
+ const skull=square(320),mat=square(320);
+ mat.drawImage(bust.canvas,0,0,320,320);
+ skull.save();skull.scale(320/side,320/side);
+ skull.beginPath();skull.moveTo(0,0);skull.lineTo(side,0);skull.lineTo(side,744);
+ skull.lineTo(889,751);skull.bezierCurveTo(874,793,881,849,849,893);
+ skull.quadraticCurveTo(833,924,758,931);
+ skull.bezierCurveTo(650,927,475,861,395,761);
+ skull.lineTo(303,726);skull.lineTo(0,726);skull.closePath();
+ skull.clip();skull.drawImage(mat.canvas,0,0,side,side);skull.restore();
+ const soft=skull.createLinearGradient(380,689,326,759);
+ soft.addColorStop(0,'white');soft.addColorStop(1,'#fff0');
+ skull.globalCompositeOperation='destination-in';
+ skull.scale(320/side,320/side);skull.fillStyle=soft;skull.fillRect(0,0,side,side);
+ const gameHead=square(186),gameTurn=square(142);
+ gameHead.drawImage(skull.canvas,0,0,186,186);gameTurn.drawImage(head.canvas,0,0,142,142);
+ tangImages={bust:bust.canvas,head:gameHead.canvas,full:gameTurn.canvas,mat:mat.canvas};return tangImages
 }
 function classicBust(g,x,y,h){
  g.drawImage(classicImages().bust,x,y,h,h)
@@ -715,16 +723,16 @@ const tangRig=[
  [1046,483,79,3,[1008,493,1027,495,1046,505,1076,508,1085,506],[1009,495,1030,501,1049,508,1084,510,1099,511,1080,539,1006,537]],
  [172,875,79,0,[136,893,151,883,177,901,199,904,211,902],[183,931,196,903,209,904,224,920,213,942]],
  [507,882,79,0,[468,893,482,886,509,903,526,913,551,908],[495,949,504,921,518,917,532,928,523,952]],
- [946,885,78,-55,[899,911,935,911,954,890,981,894,1002,902],null,true],
+ [946,885,78,-55,[898,917,943,916,954,912,964,912,982,916,988,916,989,909,1001,906],null,true],
  [259,138,80,1,[222,146,237,144,267,161,288,178,298,178]],
  [634,100,79,1,[594,109,608,105,638,121,663,135,673,137],[630,158,645,134,659,132,675,148,661,171]],
- [1035,104,76,-23,[994,130,1024,119,1058,113,1072,109,1080,100,1073,66],null,true],
+ [1035,104,76,-23,[991,137,1019,134,1036,140,1055,147,1058,151,1059,134,1069,126,1073,121,1070,108,1074,104,1076,68],null,true],
  [212,559,83,0,[172,565,186,569,207,580,234,582,255,582],[174,622,191,593,203,594,219,609,208,627]],
  [513,558,83,0,[473,569,492,566,520,583,546,580,554,574],[526,602,534,599,552,598,567,614,540,624]],
  [1066,510,78,0,[1027,523,1040,517,1086,541,1106,547]],
  [241,950,79,1,[204,965,222,964,245,978,268,982,286,979],[211,968,232,977,255,990,290,985,289,1011,220,1013]],
  [454,1170,77,-88,[405,1218,463,1218,461,1180,473,1159,485,1150,492,1133],null,true],
- [1048,900,70,-17,[1017,874,1023,907,1029,914,1053,914,1079,927,1084,927],[985,805,1055,805,1042,843,1017,868,1025,901,1020,930,991,923],true],
+ [1048,900,70,-17,[1027,864,1016,880,1022,912,1031,925,1054,934,1062,944,1064,931,1084,926],[985,805,1026,805,1016,879,1024,902,1022,923,1015,932,990,925],true],
  [192,51,78,0,[157,71,171,65,194,78,216,87,229,89]],
  [634,69,79,0,[596,79,610,77,635,92,660,108,670,108]],
  [1080,74,78,0,[1043,87,1059,81,1088,99,1101,111,1120,115]],
@@ -733,7 +741,7 @@ const tangRig=[
  [1045,477,78,3,[1008,493,1023,496,1043,505,1066,503,1088,505],[1010,496,1029,499,1044,505,1072,504,1096,508,1091,540,1008,532]],
  [135,891,79,0,[97,906,116,899,142,919,163,928,175,929]],
  [670,1066,79,83,[653,1019,653,1040,645,1056,639,1073,637,1090,669,1090,684,1102,725,1102],[615,1123,620,1097,635,1086,653,1087,672,1096,677,1120],true],
- [941,1016,81,-20,[894,1044,930,1037,958,1037,981,1046,995,1047],null,true]
+ [941,1016,81,-20,[895,1053,923,1049,950,1061,966,1065,968,1050,981,1044,995,1047],null,true]
 ];
 // Each row follows the shirt opening behind the ear, then the front of
 // the collar. The remaining points trace the sleeve or glove on the far side.
@@ -768,7 +776,7 @@ const collarEdges=[
 // The far sleeve is behind the old photographed chin. Extend the cloth
 // into this small occluded area before laying the neck and glove over it.
 const farShoulder={
- 0:[-5,33,7,32,17,36,29,42,21,48,-6,47],
+ 0:[-6,25,3,24,8,29,14,35,25,41,21,48,-6,47],
  2:[-5,31,9,31,23,35,19,47,-8,44],
  4:[-3,26,10,24,22,25,32,26,32,40,0,41],
  7:[-3,30,8,28,21,26,29,25,30,40,-4,40],
@@ -782,7 +790,7 @@ const farShoulder={
  22:[-5,31,10,30,24,32,34,35,20,47,-6,44]
 };
 actionFrames[0].forEach((frame,i)=>{
- const t=tangRig[i],edge=collarEdges[i];frame[7]=t;
+ const t=tangRig[i],edge=collarEdges[i];frame[7]=t;t[9]=i;
  if(!edge)return;
  const [cx,cy]=t;
  const end=edge[1].slice();
@@ -794,9 +802,50 @@ restFrames[0]=[0,-23,20,-8].map(pitch=>{
  const frame=actionFrames[0][0].slice();
  frame[6]=158*1.78*409/405/modelScale[0];frame[8]=pitch;return frame
 });
+// Rigid facial landmarks are measured on the same photo as the
+// shoulder and neck. Only the joint at the base of the skull pivots.
+const tangOffsets={0:[-6,-2.8,.89],1:[-5,-1,.89],2:[-4,-3,.89],3:[-5,-1,.90],
+    6:[-5,-1,.89],7:[-5,-1,.89],13:[-3,1.5,.90],14:[-4,2,.91],18:[-1,2,.89],
+    20:[-5,-1,.89],22:[-4,-1,.90],24:[-4,-3,.90],
+    5:[-4,0,.90],8:[2,2,.91],11:[2,2,.92],16:[2,0,.93],
+    17:[-1,2,.94],23:[-4,0,.90],25:[-2,0,.92],26:[0,2,.91]};
+const tangMount=tangRig.map((t,n)=>tangOffsets[n]||[-4,-1.5,.90]);
+function upperBody(g,images,part,rot){
+ const [cx,cy,size,,,,,collar,,n]=part;
+ const [ox,oy,k]=tangMount[n];
+ const s=size*k/931,px=ox+(438-607)*s,py=oy+(649-487)*s;
+ const angle=Math.atan(rot*1.65)*.54,cs=Math.cos(angle)*s,sn=Math.sin(angle)*s;
+ const mount=([u,v])=>[px+(u-438)*cs-(v-649)*sn,py+(u-438)*sn+(v-649)*cs];
+ const [x0,y0,x1,y1,x2,y2,x3,y3,x4,y4]=collar;
+ const [hx,hy]=mount([268,595]),[jx,jy]=mount([728,890]);
+ const [neckX,neckY]=mount([310,745]);
+ g.save();g.translate(cx,cy);
+ g.save();g.beginPath();
+ g.moveTo(hx,hy);
+ g.bezierCurveTo(neckX-2,neckY-3,x0-1.6,y0-4,x0-1,y0);
+ g.lineTo(x1-.7,y1+.4);
+ g.quadraticCurveTo((x1+x2)/2-1,(y1+y2)/2+1,x2,y2+1);
+ g.lineTo(x3+.6,y3+1);g.lineTo(x4+.6,y4+.7);
+ g.bezierCurveTo(x4,y4-6,jx-3,jy+5,jx,jy);
+ g.lineTo(jx-3,jy-12);g.lineTo(hx,hy);g.closePath();g.clip();
+ // Collar and nape share one continuous, softly-lit skin texture.
+ const base=Math.max(y2,y3,y4)+2,left=Math.min(hx,neckX,x0,x1)-4;
+ const top=Math.min(hy,jy,neckY)-2,right=Math.max(jx,x4)+5;
+ g.drawImage(images.mat,375*320/1254,881*320/1254,307*320/1254,116*320/1254,left,top,right-left,base-top);
+ const occlusion=g.createLinearGradient(neckX,neckY-2,neckX-7,neckY+20);
+ occlusion.addColorStop(0,'rgba(59,26,17,.18)');
+ occlusion.addColorStop(1,'rgba(94,39,20,0)');
+ g.fillStyle=occlusion;g.fillRect(left,top,right-left,base-top);
+ const jaw=g.createRadialGradient(jx-6,jy,0,jx-6,jy,15);
+ jaw.addColorStop(0,'rgba(59,22,9,.29)');jaw.addColorStop(1,'rgba(59,22,9,0)');
+ g.fillStyle=jaw;g.fillRect(left,top,right-left,base-top);
+ g.restore();
+ g.translate(px,py);g.rotate(angle);g.scale(s,s);
+ g.drawImage(images.head,-438,-649,1254,1254);g.restore()
+}
 function drawClassic(g,im,fr,rotation){
  const [,x,y,r,b,axis,h,part,look]=fr;
- const [cx,cy,size,pitch,seam,front,fixed,collar,sleeve]=part;
+ const [cx,cy,size,pitch,seam,front,fixed,collar,sleeve,n]=part;
  const angle=(rotation===undefined?(look??pitch):fixed?pitch:pitch+rotation)*pi/180;
  const span=h/(b-y);
  const photo=()=>g.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);
@@ -804,37 +853,40 @@ function drawClassic(g,im,fr,rotation){
  g.save();g.scale(span,span);g.translate(-axis,-b);
  if(sleeve){
    g.save();g.translate(cx,cy);g.beginPath();g.moveTo(sleeve[0],sleeve[1]);trace(sleeve);
-   g.closePath();g.clip();g.drawImage(art.tang1,151,104,23,32,-9,12,46,39);g.restore()
+   g.closePath();g.clip();g.drawImage(art.tang1,151,104,23,32,-9,12,46,39);
+   if(n===0)g.drawImage(art.tangCollar,800,935,112,123,-1,24,14,19);
+   g.restore()
  }
  g.save();g.beginPath();g.rect(x,y,r-x,b-y);g.moveTo(seam[0],y);trace(seam);
  g.lineTo(seam[seam.length-2],y);g.closePath();g.clip('evenodd');photo();g.restore();
- // Hinge just behind the ear. The collar stays planted when the chin lifts.
- const px=fixed?cx:cx-size*.21,py=fixed?cy:cy+size*.13;
  const images=classicImages();
- if(collar){
-   g.save();g.translate(cx,cy);
-   const cs=Math.cos(angle),sn=Math.sin(angle),nx=px-cx,ny=py-cy;
-   const rear=nx+(-.31*size-nx)*cs-(size*.074-ny)*sn;
-   const ry=ny+(-.31*size-nx)*sn+(size*.074-ny)*cs;
-   const end=collar[8];
-   g.beginPath();g.moveTo(collar[0],collar[1]);trace(collar);
-   g.bezierCurveTo(end-1,collar[9]-7,5,28,8,10);
-   g.lineTo(rear+1,ry-4);g.quadraticCurveTo(rear-1,ry+6,collar[0],collar[1]);g.closePath();g.clip();
-   g.drawImage(art.tangCollar,396,872,155,136,-35,0,47,58);
-   const shadow=g.createLinearGradient(-29,25,9,32);
-   shadow.addColorStop(0,'rgba(107,65,38,.04)');shadow.addColorStop(.61,'rgba(50,20,10,.27)');shadow.addColorStop(1,'rgba(65,22,13,.09)');
-   g.fillStyle=shadow;g.fillRect(-40,-12,70,80);
-   g.beginPath();g.moveTo(collar[0],collar[1]);trace(collar);
-   g.lineJoin='round';
-   for(const w of [7,5,3,1]){
-     g.lineWidth=w;g.strokeStyle='rgba(42,18,15,.063)';g.stroke()
+ if(collar)upperBody(g,images,part,angle);
+ else{
+   // In a tumble or a cross, the chin is supported by the shoulder.
+   // Align to that contact point as the atlas changes view.
+   const [dx,dy,ratio]=tangMount[n];
+   const side=size*ratio;
+   const throat={
+     8:[-15,18,-3,32,8,28,18,28,41,31,38,23,36,5,17,4],
+     11:[-23,10,-15,31,2,37,20,44,23,48,25,29,29,21,22,6],
+     17:[-20,11,-18,25,6,35,14,45,16,31,17,14],
+     26:[-21,10,-18,34,9,46,25,50,26,40,29,32,29,25,20,4]
+   }[n];
+   if(throat){
+     g.save();g.translate(cx,cy);
+     const cloth={8:[-4,29,12,27,34,23,46,26,46,34,-2,34],11:[15,18,30,7,36,4,40,19,24,32,20,30],
+       17:[-25,17,-12,26,-11,31,-25,26],26:[16,32,29,27,38,28,42,32,29,41,23,42]}[n];
+     g.save();g.beginPath();g.moveTo(cloth[0],cloth[1]);trace(cloth);g.closePath();g.clip();
+     g.drawImage(art.tang1,151,104,23,32,-25,1,72,42);g.restore();
+     g.beginPath();g.moveTo(throat[0],throat[1]);trace(throat);g.closePath();g.clip();
+     g.drawImage(images.mat,96,225,77,27,-24,2,68,50);
+     const shade=g.createLinearGradient(3,20,0,41);
+     shade.addColorStop(0,'rgba(43,16,8,.33)');shade.addColorStop(1,'rgba(57,21,12,0)');
+     g.fillStyle=shade;g.fillRect(-24,2,68,50);g.restore()
    }
-   g.translate(nx-1,ny+3);g.rotate(angle);
-   g.drawImage(images.shade,-nx-size*2/3,-ny-size*2/3,size*4/3,size*4/3);
-   g.restore()
+   g.save();g.translate(cx+dx,cy+dy);g.rotate(angle);
+   g.drawImage(images.full,-side*.5,-side*.5,side,side);g.restore()
  }
- g.save();g.translate(px,py);g.rotate(angle);
- g.drawImage(collar?images.head:images.full,cx-px-size*.5,cy-py-size*.5,size,size);g.restore();
  if(front){g.save();g.beginPath();g.moveTo(front[0],front[1]);trace(front);g.closePath();g.clip();photo();g.restore()}
  g.restore()
 }
@@ -887,12 +939,13 @@ const eyeFractions=[.90,.90,.90,.89,.91,.91,.91,.91,.88,.89,.83,.75,.87,
 function eyePoint(a){
  const n=poseIndex(a),id=a.id;
  if(!a.act&&(n===0||n===18||a.walk&&!a.stun&&!a.fall&&!a.roll&&!a.y)){
-   return [a.x+a.f*(id?22:12),a.y+statureCm[id]*1.78*(id?644/704:365/405)]
+   return [a.x+a.f*(id?22:7),a.y+statureCm[id]*1.78*(id?644/704:368/405)]
  }
  const h=actionFrames[id][n][6]*modelScale[id];
  if(!id){
    const [,x,y,r,b,axis]=actionFrames[0][n], [cx,cy,size]=tangRig[n];
-   return [a.x+a.f*(cx+size*.19-axis)*h/(b-y),a.y+(b-cy-size*.04)*h/(b-y)]
+   const [dx,dy,k]=tangMount[n];
+   return [a.x+a.f*(cx+dx+size*k*.19-axis)*h/(b-y),a.y+(b-cy-dy-size*k*.01)*h/(b-y)]
  }
  const front=n===3?28:n===10?26:n===16?-88:18;
  return [a.x+front*a.f,a.y+h*eyeFractions[n]]

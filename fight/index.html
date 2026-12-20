@@ -44,6 +44,18 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #roomStatus{font-size:20px;color:#f9eebf;min-height:30px;margin-bottom:16px}#roomPanel .info{font-size:15px;margin-top:20px}
 #roomPanel #backRoom{background:none;color:#c1d6fa}#netNote{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:#090e23d8;padding:8px 24px;font-size:20px;z-index:4}
 #tools{gap:16px}#tools button{white-space:nowrap}
+#viewer{background:#0a1021;z-index:10}
+#viewer header,#viewer footer{background:#070c1aeb;height:81px;padding:0 39px;position:absolute;left:0;right:0;display:flex;align-items:center;gap:27px;font-size:20px;font-weight:900}
+#viewer header{top:0;border-bottom:2px solid #ffffff20}
+#viewer footer{bottom:0;border-top:2px solid #ffffff20}
+#fighter{font-size:36px;font-style:italic}
+#cm{letter-spacing:2px;font:italic 800 22px Arial;color:#d2d8e7;margin-right:auto}
+#poseName{text-align:center;min-width:214px;font-size:24px}
+#stepL,#stepR{color:#ffcf32;padding:6px 17px;border:1px solid #5d6173;background:#192139}
+#viewer #tryNow{margin-left:auto;background:#ffcf32;padding:10px 25px;color:#101422;transform:skew(-9deg);box-shadow:0 4px #c35821}
+#viewer #tryNow:hover{background:white}
+#inspectOpen{color:#ffdb52}
+
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
@@ -62,7 +74,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <button id="backRoom">返回選單　Esc</button>
 <p class="info">房主為 1P，朋友為 2P。透過 PeerJS 配對，僅與信任的朋友分享房號。<br>對戰時請保持此頁開啟。部分網路可能無法建立連線。</p>
 </section></div><div id="netNote" hidden></div>
-<div id="top"><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
+<div id="top"><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
 <div id="tools" hidden><b id="brief"></b><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
 <div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
 <div class="layer shade" id="guide" hidden><div>
@@ -70,6 +82,12 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <div id="board"></div>
 <div id="tips"></div>
 </div></div>
+<section hidden class="layer" id="viewer" role="dialog" aria-modal="true" aria-label="角色近看">
+<canvas id="compare" width="1920" height="1080" aria-label="立繪與對戰動作"></canvas>
+<header><strong id="fighter"></strong><span id="cm"></span><button id="switchView">換角色　W</button><button id="leaveView">返回　Esc</button></header>
+<footer><button id="stepL" aria-label="上一個動作">◀</button><strong id="poseName" aria-live="polite"></strong><button id="stepR" aria-label="下一個動作">▶</button><button id="tryNow">用這位選手練習　↵</button></footer>
+</section>
+
 </main>
 <script>
 'use strict';
@@ -77,8 +95,9 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-const photos=['rivals','night','tang1','zp1','tang2','zp2','tang3','zp3','pingFace','turns'];
-for(const n of photos){art[n]=new Image();art[n].src=n+'.webp'}
+const photos=["rivals","night","tang1","tang2","tang3","guardT","portrait","guardZ","z1","z2","z3"];
+const imageSource=n=>["portrait","guardZ","z1","z2","z3","guardT"].includes(n)?n+"-full1.webp":n+".webp";
+for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
 }
@@ -207,6 +226,7 @@ function parse(p,a,mask,input){
  return {kind,heavy,until:tick+9,dir:input.dir};
 }
 function keyboard(e,down){
+ if(!$('viewer').hidden){inspectKey(e,down);return}
  const k=e.code;
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('lobby').hidden){
@@ -258,7 +278,7 @@ function home(){screen='menu';if(net.active)leaveRoom();syncMusic();paused=false
 function start(){
  if(mode===3&&!net.active){roomMenu();return}
  if(photos.some(n=>!ok(art[n]))){
-   let need=photos.filter(n=>!ok(art[n])).map(n=>{let im=art[n];if(im.complete)im.src=n+'.webp';return im});
+   let need=photos.filter(n=>!ok(art[n])).map(n=>{let im=art[n];if(im.complete)im.src=imageSource(n);return im});
    if(need.length){
     if($('play').disabled)return;
     $('play').disabled=true;$('play').textContent='載入中…';
@@ -576,56 +596,58 @@ function thing(n,x,y,r,rot=0,flip=false){let im=art[n];if(!ok(im))return;c.save(
 
 // Both busts use the same inward-facing convention, including when swapped.
 function bust(id,x,y,h){
- const sheet=id?art.pingFace:art.rivals;
+ const sheet=id?art.portrait:art.rivals;
  if(!ok(sheet))return;
  c.save();c.translate(x,y);
- if(id)c.scale(-1,1);
+ // Both source portraits already look to screen right.
  c.drawImage(sheet,0,0,id?sheet.naturalWidth:768,id?sheet.naturalHeight:768,-h*.5,0,h,h);
  c.restore()
 }
 function portrait(id,x,y,h){
  c.save();c.beginPath();c.rect(x-h*.49,y-h*.49,h*.98,h*.98);c.clip();
- bust(id,x+(id?-.01:.016)*h,y-h*.55,h*(id?1.46:1.31));c.restore()
+ bust(id,x+(id?-.034:.016)*h,y-h*(id?.61:.55),h*(id?1.67:1.31));c.restore()
 }
-// Source rectangle edges, support point and normalized world height for each photographed stance.
-const poses=[
+// Region, footing in source pixels, and visible height in world coordinates.
+// The simulation keeps the original hit heights, irrespective of the artwork.
+const statureCm=[158,176];
+const modelScale=[158*1.78*416/(302*405),176*1.78*426/(297*417)];
+const atlas=(id,sheet,rows)=>rows.map(([x,y,r,b,axis,h])=>[sheet,x,y,r,b,axis,h/modelScale[id]]);
+const restFrames=[
+ atlas(0,'guardT',[
+ [109,7,527,594,310,158*1.78*587/583],[709,6,1128,594,910,158*1.78*588/584],[1289,17,1708,595,1490,158*1.78*578/574]]),
+ atlas(1,'guardZ',[
+ [193,15,577,715,368,176*1.78*700/696],[905,14,1288,715,1080,176*1.78*701/697],[1616,16,2000,716,1791,176*1.78*700/696]])
+];
+const actionFrames=[
  [
- [67,8,350,424,205,302],[476,9,733,424,600,302],[885,9,1175,422,1020,290],
- [72,486,318,823,178,198],[435,426,790,824,564,291],[818,433,1244,824,988,287],
- [92,828,303,1249,168,300],[427,833,815,1252,534,299],[886,841,1182,1246,1030,293],
- [31,87,394,433,193,259],[501,49,737,367,615,215],[884,1,1215,433,1037,356],
- [49,505,391,791,150,188],[403,506,844,791,535,197],[875,453,1233,795,1042,251],
- [4,896,401,1249,167,260],[401,1124,865,1224,626,72],[948,800,1160,1253,1056,363]
+ ...atlas(0,'tang1',[
+ [72,12,346,421,205,284],[487,13,724,421,600,280],[898,18,1162,418,1020,274],
+ [86,495,302,817,178,187],[441,431,781,819,564,271],[823,440,1232,819,988,265],
+ [102,832,296,1245,168,280],[436,840,813,1245,534,275],[900,848,1176,1240,1030,273]]),
+ ...atlas(0,'tang2',[
+ [42,95,385,429,193,242],[513,57,723,355,615,201],[897,6,1200,426,1037,336],
+ [57,514,385,781,150,178],[412,514,839,782,535,187],[886,469,1222,791,1042,229],
+ [13,910,394,1244,167,244],[410,1134,855,1218,626,60],[968,805,1148,1247,1056,338]]),
+ ...atlas(0,'tang3',[
+ [104,9,295,414,187,294],[507,26,720,413,605,276],[910,32,1139,414,1027,259],
+ [68,436,332,827,188,272],[485,437,755,827,592,275],[904,435,1147,824,1010,267],
+ [76,849,400,1247,136,272],[495,1018,717,1236,597,145],[819,978,1230,1235,1014,154]])
  ],[
- [93,0,334,426,205,297],[496,1,735,421,598,294],[896,0,1128,422,1007,289],
- [88,475,328,814,180,219],[454,423,782,819,568,288],[850,428,1239,811,1003,279],
- [107,822,299,1260,169,301],[428,831,839,1260,556,293],[897,828,1182,1259,1040,288],
- [25,36,405,444,203,267],[525,13,743,348,627,216],[878,0,1168,479,1015,344],
- [43,508,402,861,140,201],[411,538,859,842,548,191],[859,481,1241,867,1044,252],
- [5,925,418,1313,165,261],[402,1081,889,1194,643,71],[925,869,1144,1328,1016,350],
- [120,0,282,437,196,305],[482,27,711,435,593,284],[892,28,1204,426,1045,279],
- [59,439,349,854,194,292],[460,438,775,854,585,290],[887,434,1183,854,1018,292],
- [63,855,408,1250,139,291],[509,971,727,1239,611,163],[823,942,1250,1237,1031,180]
+ ...atlas(1,'z1',[
+ [97,7,342,418,205,316],[558,7,709,419,614,308],[930,8,1146,418,1016,301],
+ [120,521,320,819,196,207],[469,424,776,824,587,307],[880,432,1208,821,1011,299],
+ [115,836,303,1250,174,311],[449,845,809,1248,534,305],[911,843,1213,1248,1048,303]]),
+ ...atlas(1,'z2',[
+ [43,56,357,408,187,268],[530,26,720,358,625,230],[861,7,1189,417,1026,363],
+ [42,511,394,791,154,204],[420,503,829,787,537,206],[855,441,1219,795,1030,266],
+ [13,863,380,1238,171,277],[404,1120,849,1205,625,64],[946,827,1149,1249,1043,356]]),
+ ...atlas(1,'z3',[
+ [129,10,286,423,204,327],[519,13,748,422,622,311],[863,44,1168,419,1000,290],
+ [70,438,364,846,222,309],[465,440,788,841,600,303],[877,438,1199,840,1012,303],
+ [59,850,400,1246,166,304],[501,1000,722,1245,607,174],[811,971,1246,1234,989,192]])
  ]
 ];
 
-poses[0].push(
- [92,3,305,420,187,310],[495,21,728,421,605,295],[893,22,1151,420,1027,281],
- [53,430,340,835,188,294],[473,426,762,834,592,295],[889,422,1157,832,1010,291],
- [62,841,409,1249,136,296],[481,1006,727,1245,597,160],[810,967,1237,1244,1014,174]
-);
-// Calibrate from opaque hair-to-sole spans, not the transparent margins.
-// Equal scale on both axes around each pose's support point keeps feet grounded.
-const statureCm=[158,176];
-const modelScale=statureCm.map((cm,id)=>{
- const [,top,,bottom,,h]=poses[id][0];
- const guardPixels=[405,417][id];
- return cm*1.78*(bottom-top)/(h*guardPixels)
-});
-for(const id of [0,1]){
- const p=poses[id][18];
- p[5]=statureCm[id]*1.84*(p[3]-p[1])/([401,427][id]*modelScale[id]);
-}
 function poseIndex(a){
  const m=a.act,k=m?.k;
  if(a.fall)return a.fall<6?3:a.fall<12?26:16;
@@ -666,129 +688,44 @@ function poseIndex(a){
  if(phase==='intro'&&elapsed<32)return 18;
  return 0
 }
-// Face angle, skull centre, crown-to-chin span, pitch, neck seam and optional foreground.
-// Coordinates share the action sheets' local space so feet, neck and guard stay registered.
-const pingAngles=[
- [2,218,43,76,9,[181,56,199,52,221,59,232,71,254,73],[207,95,214,82,223,75,235,74,245,81,247,95,234,109,211,105]],
- [2,636,43,78,10,[595,48,621,53,645,67,654,80,677,81]],
- [2,1028,42,76,12,[990,49,1014,50,1035,61,1045,51,1051,42,1062,34],[1011,85,1034,63,1047,56,1052,43,1063,36,1076,40,1083,70,1057,99]],
- [2,239,522,82,9,[196,521,216,532,251,548,261,561,280,559],[216,586,239,562,252,560,270,579,260,600]],
- [2,581,465,78,10,[541,479,565,476,586,486,603,490,621,487],[548,520,563,500,579,496,592,504,591,517,569,534]],
- [3,1049,474,80,8,[1006,481,1027,479,1051,491,1089,492],[999,482,1031,485,1050,495,1081,496,1120,493,1113,529,1015,542]],
- [2,176,866,77,9,[135,879,158,882,181,891,198,902,217,900],[176,927,182,905,194,899,208,902,216,920,203,944]],
- [2,492,879,80,10,[449,892,479,894,508,903,522,885,538,885]],
- [2,944,868,82,-48,[896,900,918,900,938,895,962,879,999,885],[914,910,949,891,974,890,999,898,1001,931,934,937]],
- [3,287,83,81,8,[244,83,266,94,296,110,311,121,331,121]],
- [2,656,61,83,10,[610,57,634,70,661,84,680,98,700,100]],
- [2,1024,99,77,-17,[978,124,1005,111,1034,113,1063,105,1069,83],[1041,141,1060,106,1085,75,1100,91,1078,146]],
- [2,181,563,93,8,[130,569,158,573,183,591,216,590,231,586]],
- [2,534,588,88,6,[486,596,514,599,549,611,578,595]],
- [2,1048,528,83,9,[1003,546,1029,542,1062,553,1094,563]],
- [3,240,970,79,8,[192,980,216,989,240,999,258,1006,280,1007],[205,1030,235,1008,264,1006,292,1008,298,1039,233,1059]],
- [3,447,1126,79,-81,[404,1170,449,1159,466,1131,486,1109,502,1097],[445,1164,468,1136,491,1111,513,1108,528,1179,450,1183]],
- [0,1009,941,72,-11,[967,958,991,950,1025,960,1045,952,1050,930],[1021,983,1045,948,1059,922,1075,941,1059,980]],
- [2,199,44,76,8,[158,60,178,54,206,61,224,75,241,74]],
- [2,629,73,79,12,[588,75,608,78,643,95,670,106],[618,132,626,113,635,105,650,106,661,117,657,139]],
- [3,1088,73,79,9,[1044,75,1069,82,1094,94,1118,106,1127,106]],
- [2,231,482,79,9,[187,493,211,493,238,507,263,521,273,519]],
- [2,621,484,81,10,[578,492,605,495,636,508,654,521,663,520]],
- [3,1044,481,81,9,[1002,490,1030,489,1058,503,1089,501],[989,491,1017,493,1033,499,1058,503,1077,505,1096,501,1125,515,1114,552,996,543]],
- [2,137,894,77,10,[94,899,119,904,149,917,176,930]],
- [2,677,1022,91,27,[630,1006,651,1023,682,1050,719,1060],[659,1085,680,1067,704,1067,717,1087,705,1105]],
- [1,953,990,87,-6,[902,1006,930,1006,962,1016,985,1022,1000,1024]]
-];
-const headTiles=[];
-function headTile(i){
- if(headTiles[i])return headTiles[i];
- const t=document.createElement('canvas');t.width=t.height=192;
- const ctx=t.getContext('2d'),size=art.turns.naturalWidth/2;
- ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
- ctx.drawImage(art.turns,(i%2)*size,(i>>1)*size,size,size,0,0,192,192);
- return headTiles[i]=t
-}
-// Visual-only tracking in each actor's local facing direction. Motion is
-// filtered by simulation ticks so reflections and network redraws agree.
+// Use a single full photograph per actor. In the neutral stance switch the
+// entire frame, hands included. Do not separately transform or overlay a head.
 const gazeState=[];
-function eyeHeight(a,n){
- const [,top,,bottom,,height]=poses[a.id][n];
- if(n===16||n===25)return a.y+height*.55;
- const eyeline=a.id?pingAngles[n][2]-pingAngles[n][3]*.055:
-   [60,58,66,544,480,487,882,889,875,145,103,94,568,567,517,955,1160,896,52,74,78,481,483,480,895,1070,1011][n];
- return a.y+(bottom-eyeline)*height/(bottom-top)*modelScale[a.id]
+function readyView(a){
+ const b=actors[1-a.i];
+ if(!b)return 0;
+ const dy=b.y+(b.fall?38:b.crouch||b.roll?144:statureCm[b.id]*1.6)-a.y-statureCm[a.id]*1.6;
+ const diff=dy/Math.max(160,Math.abs(b.x-a.x));
+ const before=gazeState[a.i];
+ const last=before&&before.id===a.id&&before.f===a.f&&tick>=before.tick?before:null;
+ // Separate entry and exit thresholds to avoid flicker at the jump apex.
+ const view=diff>(last?.view===1?.016:.036)?1:diff<(last?.view===2?-.016:-.036)?2:0;
+ if(last&&view!==last.view&&tick-last.tick<5)return last.view;
+ if(!last||last.view!==view)gazeState[a.i]={id:a.id,f:a.f,tick,view};
+ return view
 }
-function gazeAngle(a,n){
- const target=actors[1-a.i];
- if(!target||a.stun||a.roll||a.fall||a.knock||[8,11,16,17,25,26].includes(n))return 0;
- const dx=(target.x-a.x)*a.f;
- const dy=eyeHeight(a,n)-eyeHeight(target,poseIndex(target));
- const goal=dx>0?clamp(Math.atan2(dy,Math.max(130,dx-34))*180/pi*.68,-15,15):0;
- const prev=gazeState[a.i];
- const change=prev&&prev.id===a.id&&prev.f===a.f&&tick>=prev.tick&&tick-prev.tick<12?
-   (goal-prev.pitch)*(1-Math.pow(.72,tick-prev.tick)):null;
- const pitch=change===null?goal:prev.pitch+change;
- gazeState[a.i]={id:a.id,f:a.f,pitch,tick};
- return pitch
+function actorFrame(id,n,view){
+ return n===0&&view!==null?restFrames[id][view]:actionFrames[id][n]
 }
-// Anchor Tang's chin lift at the nape. Keep the guard and leading arm
-// in place and leave poses with an obscured neck on their authored frame.
-const tangJoint={
- 0:[178,70,239,94,218],1:[603,69,669,96,646],3:[203,555,270,580,242],
- 4:[567,487,635,515,608],6:[146,892,206,915,183],7:[474,901,548,921,515],
- 9:[230,148,299,179,273],10:[606,112,671,137,646],14:[1036,526,1106,550,1076],
- 18:[166,70,230,89,204],19:[605,81,659,109,641],20:[1050,89,1119,115,1083],
- 21:[171,493,225,514,203],22:[590,495,649,519,625],24:[107,905,172,929,143]
-};
-function tangPose(im,n,x,y,r,b,base,s,pitch){
- const [neck,hinge,right,jaw,chin]=tangJoint[n],left=neck-9;
- const tilt=clamp(pitch*.72-(n===18?1:5),-12,0);
- c.save();c.scale(s,s);c.translate(-base,-b);
- const edge=extra=>{
-   c.moveTo(left,y);c.lineTo(left,hinge);
-   c.lineTo(neck,hinge);c.lineTo(chin-10,jaw-9+extra);
-   c.lineTo(chin+(extra? -6:0),jaw);c.lineTo(right,jaw);c.lineTo(right,y);c.closePath()
- };
- c.save();c.beginPath();c.rect(x,y,r-x,b-y);edge(-9);c.clip('evenodd');
- c.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);c.restore();
- c.translate(neck,hinge);c.rotate(tilt*pi/180);c.translate(-neck,-hinge);
- c.beginPath();edge(0);c.clip();
- c.drawImage(im,left,y,right-left,jaw-y,left,y,right-left,jaw-y);c.restore()
-}
-function pingPose(im,n,x,y,r,b,base,s,pitch){
- const [view,cx,cy,h,angle,seam,front]=pingAngles[n];
- const trace=path=>{for(let j=0;j<path.length;j+=2)c.lineTo(path[j],path[j+1])};
- c.save();c.scale(s,s);c.translate(-base,-b);
- c.save();c.beginPath();c.rect(x,y,r-x,b-y);
- c.moveTo(seam[0],y);trace(seam);c.lineTo(seam[seam.length-2],y);c.closePath();
- c.clip('evenodd');c.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);c.restore();
- if(front){
-  c.beginPath();c.rect(x-24,y-24,r-x+48,b-y+48);
-  c.moveTo(front[0],front[1]);trace(front);c.closePath();c.clip('evenodd')
- }
- const size=h*1.035;
- const aim=angle+clamp(pitch,n===2?-6:-14,n===2?6:13);
- c.translate(cx,cy);c.rotate(aim*pi/180);
- c.drawImage(headTile(view),-size/2,-size/2,size,size);
- c.restore()
+function paintFrame(ctx,fr){
+ const [key,x,y,right,baseY,axis,h]=fr;
+ const im=art[key];if(!ok(im))return;
+ const w=right-x,span=baseY-y,scale=h/span;
+ ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h)
 }
 function sprite(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
- const [x,y,r,b,base,height]=poses[id][n],s=height/(b-y),im=art[(id?'zp':'tang')+(1+Math.floor(n/9))];
- if(!ok(im))return;
  const still=n===0&&!m&&!a.walk,breath=still?Math.sin(clock*.004+a.i*1.5):0;
+ const fr=actorFrame(id,n,still?readyView(a):null),height=fr[6];
  const u=m?m.t-m.pre:0;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
- const pitch=gazeAngle(a,n);
- const draw=()=>{
-  if(id&&ok(art.turns))pingPose(im,n,x,y,r,b,base,s,pitch);
-  else if(!id&&tangJoint[n])tangPose(im,n,x,y,r,b,base,s,pitch);
-  else c.drawImage(im,x,y,r-x,b-y,(x-base)*s,-height,(r-x)*s,height)
- };
+ const draw=()=>paintFrame(c,fr);
  c.save();c.translate(a.x,575-a.y);c.scale(a.f*modelScale[id],modelScale[id]);
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)
  }else{
-   c.translate(advance,0);if(still)c.rotate(.012*breath);
+   c.translate(advance,0);if(still)c.rotate(.006*breath);
    if(a.knock&&a.y){c.translate(0,-height*.49);c.rotate(-.48);c.translate(0,height*.49)}
    if(a.y&&m?.air){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
  }
@@ -796,6 +733,7 @@ function sprite(a){
   c.save();c.globalAlpha=.135;c.scale(1,-.32);draw();c.restore()
  }
  draw();
+
  if(m?.sp){
   const key=propKeys[id][specials.indexOf(k)],active=u>=-3&&u<m.active+3;
   if(k==='heal'||k==='item'&&id)thing(key,35,-214,20,-.35);
@@ -837,8 +775,8 @@ function title(){
   glow(180,317,565,col+'b3');
   c.globalAlpha=.36;for(let j=0;j<60;j++){let y=(j*83+clock*.012)%760;poly(col,0,y,320+j*55%460,y-86,0,y+2+j%7)}c.globalAlpha=1;
   c.fillStyle='#080b1450';for(let j=0;j<68;j++)for(let i=0;i<29;i++){c.beginPath();c.arc(i*10+(j%2)*5,j*10,2.4-i*.078,0,pi*2);c.fill()}
-  if(ok(id?art.pingFace:art.rivals)){
-   bust(id,221,53+Math.sin(clock*.002+s)*2,492);
+  if(ok(id?art.portrait:art.rivals)){
+   bust(id,id?218:221,53+Math.sin(clock*.002+s)*2,id?504:492);
   }else{
    if(s){c.translate(490,0);c.scale(-1,1)}
    word('LOADING',245,280,27,col,'center',true,5)
@@ -985,7 +923,7 @@ function fight(){
    let x=(j*313+(23-stop)*42)%1450-120,y=270+j*10-x*.073;
    poly('#fff2',x,y,x+135,y-10,x+32,y+1)
   }
-  c.save();if(cut.i){c.translate(1280,0);c.scale(-1,1)}c.beginPath();c.moveTo(0,248);c.lineTo(510,211);c.lineTo(510,448);c.lineTo(0,485);c.clip();bust(id,220+23-stop,198,345);c.restore();
+  c.save();if(cut.i){c.translate(1280,0);c.scale(-1,1)}c.beginPath();c.moveTo(0,248);c.lineTo(510,211);c.lineTo(510,448);c.lineTo(0,485);c.clip();bust(id,220+23-stop,id?221:198,id?319:345);c.restore();
   word((cut.max?'MAX  ':'')+cut.name,cut.i?485:775,317,83,'#fff','center',true,11)
  }
 }
@@ -1146,6 +1084,49 @@ function readFrame(s){
 $('backRoom').onclick=()=>leaveRoom();$('createRoom').onclick=()=>connectRoom(false);$('joinRoom').onclick=()=>connectRoom(true);
 $('pin').oninput=e=>e.target.value=e.target.value.replace(/[^0-9]/g,'').slice(0,6);
 addEventListener('pagehide',()=>{if(net.peer)leaveRoom()});
+
+const viewPoses=['平視','抬頭','低頭','備戰','移步','格擋','蹲下','直拳','重拳','提膝','側踢','受擊','衝刺','跳躍','上勾拳','蹲輕拳','掃腿','蓄力','推掌','倒地','勝利','登場','收拳','踏步','轉肩','刺拳','勾拳','前踢','翻滾','起身'];
+let seen=1,frameNo=0;
+function inspectDraw(){
+ if($('viewer').hidden)return;
+ const j=frameNo,id=seen;
+ $('fighter').textContent=names[id];$('fighter').style.color=colors[id];$('cm').textContent=statureCm[id]+' CM';
+ $('poseName').textContent=String(j+1).padStart(2,'0')+' / 30　'+viewPoses[j];
+ const g=$('compare').getContext('2d'),f=j<3?restFrames[id][j]:actionFrames[id][j-3];
+ g.setTransform(1.5,0,0,1.5,0,0);
+ g.imageSmoothingQuality='high';g.fillStyle='#101729';g.fillRect(0,0,1280,720);
+ if(ok(art.night)){g.globalAlpha=.67;g.drawImage(art.night,0,0,1280,720);g.globalAlpha=1}
+ const bg=g.createLinearGradient(0,0,640,150);bg.addColorStop(0,colors[id]+'bb');bg.addColorStop(1,'#080c1c');
+ g.fillStyle=bg;g.beginPath();g.moveTo(0,0);g.lineTo(659,0);g.lineTo(508,720);g.lineTo(0,720);g.fill();
+ g.save();g.clip();
+ const face=id?art.portrait:art.rivals;
+ if(ok(face))g.drawImage(face,0,0,id?face.width:768,id?face.height:768,-36,80,632,632);
+ g.restore();g.strokeStyle='#ffdc57';g.lineWidth=5;g.beginPath();g.moveTo(659,0);g.lineTo(508,720);g.stroke();
+ const [key,x,y,r,b,axis,h]=f;
+ const factor=Math.min(1.48*modelScale[id],519/h,610*(b-y)/((r-x)*h));
+ const mid=932;
+ g.fillStyle='#02040b88';g.beginPath();g.ellipse(mid,606,151,15,0,0,Math.PI*2);g.fill();
+ g.save();g.translate(mid,605);g.scale(-factor,factor);g.translate((axis-(x+r)/2)*h/(b-y),0);paintFrame(g,f);g.restore()
+}
+function moveView(n){frameNo=(frameNo+n+viewPoses.length)%viewPoses.length;inspectDraw()}
+function exitView(){ $('viewer').hidden=true;$('home').inert=$('top').inert=false;$('inspectOpen').focus() }
+$('inspectOpen').onclick=()=>{
+ seen=1;frameNo=0;$('viewer').hidden=false;$('home').inert=$('top').inert=true;$('leaveView').focus();inspectDraw();
+ Promise.allSettled(photos.map(name=>art[name].decode())).then(inspectDraw)
+};
+$('switchView').onclick=()=>{seen^=1;inspectDraw()};
+$('leaveView').onclick=exitView;
+$('stepL').onclick=()=>moveView(-1);$('stepR').onclick=()=>moveView(1);
+$('tryNow').onclick=()=>{hero=seen;mode=2;exitView();options();start()};
+function inspectKey(e,down){
+ if(!down||e.ctrlKey||e.altKey||e.metaKey||e.code==='Tab')return;
+ e.preventDefault();if(e.repeat)return;
+ if(e.code==='Escape')exitView();
+ if(e.code==='KeyW')$('switchView').click();
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight')moveView(e.code==='ArrowLeft'?-1:1);
+ if(e.code==='Enter')$('tryNow').click();
+ if(e.code==='Space'&&document.activeElement?.closest('#viewer button'))document.activeElement.click()
+}
 
 let last=0,carry=0,packetAt=0;
 function frame(now){

@@ -44,6 +44,32 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #roomNumber{font:1000 60px monospace;letter-spacing:9px;color:#ffda47;margin:24px 0}
 #roomStatus{font-size:20px;color:#f9eebf;min-height:30px;margin-bottom:16px}#roomPanel .info{font-size:15px;margin-top:20px}
 #roomPanel #backRoom{background:none;color:#c1d6fa}#netNote{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:#090e23d8;padding:8px 24px;font-size:20px;z-index:7;white-space:nowrap;border-left:4px solid #ffce21;pointer-events:none}
+#roomPanel[data-picking=true]{width:866px;padding:24px 40px 16px;background:linear-gradient(120deg,#1a2c47,#111629 48%,#241a2b);border-block-color:#ffce30}
+#roomPanel[data-picking=true] .info{display:none}
+#roomPanel[data-picking=true] #localKeys{margin:5px auto 16px;font-size:17px}
+#versus{display:grid;grid-template-columns:1fr 64px 1fr;align-items:center;margin-bottom:16px}
+#versus b{font:italic 1000 30px Arial;color:#ffe098}
+#versus div{display:flex;align-items:center;justify-content:space-between;color:var(--team);background:#080e21aa;padding:9px 15px;font-size:19px;border-bottom:3px solid}
+#versus div:first-child{--team:#58e8fa}#versus div:last-child{--team:#ff867b}
+#versus strong{color:white;font-size:23px}#versus small{font-weight:700;font-size:17px}
+#versus small[data-ready=true]{color:#ffdf65}
+#roomRoster{--mine:#58e8fa}#roomRoster[data-side="2P"]{--mine:#ff867b}
+#pickList{display:flex;gap:15px}
+#pickList button{position:relative;flex:1;padding:0;border:3px solid #4c5872;background:radial-gradient(ellipse at 55% 30%,#476384,#1d273e 69%);transition:border-color .12s,transform .12s}
+#pickList button:not(:disabled):hover{transform:translateY(-3px);border-color:#d7e9ff}
+#pickList button[aria-pressed=true]{border-color:var(--mine);box-shadow:0 0 18px #ffffff21}
+#pickList canvas{position:static;display:block;width:100%;height:212px}
+#pickList span{display:flex;justify-content:space-between;align-items:center;padding:8px 17px;background:#0b1225;font-size:26px}
+#pickList small{color:#ccd5e6;font-size:17px}
+#pickList i{position:absolute;top:8px;font:italic 900 18px Arial;color:#090f1d;padding:3px 9px;transform:skew(-10deg);box-shadow:0 2px 7px #02061655}
+#pickList .p1{left:9px;background:#58e8fa}#pickList .p2{right:9px;background:#ff867b}
+#roomPanel #lockPick{width:360px;font-size:23px;font-style:italic;background:#ffce2e;box-shadow:0 4px #c35e28;color:#101527;transform:skew(-9deg);margin:20px auto 13px;padding:10px}
+#roomPanel #lockPick:hover{background:white}
+#roomPanel #lockPick:disabled{background:#2c3b56;color:#e7f0ff;box-shadow:0 3px #131b2d}
+#roomRoster button:disabled{cursor:default}
+#roomPanel[data-picking=true] #roomStatus{margin:5px auto 0;font-size:18px;min-height:24px}
+#roomPanel[data-picking=true] #backRoom{padding:10px 16px 3px;font-size:17px}
+#roomPanel #backRoom:hover{color:white}
 #tools{gap:16px}#tools button{white-space:nowrap}
 #viewer{background:#0a1021;z-index:10}
 #viewer header,#viewer footer{background:#070c1aeb;height:81px;padding:0 39px;position:absolute;left:0;right:0;display:flex;align-items:center;gap:27px;font-size:20px;font-weight:900}
@@ -117,19 +143,29 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
-<div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span>對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
+<div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
 <div class="startButtons"><button class="act" id="play">開戰<small>ENTER　▶</small></button><button id="seeCombo">實戰示範 <kbd>F</kbd></button></div></div>
-<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div class="help" style="right:32px">← → 模式　W 換角　E 對手（可同角）　Q 鍵位</div>
+<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div id="menuHelp" class="help" style="right:32px">← → 模式　W 換角　E 對手（可同角）　Q 鍵位</div>
 </div>
 <div id="lobby" class="layer shade" hidden><section id="roomPanel">
-<h2>房號連線</h2><p id="localKeys"></p>
+<h2 id="roomTitle">房號連線</h2><p id="localKeys"></p>
 <div id="roomChoices"><button id="createRoom">建立房間</button><span>或</span><input id="pin" placeholder="輸入 6 位房號" aria-label="六位數房號" maxlength="6" inputmode="numeric" autocomplete="off"><button id="joinRoom">加入房間</button></div>
-<div id="roomNumber" hidden></div><div id="roomStatus" role="status"></div>
+<div id="roomNumber" hidden></div>
+<div id="roomRoster" hidden>
+<div id="versus" aria-live="polite"><div><span id="role0"></span><strong id="name0"></strong><small id="ready0"></small></div><b>VS</b><div><span id="role1"></span><strong id="name1"></strong><small id="ready1"></small></div></div>
+<div id="pickList" role="group" aria-label="選擇自己的角色">
+<button id="pick0"><canvas aria-hidden="true" width="488" height="424" id="face0"></canvas><i class="p1" id="p1on0" hidden>1P</i><i class="p2" id="p2on0" hidden>2P</i><span>堂堂<small id="style0"></small></span></button>
+<button id="pick1"><canvas aria-hidden="true" width="488" height="424" id="face1"></canvas><i class="p1" id="p1on1" hidden>1P</i><i class="p2" id="p2on1" hidden>2P</i><span>中平<small id="style1"></small></span></button>
+<button id="pick2"><canvas aria-hidden="true" width="488" height="424" id="face2"></canvas><i class="p1" id="p1on2" hidden>1P</i><i class="p2" id="p2on2" hidden>2P</i><span>小羊<small id="style2"></small></span></button>
+</div>
+<button id="lockPick">確認選角　Enter</button>
+</div>
+<div id="roomStatus" role="status"></div>
 <button id="backRoom">返回選單　Esc</button>
-<p class="info">房主為 1P，朋友為 2P。透過 PeerJS 配對，僅與信任的朋友分享房號。<br>短暫斷線會保留原局 45 秒，自動重連。請保持頁面開啟，勿重新整理。</p>
+<p class="info">房主為 1P，房客為 2P。透過 PeerJS 配對，僅與信任的朋友分享房號。<br>短暫斷線會保留原局 45 秒，自動重連。請保持頁面開啟，勿重新整理。</p>
 </section></div><div id="netNote" role="status" hidden></div>
 <div id="top"><button id="galOpen">3D 道具</button><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
 <div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="speed" hidden>L　半速</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
@@ -180,7 +216,7 @@ const styles=[
 const routeKeys=(id,classic)=>classic?[0,1,2,3]:styles[id].keys;
 const cmds=[['DF',0,'飛行道具'],['FDX',0,'對空'],['DB',0,'可續兩次'],['DB',1,'旋轉踢'],['FDB',1,'突進'],['DFDF',0,'超必殺'],['DFDB',0,'超必殺'],['DF',1,''],['DD',0,'回血・每局一次']];
 const throwNames=['貼身・扛肩摔','貼身・勾腿摔','貼身・焰返投'];
-const net={active:false,guest:false,peer:null,conn:null,hold:false,gen:0,code:'',rtt:null,deadline:0,stall:false,remoteHold:false,sid:'',resumeAt:0};
+const net={active:false,selecting:false,picks:null,locked:null,guest:false,peer:null,conn:null,hold:false,gen:0,code:'',rtt:null,deadline:0,stall:false,remoteHold:false,sid:'',resumeAt:0};
 let mode=0,hero=0,rival=1,level=1,screen='menu',muted=false,book=false,paused=false,dummy=false;
 const fighterId=i=>i?rival:hero;
 // A mirror match shares the move set, never player identity or HUD colours.
@@ -203,6 +239,11 @@ function options(){
  [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
  $('pick').textContent='◀　'+names[hero]+'　▶';$('level').textContent='◀　'+levels[level]+'　▶';
  $('rival').textContent='◀　'+names[rival]+'　▶';
+ const online=mode===3;
+ $('keyLabel').textContent=online?'本機鍵位':'1P 鍵位';
+ $('pickLabel').textContent=online?'預選角色':'1P 選手';
+ $('rivalLabel').hidden=$('rival').hidden=online;
+ $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':'← → 模式　W 換角　E 對手（可同角）　Q 鍵位';
  if(!$('play').disabled)$('play').innerHTML=(mode===3?'連線大廳':'開戰')+'<small>ENTER　▶</small>';
  $('level').hidden=$('dif').hidden=mode!==0;
  keyset();
@@ -434,8 +475,18 @@ function keyboard(e,down){
  const k=e.code;
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('lobby').hidden){
-  if(down&&k==='Escape')leaveRoom();
-  if(down&&k==='Enter'&&!$('roomChoices').hidden){e.preventDefault();connectRoom(!!$('pin').value)}
+  if(!down)return;
+  if(k==='Escape'){e.preventDefault();if(!e.repeat)leaveRoom();return}
+  if(k==='Enter'&&document.activeElement===$('backRoom'))return;
+  if(net.selecting){
+   const step=['ArrowLeft','KeyA'].includes(k)?-1:['ArrowRight','KeyD'].includes(k)?1:0;
+   if(step||k==='Enter'||k==='NumpadEnter'){
+    e.preventDefault();if(e.repeat)return;
+    const id=net.picks[+net.guest],next=(id+step+names.length)%names.length;
+    chooseLocal(next,!step);
+    if(step&&net.selecting)$('pick'+next).focus()
+   }
+  }else if(k==='Enter'&&!$('roomChoices').hidden){e.preventDefault();if(!e.repeat)connectRoom(!!$('pin').value)}
   return
  }
  if(e.repeat){if(['Tab','Space',...keys[1]].includes(k))e.preventDefault();return}
@@ -459,7 +510,7 @@ function keyboard(e,down){
  if(screen==='menu'){
    if(k==='KeyF'){e.preventDefault();playReel();return}
    if(k==='Enter'||k==='Space'){e.preventDefault();start();return}
-   if(k==='KeyQ')arrowMode=!arrowMode;if(k==='KeyW')cycleFighter(0);if(k==='KeyE')cycleFighter(1);if(k==='KeyS'&&!mode)level=(level+1)%3;
+   if(k==='KeyQ')arrowMode=!arrowMode;if(k==='KeyW')cycleFighter(0);if(k==='KeyE'&&mode!==3)cycleFighter(1);if(k==='KeyS'&&!mode)level=(level+1)%3;
    if(['ArrowRight','KeyD'].includes(k))mode=(mode+1)%4;
    if(['ArrowLeft','KeyA'].includes(k))mode=(mode+3)%4;options();return;
  }
@@ -488,12 +539,13 @@ function attackButton(i,j,name,key){
    else p.press.push({key,mask:1<<(j-4),t:tick,sim:simTick,running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
 }
 addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyboard(e,false));
-addEventListener('blur',()=>{if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
+addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
 function pause(){paused=!paused;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
 function home(){showcase=null;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 function start(){
+ if(net.selecting)return;
  if(mode===3&&!net.active){roomMenu();return}
  if(photos.some(n=>!ok(art[n]))){
    let need=photos.filter(n=>!ok(art[n])).map(n=>{let im=art[n];if(im.complete)im.src=imageSource(n);return im});
@@ -3415,7 +3467,7 @@ function fight(delta=1000/60){
 }
 
 
-// Online matches use an authoritative 1P simulation. Only the eight game controls cross from 2P.
+// Online matches use an authoritative 1P simulation. Each participant owns one selection slot.
 const music=typeof Audio==='function'?new Audio('rain-street.mp3'):null;
 let musicOn=true;
 if(music){music.loop=true;music.preload='none';music.volume=.29}
@@ -3428,10 +3480,75 @@ function syncMusic(){
 $('musicTop').onclick=$('musicFight').onclick=()=>{
  musicOn=!musicOn;for(const id of ['musicTop','musicFight'])$(id).textContent='音樂　'+(musicOn?'開':'關');syncMusic()
 };
+const validFighter=id=>Number.isInteger(id)&&id>=0&&id<names.length;
+function setRosterVisible(show){
+ $('roomRoster').hidden=!show;$('roomPanel').setAttribute('data-picking',show);
+ $('roomTitle').textContent=show?'選擇角色':'房號連線'
+}
+function renderPicks(){
+ const me=+net.guest,locked=net.locked[me],blocked=locked||net.hold;
+ for(let i=0;i<2;i++){
+  $('name'+i).textContent=names[net.picks[i]];
+  const tag=$('ready'+i);
+  tag.textContent=net.locked[i]?'✓ 已確認':'選角中';
+  tag.setAttribute('data-ready',net.locked[i])
+ }
+ for(let id=0;id<names.length;id++){
+  $('p1on'+id).hidden=net.picks[0]!==id;$('p2on'+id).hidden=net.picks[1]!==id;
+  $('pick'+id).setAttribute('aria-pressed',net.picks[me]===id);
+  $('pick'+id).disabled=blocked
+ }
+ $('lockPick').disabled=blocked;
+ $('lockPick').textContent=locked?'已確認　'+names[net.picks[me]]:'確認選角　Enter';
+ $('roomStatus').textContent=net.hold?$('netNote').textContent:
+  net.locked.every(Boolean)?'雙方已確認，準備開戰…':
+  locked?'等待對方確認選角…':'點選角色或用 ← →、A D 切換　可選相同角色'
+}
+function openRoster(host,guest,layout){
+ clearTimeout(net.timer);resetPing();
+ Object.assign(net,{active:true,selecting:true,picks:[host,guest],locked:[false,false],other:layout,
+  pendingJoin:false,priorRival:rival,ready:false,readyOther:false,hold:false,remoteHold:false,resumeAt:0});
+ $('roomChoices').hidden=$('roomNumber').hidden=true;setRosterVisible(true);
+ $('localKeys').textContent='房號 '+net.code+'　　 本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I');
+ $('backRoom').textContent='離開房間　Esc';
+ $('role0').textContent='1P 房主'+(net.guest?'':'（你）');
+ $('role1').textContent='2P 房客'+(net.guest?'（你）':'');
+ $('roomRoster').setAttribute('data-side',net.guest?'2P':'1P');
+ for(let id=0;id<names.length;id++){
+  $('style'+id).textContent=styles[id].type;
+  const g=$('face'+id).getContext('2d');
+  g.clearRect(0,0,488,424);g.imageSmoothingQuality='high';
+  if(id===0)classicBust(g,15,8,458);
+  else g.drawImage(id===1?art.portrait:art['yang-face'],15,8,458,458)
+ }
+ renderPicks();$('pick'+net.picks[+net.guest]).focus()
+}
+// A packet describes the sender only. Confirmation is final for this match.
+function chooseLocal(id,lock){
+ const me=+net.guest;
+ if(!net.selecting||net.hold||net.locked[me]||!validFighter(id)||(!lock&&net.picks[me]===id))return;
+ net.picks[me]=id;net.locked[me]=lock;
+ renderPicks();beep('ui');
+ if(sendNet(['pick',id,lock]))checkPicks()
+}
+function readPick(id,lock){
+ const other=net.guest?0:1;
+ if(!validFighter(id)||typeof lock!=='boolean')return false;
+ if(net.locked[other])return lock&&net.picks[other]===id;
+ if(net.picks[other]===id&&!lock)return true;
+ net.picks[other]=id;net.locked[other]=lock;
+ renderPicks();return true
+}
+function checkPicks(){
+ if(net.selecting&&!net.guest&&!net.hold&&!net.deadline&&net.locked.every(Boolean)&&
+    sendNet(['begin',net.picks[0],arrowMode,net.picks[1]]))beginNet()
+}
+for(let i=0;i<names.length;i++)$('pick'+i).onclick=()=>chooseLocal(i,false);
+$('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],true)};
 function roomMenu(message=''){
- soundOn();$('lobby').hidden=false;
- $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 房主選角　1P '+names[hero]+'　對　2P '+names[rival];
- $('roomStatus').textContent=message||'請雙方使用第 15 版，建立房間後將房號傳給朋友。';
+ soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
+ $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
+ $('roomStatus').textContent=message||'雙方請使用第 15.1 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -3440,10 +3557,12 @@ function leaveRoom(message=''){
  if(!message&&net.active&&net.conn?.open){try{net.conn.send(['bye'])}catch{}}
  clearTimeout(net.timer);clearInterval(net.heart);
  const peer=net.peer;
- Object.assign(net,{active:false,guest:false,hold:false,peer:null,conn:null,code:'',rtt:null,ready:false,readyOther:false,deadline:0,stall:false,remoteHold:false,sid:'',resumeAt:0,syncing:null,slim:false,localId:null,remoteId:null});
+ if(net.picks){hero=net.picks[+net.guest];rival=net.priorRival}
+ setRosterVisible(false);$('home').inert=$('top').inert=false;
+ Object.assign(net,{active:false,pendingJoin:false,selecting:false,picks:null,locked:null,guest:false,hold:false,peer:null,conn:null,code:'',rtt:null,ready:false,readyOther:false,deadline:0,stall:false,remoteHold:false,sid:'',resumeAt:0,syncing:null,slim:false,localId:null,remoteId:null});
  peer?.destroy();
  $('lobby').hidden=$('netNote').hidden=true;$('again').disabled=false;
- if(screen!=='menu')home();
+ if(screen!=='menu')home();else options();
  if(message)roomMenu(message)
 }
 async function loadPeer(){
@@ -3456,20 +3575,22 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v3-'+net.code;
-const localHold=()=>!!(book||paused||document.hidden);
+const roomId=()=> 'tp-night-circuit-v4-'+net.code;
+const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
  if(!net.active)return;
  const now=performance.now(),left=Math.ceil((net.deadline-now)/1000);
  const text=net.deadline?'連線中斷　自動重連中　保留原局 '+Math.max(0,left)+' 秒':
    net.stall?'等候網路回應　對戰暫停':net.remoteHold?'等待對方回到對戰':
-   document.hidden?'已暫停':net.resumeAt>now?'連線已恢復　準備繼續':'';
- $('netNote').hidden=!text;
- if($('netNote').textContent!==text)$('netNote').textContent=text;
+   !net.selecting&&document.hidden?'已暫停':net.resumeAt>now?'連線已恢復　準備繼續':'';
+ $('netNote').hidden=net.selecting||!text;
+ const changed=$('netNote').textContent!==text;
+ if(changed)$('netNote').textContent=text;
  if(net.hold!==!!text){
    net.hold=!!text;carry=0;resetPads();syncMusic()
  }
+ if(net.selecting&&changed){renderPicks();if(!net.hold)checkPicks()}
 }
 function dropChannel(){
  const conn=net.conn;net.conn=null;net.syncing=null;
@@ -3491,20 +3612,28 @@ function sendNet(packet){
  try{conn.send(packet);return conn===net.conn&&conn.open}
  catch{
    if(net.active)repairLink();
+   else if(net.pendingJoin)retryJoin();
    else leaveRoom('無法送出配對資料，請稍後再試。');
    return false
  }
+}
+// A broken channel between join and choose has no confirmed roster on 2P.
+// Keep the guest identity and retry within the original matchmaking timeout.
+function retryJoin(){
+ dropChannel();net.nextTry=performance.now()+Math.min(3200,500*2**Math.min(3,net.serial));
+ $('roomStatus').textContent='正在重新加入房間 '+net.code+'…'
 }
 function dialGuest(gen){
  const retry=!!net.deadline;
  if(net.conn||!net.peer?.open||!net.guest)return;
  if(retry)net.attempt++;
- const metadata=retry?{resume:net.sid,serial:++net.serial}:undefined;
+ const metadata=retry?{resume:net.sid,serial:++net.serial}:
+   net.pendingJoin?{join:net.sid,serial:++net.serial}:undefined;
  try{
    const conn=net.peer.connect(roomId(),{serialization:'json',reliable:true,metadata});
    if(conn)attach(conn,gen);else if(retry)repairLink()
  }catch{
-   if(retry)repairLink();else leaveRoom('連線失敗，請確認雙方網路。')
+   if(retry)repairLink();else if(net.pendingJoin)retryJoin();else leaveRoom('連線失敗，請確認雙方網路。')
  }
 }
 function linkClock(gen){
@@ -3522,7 +3651,13 @@ function linkClock(gen){
      else peer.reconnect()
    }catch{}
  }
- if(!net.active)return;
+ if(!net.active){
+   if(net.pendingJoin){
+     if(net.conn&&now-net.dialAt>=6000)retryJoin();
+     if(!net.conn&&now>=net.nextTry)dialGuest(gen)
+   }
+   return
+ }
  if(net.deadline){
    if(net.conn&&now-net.dialAt>=8000)repairLink();
    if(net.guest&&!net.conn&&now>=net.nextTry)dialGuest(gen);
@@ -3536,7 +3671,10 @@ function linkClock(gen){
  if(silence>2000)net.stall=true;
  linkStatus();
  if(now-net.pingAt>=550){
-   net.pingAt=now;sendNet(['ping',Math.floor(now),localHold()])
+   net.pingAt=now;
+   const ping=['ping',Math.floor(now),localHold()];
+   if(net.selecting)ping.push(net.picks[+net.guest],net.locked[+net.guest]);
+   sendNet(ping)
  }
 }
 function monitorRoom(gen){
@@ -3550,9 +3688,9 @@ async function connectRoom(guest){
  if($('roomChoices').hidden)return;
  const code=guest?$('pin').value.trim():String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
  if(!/^[0-9]{6}$/.test(code)){$('roomStatus').textContent='請輸入朋友的六位數房號';return}
- soundOn();if(music&&musicOn){music.volume=0;music.play().then(()=>{if(!net.active)music.pause();music.currentTime=0;music.volume=.29}).catch(()=>{music.volume=.29})}
+ soundOn();if(music&&musicOn){music.volume=0;music.play().then(()=>{if(screen!=='fight')music.pause();music.currentTime=0;music.volume=.29}).catch(()=>{music.volume=.29})}
  const gen=++net.gen;
- net.guest=guest;net.code=code;net.attempt=net.serial=0;
+ net.guest=guest;net.pendingJoin=false;net.code=code;net.attempt=net.serial=0;
  net.sid=guest?Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join(''):'';
  $('roomChoices').hidden=true;$('roomStatus').textContent='準備對戰素材與連線…';$('backRoom').textContent='取消連線　Esc';
  windowForJoin(gen);
@@ -3579,7 +3717,8 @@ function openPeer(gen){
  });
  peer.on('connection',conn=>{
    const meta=conn.metadata;
-   const resume=net.active&&net.sid&&conn.peer===net.remoteId&&meta?.resume===net.sid&&
+   const resume=net.active&&net.sid&&conn.peer===net.remoteId&&
+     (meta?.resume===net.sid||net.selecting&&!net.locked[1]&&meta?.join===net.sid)&&
      Number.isSafeInteger(meta.serial)&&meta.serial>net.serial;
    if(!current()||net.guest||(net.active?!resume:net.conn||meta?.resume)){
      conn.on('open',()=>conn.close());return
@@ -3596,7 +3735,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.1 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;
@@ -3609,7 +3748,11 @@ function attach(conn,gen){
  const lost=()=>{
    if(!current())return;
    if(net.active)repairLink();
-   else leaveRoom('配對未完成，請檢查網路後重試。')
+   else if(net.pendingJoin)retryJoin();
+   else if(!net.guest){
+     dropChannel();clearTimeout(net.timer);
+     $('roomStatus').textContent='等待 2P 加入房間…'
+   }else leaveRoom('配對未完成，請檢查網路後重試。')
  };
  conn.on('close',lost);
  conn.on('error',err=>{
@@ -3621,8 +3764,8 @@ function attach(conn,gen){
  conn.on('open',()=>{
    if(!current())return;
    if(net.guest){
-     if(net.active)sendNet(['resume',net.sid,localHold(),net.ready]);
-     else sendNet(['join',arrowMode,net.sid])
+     if(net.active)sendNet(['resume',net.sid,localHold(),net.ready,net.picks[1],net.locked[1]]);
+     else{net.pendingJoin=true;sendNet(['join',arrowMode,net.sid,hero])}
    }
  });
  conn.on('data',data=>{
@@ -3632,11 +3775,26 @@ function attach(conn,gen){
    if(net.active&&net.deadline){
      // Recover with a fresh snapshot and a two-way acknowledgement. No
      // call to start() on a live round, even across a KO or a side swap.
-     if(!net.guest&&op==='resume'&&v===net.sid){
+     if(!net.guest&&net.selecting&&op==='join'&&conn.metadata?.join===net.sid&&w===net.sid&&
+        v===net.other&&data[3]===net.picks[1]&&!net.locked[1]){
+       if(sendNet(['choose',net.picks[0],arrowMode,net.picks[1]])&&
+          sendNet(['pick',net.picks[0],net.locked[0]]))resumeMatch()
+     }else if(!net.guest&&op==='resume'&&v===net.sid){
+       if(net.selecting&&!readPick(data[4],data[5]))return;
        net.remoteHold=!!w;net.readyOther=!!data[3];
        net.syncing=conn;
-       if(sendNet(['sync',localHold(),net.ready]))sendFrame(true)
+       if(net.selecting)sendNet(['rosterSync',net.picks[0],net.locked[0],localHold()]);
+       else if(sendNet(['sync',localHold(),net.ready,hero,rival]))sendFrame(true)
+     }else if(net.guest&&net.selecting&&op==='rosterSync'&&readPick(v,w)){
+       net.remoteHold=!!data[3];
+       if(sendNet(['synced',localHold(),false]))resumeMatch()
      }else if(net.guest&&op==='sync'){
+       // The final "begin" can be lost after the host has started the round.
+       if(net.selecting){
+         if(!net.locked[1]||data[4]!==net.picks[1]||!readPick(data[3],true))return;
+         const deadline=net.deadline;
+         beginNet();net.deadline=deadline;linkStatus()
+       }
        net.remoteHold=!!v;net.readyOther=!!w;
        net.syncing=conn
      }else if(net.guest&&op==='state'&&net.syncing===conn&&readFrame(v)){
@@ -3649,6 +3807,12 @@ function attach(conn,gen){
    }
    if(op==='ping'&&typeof v==='number'){
      if(typeof w==='boolean'&&net.active)remotePause(w);
+     // Reconcile a missed lock even when a stalled channel recovers in place.
+     if(net.selecting&&data.length===5&&readPick(data[3],data[4]))checkPicks();
+     else if(net.active&&!net.guest&&!net.selecting&&data[3]===rival&&data[4]===true&&
+             performance.now()-net.beganAt>1000){
+       sendNet(['pick',hero,true]);sendNet(['begin',hero,arrowMode,rival])
+     }
      sendNet(['pong',v]);return
    }
    if(op==='pong'&&Number.isFinite(v)){
@@ -3658,16 +3822,24 @@ function attach(conn,gen){
      if(net.stall&&now-v<2000){net.stall=false;net.resumeAt=now+750;resetPads();linkStatus()}
      netLabel();return
    }
-  if(op==='join'&&!net.guest&&!net.active&&typeof v==='boolean'){
-   net.other=v;net.remoteId=conn.peer;
-   net.sid=typeof w==='string'&&/^[0-9a-f]{32}$/.test(w)?w:'';
-   if(sendNet(['begin',hero,arrowMode,rival]))beginNet();return
+  if(op==='join'&&!net.guest&&!net.active&&typeof v==='boolean'&&validFighter(data[3])&&
+     typeof w==='string'&&/^[0-9a-f]{32}$/.test(w)){
+   net.remoteId=conn.peer;net.sid=w;
+   openRoster(hero,data[3],v);
+   sendNet(['choose',hero,arrowMode,data[3]]);
+   return
   }
-  if(op==='begin'&&net.guest&&!net.active&&[0,1,2].includes(v)&&[0,1,2].includes(data[3])&&typeof w==='boolean'){
-   hero=v;rival=data[3];net.other=w;beginNet();return
+  if(op==='choose'&&net.guest&&!net.active&&validFighter(v)&&typeof w==='boolean'&&data[3]===hero){
+   openRoster(v,hero,w);return
   }
   if(!net.active)return;
   if(op==='hold'&&typeof v==='boolean'){remotePause(v);return}
+  if(net.selecting){
+   if(op==='pick'&&readPick(v,w))checkPicks();
+   if(op==='begin'&&net.guest&&net.locked.every(Boolean)&&v===net.picks[0]&&
+      w===net.other&&data[3]===net.picks[1])beginNet();
+   return
+  }
   if(op==='key'&&!net.guest&&Number.isInteger(v)&&v>=0&&v<9&&typeof w==='boolean'&&!net.hold&&!paused&&!book)netInput(1,v,w);
   if(op==='reset'&&!net.guest)releaseNet(1);
   if(op==='state'&&net.guest)readFrame(v);
@@ -3691,11 +3863,15 @@ function resumeMatch(){
  checkReady()
 }
 function netLabel(){
- if(!net.active)return;
+ if(!net.active||net.selecting)return;
  $('brief').textContent='房號 '+net.code+'　你是 '+(net.guest?'2P':'1P')+'　'+names[fighterId(+net.guest)]+'　'+(arrowMode?'方向鍵　Z X A S':'WASD　J K U I')+(net.rtt===null?'':'　'+net.rtt+' ms')
 }
 function beginNet(){
- clearTimeout(net.timer);resetPing();net.remoteHold=false;net.resumeAt=0;net.active=true;net.ready=net.readyOther=net.hold=false;
+ if(net.selecting){
+  [hero,rival]=net.picks;net.selecting=false;setRosterVisible(false);
+  $('home').inert=$('top').inert=false
+ }
+ net.beganAt=performance.now();clearTimeout(net.timer);resetPing();net.remoteHold=false;net.resumeAt=0;net.active=true;net.ready=net.readyOther=net.hold=false;
  $('lobby').hidden=$('netNote').hidden=true;$('again').disabled=false;book=false;
  start();netLabel();linkStatus();if(localHold())sendNet(['hold',true])
 }
@@ -3738,7 +3914,7 @@ function unpackFx(o){
 }
 function sendFrame(sync=false){
  const conn=net.conn;
- if(!net.active||net.guest||!conn?.open||net.deadline&&!sync)return;
+ if(!net.active||net.selecting||net.guest||!conn?.open||net.deadline&&!sync)return;
  if(!sync&&(conn.dataChannel?.bufferedAmount>24000||conn.bufferSize>0))return;
  const s={actors,balls:balls.map(o=>({...o,a:o.a.i})),fx:[],phase,tick,stop,round,seconds,shake,flash,elapsed,win,wins,msg,cut,shows:pads.map(p=>p.show),done:screen==='done'};
  const packet=['state',s];
@@ -3823,7 +3999,7 @@ function frame(now){
  if(!book&&!paused&&!net.hold&&screen!=='done'){clock+=delta;if(screen==='fight'&&!net.guest){carry+=delta;
  while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}
  }}
- if(net.active&&!net.guest&&!net.deadline&&now-packetAt>=(paused||book||net.hold||screen==='done'?500:net.rtt>280?40:24)){sendFrame();packetAt=now}
+ if(net.active&&!net.selecting&&!net.guest&&!net.deadline&&now-packetAt>=(paused||book||net.hold||screen==='done'?500:net.rtt>280?40:24)){sendFrame();packetAt=now}
  if(!$('gallery').hidden)exhibit();else if(screen==='menu')title();else fight(delta);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

@@ -6,10 +6,10 @@ const save=()=>{try{localStorage.setItem('throw-fight',JSON.stringify({mode,huma
 // ---------- 圖片 ----------
 const IM={},names=['cash','bird','flag','wine','shroom','case','keyboard','flash','steak','truck','tea','exam','badge','pill','yogurt','heart','wafer','trash','wall','dancer0','dancer1'];
 for(const p of['idle','wind','throw','hit','happy','win'])names.push('a_'+p,'b_'+p);names.push('b_phone');
-for(const n of names){IM[n]=new Image();IM[n].src=n+'.webp'}IM.bg=new Image();IM.bg.src='bg.jpg';
+for(const n of names){IM[n]=new Image();IM[n].src='images/'+n+'.webp'}IM.bg=new Image();IM.bg.src='images/bg.jpg';
 const ICON={phone:'flash.webp'},ready=i=>i.complete&&i.naturalWidth;
 const FACE=[{idle:'a_win',happy:'a_smile',hit:'a_hit',win:'a_smile',sad:'a_hit'},{idle:'b_idle',happy:'b_smile',hit:'b_hit',win:'b_smile',phone:'b_phone',talk:'b_glass',shock:'b_shock',sad:'b_hit'}];
-let faceT=[0,0];const face=(s,k,ms)=>{const f=$('f'+s),n=FACE[s][k]||FACE[s].idle;if(!f.src.endsWith('/'+n+'.jpg'))f.src=n+'.jpg';faceT[s]=ms?performance.now()+ms:0};
+let faceT=[0,0];const face=(s,k,ms)=>{const f=$('f'+s),n=FACE[s][k]||FACE[s].idle;if(!f.src.endsWith('/'+n+'.jpg'))f.src='images/'+n+'.jpg';faceT[s]=ms?performance.now()+ms:0};
 // ---------- 聲音 ----------
 let ac;const tone=(f,to,d,ty='triangle',v=.14,w=0)=>{if(mute||!ac)return;const t=ac.currentTime+w,o=ac.createOscillator(),a=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)};
 const noise=(d,v=.2,fq=1200,w=0)=>{if(mute||!ac)return;const n=ac.sampleRate*d,b=ac.createBuffer(1,n,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n)**2;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),a=ac.createGain();s.buffer=b;f.frequency.value=fq;a.gain.value=v;s.connect(f).connect(a).connect(ac.destination);s.start(ac.currentTime+w)};
@@ -89,7 +89,7 @@ function ui(){
  if(!S)return;for(const s of[0,1]){const p=$('p'+s),h=Math.max(0,S.hp[s]);p.classList.toggle('on',S.turn===s&&win==null);const b=p.querySelector('.hp');b.classList.toggle('low',h<=25);b.children[0].style.width=b.children[1].style.width=h+'%';p.querySelector('.fx').textContent=[S.buff[s]?'排糖藥加持 1.5 倍':'',S.guard[s]?'扛著行李箱 傷害少四成':'',{blind:'看不到風向',drunk:'喝醉了',fast:'手忙腳亂'}[S.fx[s]]||''].filter(Boolean).join('、')}
  const bl=S.fx[S.turn]==='blind'&&(mode==='2p'||S.turn===human),w=S.wind;$('wt').textContent=bl?'風向 ？？？':w?`風力 ${Math.abs(w)/10}`:'無風';const l=Math.abs(w)/140*36+(w?8:0),q=w<0?-1:1,c=44;$('wa').setAttribute('d',bl||!w?'':`M${c-q*l} 8H${c+q*(l-9)}V2L${c+q*l} 11L${c+q*(l-9)} 20V14H${c-q*l}Z`);
  const s=mode==='cpu'?human:S.turn,mine=phase==='aim'&&!aiP&&S.turn===s;$('bar').className=s?'b':'';
- const key=[s,mine,sel,S.left[s].join()].join('|');if($('items').dataset.k!==key){$('items').dataset.k=key;const sl=$('items').scrollLeft;$('items').innerHTML=ITEMS[s].map((it,i)=>`<button data-i="${i}" aria-pressed="${i===sel&&mine}" ${!mine||S.left[s][i]===0?'disabled':''}><span>${S.left[s][i]<0?'∞':S.left[s][i]}</span>${it.ult?'<span class="u">大招</span>':''}<img alt="" src="${ICON[it.k]||it.k+'.webp'}">${it.name}</button>`).join('');$('items').scrollLeft=sl}
+ const key=[s,mine,sel,S.left[s].join()].join('|');if($('items').dataset.k!==key){$('items').dataset.k=key;const sl=$('items').scrollLeft;$('items').innerHTML=ITEMS[s].map((it,i)=>`<button data-i="${i}" aria-pressed="${i===sel&&mine}" ${!mine||S.left[s][i]===0?'disabled':''}><span>${S.left[s][i]<0?'∞':S.left[s][i]}</span>${it.ult?'<span class="u">大招</span>':''}<img alt="" src="images/${ICON[it.k]||it.k+'.webp'}">${it.name}</button>`).join('');$('items').scrollLeft=sl}
  const it=ITEMS[s][sel],who=['堂堂','中平'][S.turn];
  $('tip').innerHTML=win!=null?`${['堂堂','中平'][win]}獲勝！`:aiP?`${who}（電腦）準備中…`:phase==='aim'?`${mode==='2p'?`<em>${who}</em>的回合　`:''}<em>${it.name}</em>：${it.tip}。${it.kind==='self'?'點畫面使用':'按住畫面蓄力'}`:phase==='charge'?(it.kind==='truck'?'看準，停在黃色區！':'放開就丟！白線是你上次的力道'):objs[0]?.it.dive&&!objs[0].dived&&(mode==='2p'||S.turn===human)?'<em>點畫面俯衝！</em>':'　'}
 // ---------- 回合 ----------

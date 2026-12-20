@@ -30,9 +30,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;min-height:44px}button
 @media(max-height:430px){.p img{width:56px;border-width:3px}#tools{position:absolute;top:8px;left:50%;transform:translateX(64px);margin:0}.fx{display:none}}
 </style>
 <div id="stage"><canvas id="cv" aria-label="遊戲畫面，按住蓄力、放開丟出"></canvas>
-<div id="hud"><div class="p" id="p0"><img alt="堂堂" id="f0" src="a_win.jpg"><div class="i"><b>堂堂</b><div class="hp"><u></u><i></i></div><div class="fx"></div></div></div>
+<div id="hud"><div class="p" id="p0"><img alt="堂堂" id="f0" src="images/a_win.jpg"><div class="i"><b>堂堂</b><div class="hp"><u></u><i></i></div><div class="fx"></div></div></div>
 <div><div id="wind"><span id="wt">風力 0</span><svg viewBox="0 0 88 22" aria-hidden="true"><path id="wa" fill="#b9232b"/></svg></div><div id="tools"><button id="mute" aria-pressed="false">靜音</button><button id="menu">選單</button></div></div>
-<div class="p r" id="p1"><img alt="中平" id="f1" src="b_idle.jpg"><div class="i"><b>中平</b><div class="hp"><u></u><i></i></div><div class="fx"></div></div></div></div></div>
+<div class="p r" id="p1"><img alt="中平" id="f1" src="images/b_idle.jpg"><div class="i"><b>中平</b><div class="hp"><u></u><i></i></div><div class="fx"></div></div></div></div></div>
 
 <style>
 #bar{background:var(--paper);border-top:5px solid var(--green);padding:8px 12px 10px}#bar.b{border-color:var(--red)}
@@ -62,7 +62,7 @@ body:not(.js) .row{display:none}
 @media(max-width:400px){.row{grid-template-columns:4em minmax(0,1fr)}.row button{font-size:15px}}
 @media(max-height:460px) and (min-width:560px){#over{padding:8px}#box{width:min(760px,100%);display:grid;grid-template-columns:180px minmax(0,1fr)}#vs{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#vs div{height:auto;min-height:0}#vs img{position:absolute;inset:0}#vs>b{top:50%;font-size:34px}.in{padding:10px 16px 12px}.in h1{font-size:24px}.in p{display:none}.row{margin-bottom:4px}.row button{min-height:44px;border-width:2px}.go{min-height:46px;margin-top:2px}}
 </style>
-<div id="over"><div id="box"><div id="vs"><div><img alt="" src="a_hit.jpg" style="object-position:50% 45%"><span>堂堂</span></div><div><img alt="" src="b_smile.jpg" style="object-position:50% 62%"><span>中平</span></div><b>VS</b></div>
+<div id="over"><div id="box"><div id="vs"><div><img alt="" src="images/a_hit.jpg" style="object-position:50% 45%"><span>堂堂</span></div><div><img alt="" src="images/b_smile.jpg" style="object-position:50% 62%"><span>中平</span></div><b>VS</b></div>
 <div class="in"><h1>堂堂大戰中平</h1><p>按住畫面蓄力，放開就丟。看準風向，越過圍牆打中對方。</p>
 <div class="row"><span>玩法</span><div id="om"></div></div><div class="row" id="r1"><span>我要當</span><div id="oh"></div></div><div class="row" id="r2"><span>電腦</span><div id="ol"></div></div><div class="row"><span>語速</span><div id="os"></div></div>
 <div id="nojs"><b>遊戲程式還沒啟動</b>如果一直停在這裡，代表你看到的是「檔案預覽」，不能玩。請改用 Safari 或 Chrome 打開遊戲連結。<span id="err"></span></div>

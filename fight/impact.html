@@ -114,7 +114,7 @@ for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
 }
-const ok=im=>im?.naturalWidth>0;
+const ok=im=>!!im?.complete&&im.naturalWidth>0&&im.naturalHeight>0;
 const propKeys=[['cash','bird','wine','flag','case','cash','truck','shroom','steak'],['tea','wafer','keyboard','badge','exam','wafer','flash','pill','yogurt']];
 const moveNames=[['鈔票飛刃','青鳥升拳','紅酒三連','旗幟旋風腿','行李箱衝撞','萬鈔歸宗','郵務卡車','毒蘑菇','牛排補給'],['無糖茶波','晶圓升龍','鍵盤三連','識別證旋踢','突擊抽考','晶圓風暴','來電轟炸','排糖藥','優酪乳']];
 const cmds=[['DF',0,'飛行道具'],['FDX',0,'對空'],['DB',0,'可續兩次'],['DB',1,'旋轉踢'],['FDB',1,'突進'],['DFDF',0,'超必殺'],['DFDB',0,'超必殺'],['DF',1,''],['DD',0,'回血・每局一次']];
@@ -830,6 +830,9 @@ function originalTang(g,x,y,h){
 // Preserve the launch portrait above the jaw. The retouched photograph
 // supplies continuous cheek-to-neck lighting down to the inside of the polo.
 let tangImages;
+// The two photos can arrive in either order on a network connection.
+// Never reuse a composite made before both originals were fully loaded.
+for(const im of [art.heads,art.tangCollar])im.addEventListener('load',()=>{tangImages=null});
 function classicImages(){
  if(tangImages)return tangImages;
  const side=1254;
@@ -1253,7 +1256,7 @@ function title(){
   glow(180,317,565,col+'b3');
   c.globalAlpha=.36;for(let j=0;j<60;j++){let y=(j*83+clock*.012)%760;poly(col,0,y,320+j*55%460,y-86,0,y+2+j%7)}c.globalAlpha=1;
   c.fillStyle='#080b1450';for(let j=0;j<68;j++)for(let i=0;i<29;i++){c.beginPath();c.arc(i*10+(j%2)*5,j*10,2.4-i*.078,0,pi*2);c.fill()}
-  if(ok(id?art.portrait:art.tangCollar)){
+  if(id?ok(art.portrait):ok(art.tangCollar)&&ok(art.heads)){
    bust(id,id?218:221,53+Math.sin(clock*.002+s)*2,id?504:492);
   }else{
    if(s){c.translate(490,0);c.scale(-1,1)}

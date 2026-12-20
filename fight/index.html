@@ -59,11 +59,12 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-for(const name of ['bg','cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak',...['a_','b_'].flatMap(s=>['idle','throw','hit','win','wind'].map(k=>s+k))]){
- let im=art[name]=new Image();im.src='../'+name+(name==='bg'?'.jpg':'.webp');
+for(const n of ['bust','stage','bodies','limbs']){art[n]=new Image();art[n].src=n+'.webp'}
+for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
+ let im=art[name]=new Image();im.src='../'+name+'.webp';
 }
 const ok=im=>im?.naturalWidth>0;
-for(const n of ['heads','bodies','limbs','bust','stage']){art[n]=new Image();art[n].src=n+'.webp'}
+art.bust.addEventListener?.('error',()=>{art.heads=new Image();art.heads.src='heads.webp'})
 const propKeys=[['cash','bird','wine','flag','case','cash','truck','shroom','steak'],['tea','wafer','keyboard','badge','exam','wafer','flash','pill','yogurt']];
 const moveNames=[['鈔票飛刃','青鳥升拳','紅酒三連','旗幟旋風腿','行李箱衝撞','萬鈔歸宗','郵務卡車','毒蘑菇','牛排補給'],['無糖茶波','晶圓升龍','鍵盤三連','識別證旋踢','突擊抽考','晶圓風暴','來電轟炸','排糖藥','優酪乳']];
 const cmds=[['↓↘→','拳','飛行道具'],['→↓↘','拳','對空'],['↓↙←','拳','可續兩次'],['↓↙←','腳','旋轉踢'],['→↘↓↙←','腳','突進'],['↓↘→↓↘→','拳','超必殺'],['↓↘→↘↓↙←','拳','超必殺'],['↓↘→','腳',''],['↓↓','拳','回血・每局一次']];
@@ -188,6 +189,15 @@ function guide(){book=!book;
 function pause(){paused=!paused;resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';beep('ui')}
 function home(){screen='menu';paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 function start(){
+ if(!ok(art.stage)||!ok(art.bust)){
+   let need=[art.bust,art.stage,art.bodies,art.limbs].filter(im=>!ok(im)&&!im.complete&&im.decode);
+   if(need.length){
+    if($('play').disabled)return;
+    $('play').disabled=true;$('play').textContent='載入中…';
+    soundOn();Promise.allSettled(need.map(im=>im.decode())).then(()=>{$('play').disabled=false;$('play').innerHTML='開戰<small>ENTER　▶</small>';if(!book&&screen==='menu')start()});
+    return
+   }
+ }
  soundOn();beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;
  keyset();newRound()
@@ -299,7 +309,7 @@ function impact(a,b,m,dir,px,py){
  if(launch||b.y>0){b.vy=launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock}
  if(m.k==='chain'&&m.count===1&&a.chain===3){burst(px,py,a.id?'#76dbff':'#d71442',27);beep('guard')}
  if(!m.superMove)energy(a,7+amount*.65);energy(b,amount*1.25+2);
- if(m.k==='ultra'&&!fin){m.lock=true;b.x=clamp(a.x+dir*115,68,1212);b.vx=0;b.y=b.vy=0}
+ if(m.k==='ultra'&&!fin){m.lock=true;b.x=clamp(a.x+dir*115,93,1187);b.vx=0;b.y=b.vy=0}
  if(counter){a.counter=35}
  shake=heavy?13:6;stop=heavy?7:multi?3:4;flash=heavy?3:0;
  burst(px,py,colors[a.id],heavy?25:13);burst(px,py,'#ffb02d',heavy?19:10,.65);beep(heavy?'boom':'hit');
@@ -420,10 +430,10 @@ function step(a,b){
 }
 function separate(){
  let [a,b]=actors;
- for(let f of actors)f.x=clamp(f.x,70,1210);
+ for(let f of actors)f.x=clamp(f.x,93,1187);
  if(a.roll||b.roll||abs(a.y-b.y)>116||a.fall||b.fall)return;
  let diff=b.x-a.x,v=sign(diff)||a.f;if(abs(diff)>=96)return;
- let mid=clamp((a.x+b.x)/2,118,1162);
+ let mid=clamp((a.x+b.x)/2,141,1139);
  a.x=mid-v*48;b.x=mid+v*48
 }
 function end(i,str){
@@ -441,7 +451,7 @@ function physics(){
    return
  }
  if(phase==='end'){
-   let b=actors[1-win];if(b&&b.hp<=0&&b.y>0){b.vy-=.7;b.y=Math.max(0,b.y+b.vy*.6);b.x=clamp(b.x+b.vx*.6,70,1210);b.vx*=.93;if(b.y===0){b.fall=100;dust(b);shake=9}}
+   let b=actors[1-win];if(b&&b.hp<=0&&b.y>0){b.vy-=.7;b.y=Math.max(0,b.y+b.vy*.6);b.x=clamp(b.x+b.vx*.6,93,1187);b.vx*=.93;if(b.y===0){b.fall=100;dust(b);shake=9}}
    if(elapsed>126){
     if(wins.includes(2)){screen='done';$('pause').hidden=false;$('result').textContent=names[actors[win].id]+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent='再戰一場　Enter';beep('start')}
     else{round++;newRound()}
@@ -634,7 +644,7 @@ function title(){
    let bob=Math.round(Math.sin(clock*.003+s)*3);
    c.imageSmoothingEnabled=false;
    c.drawImage(art.bust,id?512:0,0,510,512,-35,53+bob,538,538);
-  }else portrait(id,230,235,324);
+  }else if(ok(art.heads))portrait(id,230,235,324);else word('LOADING',245,280,27,col,'center',true,5);
   c.restore()
  }
  poly('#ffe789',726,0,733,0,557,720,549,720);
@@ -720,7 +730,7 @@ function fight(){
  let [a,b]=actors,targ=clamp(1280/(abs(a.x-b.x)+480),1,1.24);
  if(Math.max(a.y,b.y)>112)targ=1;
  zoom+=(targ-zoom)*.09;
- cam+=(clamp(640-(a.x+b.x)/2,-632*(1-1/zoom),632*(1-1/zoom))-cam)*.16;
+ cam+=(clamp(640-(a.x+b.x)/2,-640*(1-1/zoom),640*(1-1/zoom))-cam)*.16;
  c.save();c.translate(640+(rnd(1)-.5)*shake,518+(rnd(1)-.5)*shake);c.scale(zoom,zoom);c.translate(-640+cam,-518);
  stage();
  for(let a of actors){oval('#03071366',a.x,575,109-a.y*.15,15);oval('#0307138a',a.x,574,76-a.y*.12,8);

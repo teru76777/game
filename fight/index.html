@@ -547,7 +547,7 @@ function torso(id){
  if(ok(im)){let mid=im.width*.49;c.drawImage(im,id?mid:0,0,id?im.width-mid:mid,im.height,id?-69:-54,-108,id?143:115,118)}
  else limb(0,-70,0,0,39,40,id?cream:navy);
 }
-function actor(a,preview=false){
+function actor(a,preview=false,drawFace=null){
  const {id,f}=a,m=a.act,k=m?.k,tm=clock/1000,beat=Math.sin(tm*5+a.i*2),cycle=Math.sin(tm*(a.run?19:12)),lifting=a.y>0;
  let alive=!a.fall,down=a.fall>0,hurt=a.stun>0,block=a.guard&&(!a.walk||a.block||a.crouch),walk=a.walk&&!lifting&&!m,winPose=phase==='end'&&win===a.i&&!preview;
  let p=m?clamp(m.t/m.pre,0,1):0,u=m?m.t-m.pre:0,r=m?clamp(1-(u-m.active)/m.post,0,1):0;
@@ -594,7 +594,8 @@ function actor(a,preview=false){
  arm(id,l,-78,X,Y,false,Math.atan2(Y+60,X-30));
  torso(id);limb(2,-96,3,-116,17,15,skin);
  c.save();c.translate(6,-127);c.rotate(-lean*.49+(hurt?-.28:0)+(a.crouch?.08:0));
- portrait(id,0,0,id?72:68);c.restore();
+ if(id&&drawFace&&ok(art.zhongping))drawFace();else portrait(id,0,0,id?72:68);
+ c.restore();
  arm(id,-l,-77,x,y,true,Math.atan2(y+48,x+18));
  if(m?.sp&&w>.28&&!['wave','storm','spin'].includes(k)){
   let n=propKeys[id][specials.indexOf(k)];
@@ -613,7 +614,22 @@ function sprite(a){
  const target=c;
  pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,212,196);
  pc.setTransform(.4,0,0,.4,106-a.x*.4,158-(575-a.y)*.4);
- c=pc;try{actor(a)}finally{c=target}
+ // Keep the fine metal frames legible at camera resolution, between body and front glove.
+ const drawFace=()=>{
+  const m=pc.getTransform();
+  c=target;c.save();
+  try{
+   paintLayer(a);
+   c.translate(Math.round(a.x-265),Math.round(575-a.y-395));
+   c.scale(2.5,2.5);c.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+   c.imageSmoothingQuality='medium';portrait(a.id,0,0,72);
+  }finally{c.restore();c=pc}
+  pc.save();pc.setTransform(1,0,0,1,0,0);pc.clearRect(0,0,212,196);pc.restore()
+ };
+ c=pc;try{actor(a,false,drawFace)}finally{c=target}
+ paintLayer(a)
+}
+function paintLayer(a){
  const img=pc.getImageData(0,0,212,196),px=img.data;
  for(let p=852;p<px.length-852;p+=4){
    let alpha=px[p+3];
@@ -655,7 +671,10 @@ function title(){
    let bob=Math.round(Math.sin(clock*.003+s)*3);
    c.imageSmoothingEnabled=false;
    c.drawImage(art.bust,id?512:0,0,510,512,-35,53+bob,538,538);
-  }else if(ok(art.heads))portrait(id,230,235,324);else word('LOADING',245,280,27,col,'center',true,5);
+  }else if(ok(art.heads))portrait(id,230,235,324);else {
+   if(s){c.translate(490,0);c.scale(-1,1)}
+   word('LOADING',245,280,27,col,'center',true,5)
+  }
   c.restore()
  }
  poly('#ffe789',726,0,733,0,557,720,549,720);

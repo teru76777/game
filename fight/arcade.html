@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　02</div>
+<div id="brand"> NIGHT CIRCUIT　/　03</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2058,7 +2058,11 @@ function projectile(o){
  const rot=key==='cash'?.14*Math.cos(t)+.23*Math.sin(t*.76):key==='tea'?1.13+.17*Math.sin(t*.48)+.21*(1-Math.exp(-t*.7)):t*.66;
  const yaw=key==='cash'?-.22+.55*Math.sin(t):key==='wafer'?.75*Math.sin(t):t*.54-.22;
  const pitch=key==='cash'?.18+.83*Math.sin(t*.89):key==='tea'?.18+.13*Math.sin(t*.53):.18;
- const size=s?48:40;
+ // The wafer super used to stack six almost full-size meshes on top of a
+ // full-size core. From a side-on camera they fused into one opaque blob and
+ // hid both fighters. Keep its gameplay volume unchanged, but give the prop a
+ // readable centre and a perspective orbit.
+ const size=s?(id?34:48):40;
  c.save();c.translate(x,y);c.scale(o.f,1);
  // A low throw casts a tighter, darker shadow. Break the inverted reflection into
  // wet pavement strips, sampling the same mesh pose as the projectile.
@@ -2073,13 +2077,38 @@ function projectile(o){
   c.translate(2.1*Math.sin(j*19+x*.069),specY);c.scale(1,-.265);
   thing(key,0,0,size,rot,false,yaw,pitch);c.restore()
  }
+ let stormOrbit=[];
+ const orbitPiece=q=>{
+  c.save();c.globalAlpha=.4+.58*q.depth;
+  if(q.depth>.48)glow(q.x,q.y,14+q.depth*13,col+'35');
+  thing('wafer',q.x,q.y,11+q.depth*7,q.ang*.43,false,q.ang+.62,.12+q.depth*.26);
+  c.restore()
+ };
  if(s){
-  const radius=(o.enhanced?78:66)*(1-o.count*.048);
-  glow(0,0,radius*1.54,col+'52');
-  for(let j=0;j<(id?6:10);j++){
-    const ang=t+j*(id?pi/3:2.4),f=Math.sin(ang),scale=.88+.28*Math.cos(ang);
-    const xx=id?Math.cos(ang)*radius*.85:22-(j*29+o.t*6)%148;
-    thing(key,xx,f*radius*(id?.82:.83+seed(j)*.32),(id?24:22)*scale,id?ang*.38:.53*f,false,ang*.75,.25);
+  if(id){
+   const radius=(o.enhanced?82:72)*(1-o.count*.018);
+   // A thin elliptical light path anchors the rotation in 3D space. The
+   // meshes themselves are split around the centre prop so rear pieces are
+   // occluded and front pieces pass naturally over it.
+   c.save();c.scale(1,.55);c.rotate(-.055);
+   c.globalCompositeOperation='lighter';c.strokeStyle=col+'72';c.lineWidth=2.1;
+   c.beginPath();c.arc(0,0,radius,0,pi*2);c.stroke();
+   c.strokeStyle='#ffffff32';c.lineWidth=.9;c.beginPath();
+   c.arc(0,0,radius*1.08,t*.82,t*.82+pi*.72);c.stroke();c.restore();
+   glow(0,0,radius*.77,col+'2c');
+   for(let j=0;j<7;j++){
+    const ang=t*1.08+j*pi*2/7,depth=(Math.sin(ang)+1)/2;
+    stormOrbit.push({ang,depth,x:Math.cos(ang)*radius,y:Math.sin(ang)*radius*.58});
+   }
+   stormOrbit.filter(q=>q.depth<.5).sort((a,b)=>a.depth-b.depth).forEach(orbitPiece)
+  }else{
+   const radius=(o.enhanced?78:66)*(1-o.count*.048);
+   glow(0,0,radius*1.54,col+'52');
+   for(let j=0;j<10;j++){
+    const ang=t+j*2.4,f=Math.sin(ang),scale=.88+.28*Math.cos(ang);
+    const xx=22-(j*29+o.t*6)%148;
+    thing(key,xx,f*radius*(.83+seed(j)*.32),22*scale,.53*f,false,ang*.75,.25)
+   }
   }
  }
  if(key==='tea'||s){
@@ -2093,6 +2122,9 @@ function projectile(o){
  }
  for(let j=2;j>0;j--){c.globalAlpha=.048;thing(key,-o.speed*j*.57,0,size,rot,false,yaw,pitch)}
  c.globalAlpha=1;thing(key,0,0,size,rot,false,yaw,pitch);
+ if(stormOrbit.length){
+  stormOrbit.filter(q=>q.depth>=.5).sort((a,b)=>a.depth-b.depth).forEach(orbitPiece)
+ }
  c.restore()
 }
 

@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　04</div>
+<div id="brand"> NIGHT CIRCUIT　/　05</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -251,14 +251,22 @@ function playBeat(){
    pads[1].hist.push({r,t:tick});hint(pads[1],r===2?'↓':r===6?'←':'→')
  }
  if(t===211)press(1,4);
- for(const [start,i,seq] of [[328,0,[2,6]],[415,1,[2,6]],[500,0,[2,6,2,6]],[632,0,[2,6]],[632,1,[2,6]],[716,1,[2,6,2,6]]]){
+ // After the projectile clash, Zhongping closes the gap. Tang taps back just
+ // before the straight, earns a perfect guard, then answers during the stagger.
+ if(t===656){pads[0].x=1;pads[0].run=true}
+ if(t>=656&&!showcase.defenseAt&&b.x-a.x<=157){pads[0].x=0;pads[0].run=false;showcase.defenseAt=t}
+ const defenseAt=showcase.defenseAt;
+ if(defenseAt&&t===defenseAt+1)begin(b,a,{kind:'cross',heavy:true,dir:1});
+ if(defenseAt&&t===defenseAt+7){pads[0].x=-a.f;pads[0].coverAt=simTick}
+ if(defenseAt&&t===defenseAt+15){pads[0].x=0;begin(a,b,{kind:'cross',heavy:true,running:true,dir:1})}
+ for(const [start,i,seq] of [[328,0,[2,6]],[415,1,[2,6]],[500,0,[2,6,2,6]],[632,0,[2,6]],[632,1,[2,6]],[760,1,[2,6,2,6]]]){
   const j=(t-start)/4;
   if(j>=0&&j<seq.length&&Number.isInteger(j)){
     const r=seq[j];pads[i].hist.push({r,t:tick});
     hint(pads[i],r===2?'↓':i?'←':'→');if(j===seq.length-1)press(i,4)
   }
  }
- if(t>862){newRound();return true}
+ if(t>906){newRound();return true}
  return false
 }
 function hitPoint(a,b,m,height){
@@ -649,9 +657,11 @@ function impact(a,b,m,dir,px,py){
  if(m.k==='ultra'&&!fin){m.lock=true;b.x=clamp(a.x+dir*144,93,1187);b.vx=0;b.y=b.vy=0}
  if(counter){a.counter=35}
  recordContact(a,b,m,dir,px,py,fin,heavy,false);
+ b.contact.counter=counter;b.contact.riposte=riposte;
  shake=heavy?5:1.6;stop=m.finalKick?13:heavy?7:multi?2:m.k==='kick'?4:3;
+ if(counter){shake=Math.max(shake,riposte?5.8:3.8);stop=Math.max(stop,riposte?9:6)}
  burst(px,py,heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
- if(b.hp>0||mode===2)beep(m.finalKick||fin&&m.superMove?'finish':heavy?'boom':'hit',px,dir);
+ if(b.hp>0||mode===2)beep(m.finalKick||fin&&m.superMove?'finish':counter||heavy?'boom':'hit',px,dir);
  if(fin&&m.superMove){
   fx.push({ring:true,x:px,y:py,vx:0,vy:0,col:a.id?'#96deff':'#ffcd6c',life:15,sz:16});
   shake=8;flash=3;stop=14;
@@ -1880,10 +1890,10 @@ function glint(x,y,dx,dy,w,color){
 function shock(h,front){
  const age=tick-h.at;
  if(age<0||age>=32)return;
- const s=h.special,big=h.heavy||h.perfect,steel=h.perfect||h.kind==='storm'||h.kind==='chain'&&h.hero||h.kind==='rush'&&!h.hero;
+ const s=h.special,big=h.heavy||h.perfect||h.counter,steel=h.perfect||h.counter||h.kind==='storm'||h.kind==='chain'&&h.hero||h.kind==='rush'&&!h.hero;
  const wet=h.hero&&h.kind==='wave',wine=!h.hero&&h.kind==='chain',cold=h.guard||h.hero&&h.kind==='storm';
- const hue=cold?'#80daff':wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':'#f1e0c4';
- const energy=s?1.52:big?1.04:h.guard?.75:.6;
+ const hue=h.counter?'#ff9a54':cold?'#80daff':wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':'#f1e0c4';
+ const energy=s?1.52:h.counter?h.riposte?1.34:1.18:big?1.04:h.guard?.75:.6;
  c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
  if(!front){
   c.globalCompositeOperation='lighter';
@@ -1894,6 +1904,11 @@ function shock(h,front){
  }
  const a=reduceMotion?age*.66:age,grow=(1-Math.exp(-a*.069))*energy;
  c.globalCompositeOperation='screen';c.globalAlpha=sat(1-age/22)*.091;
+ if(h.counter&&age<18){
+  c.save();c.rotate(h.angle*.42);c.scale(1,.58);c.globalAlpha=sat(1-age/18)*(.74+.18*!!h.riposte);
+  c.strokeStyle=hue;c.lineWidth=Math.max(1.2,5-age*.2);c.beginPath();
+  c.arc(0,0,24+age*(h.riposte?7.2:5.8),-.68,pi+.52);c.stroke();c.restore()
+ }
  for(let j=0;j<11;j++){
   const phase=j*2.4+seed(h.at+j),dist=grow*(47+seed(j+9)*59),f=energy*(7+seed(j)*20)+grow*23;
   glow(Math.cos(phase)*dist+grow*36,Math.sin(phase)*dist*.73-a*1.23,f,'#cbddedb2')

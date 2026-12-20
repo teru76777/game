@@ -77,7 +77,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-const photos=['rivals','night','tang1','zp1','tang2','zp2','tang3','zp3','pingFace'];
+const photos=['rivals','night','tang1','zp1','tang2','zp2','tang3','zp3','pingFace','turns'];
 for(const n of photos){art[n]=new Image();art[n].src=n+'.webp'}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
@@ -666,6 +666,62 @@ function poseIndex(a){
  if(phase==='intro'&&elapsed<32)return 18;
  return 0
 }
+// Face angle, skull centre, crown-to-chin span, pitch, neck seam and optional foreground.
+// Coordinates share the action sheets' local space so feet, neck and guard stay registered.
+const pingAngles=[
+ [0,217,43,76,5,[181,56,199,52,221,59,232,71,254,73],[207,95,214,82,223,75,235,74,245,81,247,95,234,109,211,105]],
+ [1,635,43,78,6,[595,48,621,53,645,67,654,80,677,81]],
+ [1,1027,42,76,12,[990,49,1014,50,1035,61,1045,51,1051,42,1062,34],[1011,85,1034,63,1047,56,1052,43,1063,36,1076,40,1083,70,1057,99]],
+ [1,238,522,82,5,[196,521,216,532,251,548,261,561,280,559],[216,586,239,562,252,560,270,579,260,600]],
+ [0,580,465,78,5,[541,479,565,476,586,486,603,490,621,487],[548,520,563,500,579,496,592,504,591,517,569,534]],
+ [2,1048,474,80,7,[1006,481,1027,479,1051,491,1089,492],[999,482,1031,485,1050,495,1081,496,1120,493,1113,529,1015,542]],
+ [1,175,866,77,4,[135,879,158,882,181,891,198,902,217,900],[176,927,182,905,194,899,208,902,216,920,203,944]],
+ [1,491,879,80,4,[449,892,479,894,508,903,522,885,538,885]],
+ [2,944,868,82,-48,[896,900,918,900,938,895,962,879,999,885],[914,910,949,891,974,890,999,898,1001,931,934,937]],
+ [2,286,83,81,7,[244,83,266,94,296,110,311,121,331,121]],
+ [1,655,61,83,6,[610,57,634,70,661,84,680,98,700,100]],
+ [1,1024,99,77,-17,[978,124,1005,111,1034,113,1063,105,1069,83],[1041,141,1060,106,1085,75,1100,91,1078,146]],
+ [1,180,563,93,6,[130,569,158,573,183,591,216,590,231,586]],
+ [1,533,588,88,-5,[486,596,514,599,549,611,578,595]],
+ [0,1047,528,83,5,[1003,546,1029,542,1062,553,1094,563]],
+ [2,239,970,79,6,[192,980,216,989,240,999,258,1006,280,1007],[205,1030,235,1008,264,1006,292,1008,298,1039,233,1059]],
+ [3,447,1126,79,-81,[404,1170,449,1159,466,1131,486,1109,502,1097],[445,1164,468,1136,491,1111,513,1108,528,1179,450,1183]],
+ [0,1009,941,72,-11,[967,958,991,950,1025,960,1045,952,1050,930],[1021,983,1045,948,1059,922,1075,941,1059,980]],
+ [0,198,44,76,3,[158,60,178,54,206,61,224,75,241,74]],
+ [1,628,73,79,10,[588,75,608,78,643,95,670,106],[618,132,626,113,635,105,650,106,661,117,657,139]],
+ [2,1087,73,79,8,[1044,75,1069,82,1094,94,1118,106,1127,106]],
+ [1,230,482,79,6,[187,493,211,493,238,507,263,521,273,519]],
+ [1,620,484,81,6,[578,492,605,495,636,508,654,521,663,520]],
+ [2,1043,481,81,8,[1002,490,1030,489,1058,503,1089,501],[989,491,1017,493,1033,499,1058,503,1077,505,1096,501,1125,515,1114,552,996,543]],
+ [1,136,894,77,6,[94,899,119,904,149,917,176,930]],
+ [2,677,1022,91,27,[630,1006,651,1023,682,1050,719,1060],[659,1085,680,1067,704,1067,717,1087,705,1105]],
+ [1,953,990,87,-6,[902,1006,930,1006,962,1016,985,1022,1000,1024]]
+];
+const headTiles=[];
+function headTile(i){
+ if(headTiles[i])return headTiles[i];
+ const t=document.createElement('canvas');t.width=t.height=192;
+ const ctx=t.getContext('2d'),size=art.turns.naturalWidth/2;
+ ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ ctx.drawImage(art.turns,(i%2)*size,(i>>1)*size,size,size,0,0,192,192);
+ return headTiles[i]=t
+}
+function pingPose(im,n,x,y,r,b,base,s){
+ const [view,cx,cy,h,angle,seam,front]=pingAngles[n];
+ const trace=path=>{for(let j=0;j<path.length;j+=2)c.lineTo(path[j],path[j+1])};
+ c.save();c.scale(s,s);c.translate(-base,-b);
+ c.save();c.beginPath();c.rect(x,y,r-x,b-y);
+ c.moveTo(seam[0],y);trace(seam);c.lineTo(seam[seam.length-2],y);c.closePath();
+ c.clip('evenodd');c.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);c.restore();
+ if(front){
+  c.beginPath();c.rect(x-24,y-24,r-x+48,b-y+48);
+  c.moveTo(front[0],front[1]);trace(front);c.closePath();c.clip('evenodd')
+ }
+ const size=h*1.035;
+ c.translate(cx,cy);c.rotate(angle*pi/180);
+ c.drawImage(headTile(view),-size/2,-size/2,size,size);
+ c.restore()
+}
 function sprite(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
  const [x,y,r,b,base,height]=poses[id][n],s=height/(b-y),im=art[(id?'zp':'tang')+(1+Math.floor(n/9))];
@@ -674,7 +730,7 @@ function sprite(a){
  const u=m?m.t-m.pre:0;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
- const draw=()=>c.drawImage(im,x,y,r-x,b-y,(x-base)*s,-height,(r-x)*s,height);
+ const draw=()=>id&&ok(art.turns)?pingPose(im,n,x,y,r,b,base,s):c.drawImage(im,x,y,r-x,b-y,(x-base)*s,-height,(r-x)*s,height);
  c.save();c.translate(a.x,575-a.y);c.scale(a.f*modelScale[id],modelScale[id]);
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)

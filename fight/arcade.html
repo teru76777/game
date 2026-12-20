@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　03</div>
+<div id="brand"> NIGHT CIRCUIT　/　04</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -251,14 +251,14 @@ function playBeat(){
    pads[1].hist.push({r,t:tick});hint(pads[1],r===2?'↓':r===6?'←':'→')
  }
  if(t===211)press(1,4);
- for(const [start,i,seq] of [[328,0,[2,6]],[415,1,[2,6]],[500,0,[2,6,2,6]],[632,0,[2,6]],[632,1,[2,6]]]){
+ for(const [start,i,seq] of [[328,0,[2,6]],[415,1,[2,6]],[500,0,[2,6,2,6]],[632,0,[2,6]],[632,1,[2,6]],[716,1,[2,6,2,6]]]){
   const j=(t-start)/4;
   if(j>=0&&j<seq.length&&Number.isInteger(j)){
     const r=seq[j];pads[i].hist.push({r,t:tick});
     hint(pads[i],r===2?'↓':i?'←':'→');if(j===seq.length-1)press(i,4)
   }
  }
- if(t>724){newRound();return true}
+ if(t>862){newRound();return true}
  return false
 }
 function hitPoint(a,b,m,height){
@@ -2063,6 +2063,14 @@ function projectile(o){
  // hid both fighters. Keep its gameplay volume unchanged, but give the prop a
  // readable centre and a perspective orbit.
  const size=s?(id?34:48):40;
+ const stormRadius=s&&id?(o.enhanced?82:72)*(1-o.count*.018):0;
+ const stormOrbit=[];
+ if(stormRadius){
+  for(let j=0;j<7;j++){
+   const ang=t*1.08+j*pi*2/7,depth=(Math.sin(ang)+1)/2;
+   stormOrbit.push({ang,depth,x:Math.cos(ang)*stormRadius,y:Math.sin(ang)*stormRadius*.58})
+  }
+ }
  c.save();c.translate(x,y);c.scale(o.f,1);
  // A low throw casts a tighter, darker shadow. Break the inverted reflection into
  // wet pavement strips, sampling the same mesh pose as the projectile.
@@ -2077,7 +2085,23 @@ function projectile(o){
   c.translate(2.1*Math.sin(j*19+x*.069),specY);c.scale(1,-.265);
   thing(key,0,0,size,rot,false,yaw,pitch);c.restore()
  }
- let stormOrbit=[];
+ // Project every orbiting wafer onto the wet floor as broken reflection
+ // bands. Their depth also changes the reflected brightness, so front pieces
+ // do not look pasted onto the same plane as rear pieces.
+ if(stormOrbit.length){
+  c.save();c.translate(0,specY);c.scale(1,.13);
+  c.globalAlpha=.2+.18*proximity;glow(0,0,stormRadius*1.18,col+'3f');c.restore();
+  for(let j=-2;j<=2;j++){
+   c.save();const off=j*3.35;
+   c.beginPath();c.rect(-stormRadius*1.45,specY+off,stormRadius*2.9,1.85);c.clip();
+   c.translate(1.8*Math.sin(j*14+x*.051),specY);c.scale(1,-.23);
+   for(const q of stormOrbit){
+    c.globalAlpha=(.1+.16*q.depth)*proximity*(1-abs(j)*.11);
+    thing('wafer',q.x,q.y,11+q.depth*7,q.ang*.43,false,q.ang+.62,.12+q.depth*.26)
+   }
+   c.restore()
+  }
+ }
  const orbitPiece=q=>{
   c.save();c.globalAlpha=.4+.58*q.depth;
   if(q.depth>.48)glow(q.x,q.y,14+q.depth*13,col+'35');
@@ -2086,20 +2110,15 @@ function projectile(o){
  };
  if(s){
   if(id){
-   const radius=(o.enhanced?82:72)*(1-o.count*.018);
    // A thin elliptical light path anchors the rotation in 3D space. The
    // meshes themselves are split around the centre prop so rear pieces are
    // occluded and front pieces pass naturally over it.
    c.save();c.scale(1,.55);c.rotate(-.055);
    c.globalCompositeOperation='lighter';c.strokeStyle=col+'72';c.lineWidth=2.1;
-   c.beginPath();c.arc(0,0,radius,0,pi*2);c.stroke();
+   c.beginPath();c.arc(0,0,stormRadius,0,pi*2);c.stroke();
    c.strokeStyle='#ffffff32';c.lineWidth=.9;c.beginPath();
-   c.arc(0,0,radius*1.08,t*.82,t*.82+pi*.72);c.stroke();c.restore();
-   glow(0,0,radius*.77,col+'2c');
-   for(let j=0;j<7;j++){
-    const ang=t*1.08+j*pi*2/7,depth=(Math.sin(ang)+1)/2;
-    stormOrbit.push({ang,depth,x:Math.cos(ang)*radius,y:Math.sin(ang)*radius*.58});
-   }
+   c.arc(0,0,stormRadius*1.08,t*.82,t*.82+pi*.72);c.stroke();c.restore();
+   glow(0,0,stormRadius*.77,col+'2c');
    stormOrbit.filter(q=>q.depth<.5).sort((a,b)=>a.depth-b.depth).forEach(orbitPiece)
   }else{
    const radius=(o.enhanced?78:66)*(1-o.count*.048);

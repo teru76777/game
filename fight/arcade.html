@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.5</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.6</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -394,7 +394,7 @@ function hitPoint(a,b,m,height){
 function recordContact(a,b,m,dir,x,y,fin,heavy,guard){
  const special=!guard&&(m.finalKick||(fin&&m.superMove)||(b.hp<=0&&mode!==2));
  const low=m.low||m.k==='lowjab';
- b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,ember:m.ember,combo:a.combo,
+ b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,superMove:m.superMove,ko:b.hp<=0&&mode!==2,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,ember:m.ember,combo:a.combo,
    angle:m.ember?(fin?-.23:m.count===12?-.94:[-.16,.22,-.49,.07,-.08][m.count%5]):low?-.04:m.finalKick&&!m.classic||m.k==='rise'||m.k==='upper'?-.93:m.k==='high'?-.39:m.k==='kick'?.04:m.k==='cross'?-.14:-.07};
  if(special){dust(a);dust(b)}
 }
@@ -1575,7 +1575,9 @@ function separate(){
 function end(i,str){
  if(phase!=='play')return;
  for(const f of actors){f.wait=0;f.trail=f.hp}
- phase='end';elapsed=0;win=i;msg=str;if(i>=0)wins[i]++;balls=[];cut=null;stop=14;shake=9;flash=5;beep('ko',actors[i]?.x);resetPads()
+ phase='end';elapsed=0;finishAt=tick;win=i;msg=str;if(i>=0)wins[i]++;balls=[];cut=null;
+ const hit=i>=0?actors[1-i]?.contact:null;
+ stop=Math.max(stop,str==='K.O.'?(hit?.superMove?27:22):14);shake=Math.max(shake,9);flash=5;beep('ko',actors[i]?.x);resetPads()
 }
 function physics(){
  tick++;
@@ -2911,10 +2913,10 @@ function shock(h,front){
  const normal=!h.special&&!h.ember&&['jab','cross','kick','high','low','lowjab','sweep','upper','accent','blow','reversal'].includes(h.kind);
  if(normal&&front)strikeFlare(h,age);
  if(normal&&!h.counter&&!h.airChase&&age>=(h.heavy||h.kind==='sweep'?14:8))return;
- const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase,steel=h.perfect||h.counter||h.airChase||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
+ const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase||h.ko,steel=h.perfect||h.counter||h.airChase||h.ko||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
  const wet=h.hero===1&&h.kind==='wave',wine=!h.hero&&h.kind==='chain',cold=h.hero===1&&h.kind==='storm';
- const hue=h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
- const energy=s?1.52:h.airChase?1.2:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
+ const hue=h.ko?'#ffe5a0':h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
+ const energy=h.ko?1.72:s?1.52:h.airChase?1.2:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
  c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
  if(!front){
   c.globalCompositeOperation='lighter';
@@ -2937,6 +2939,17 @@ function shock(h,front){
   c.save();c.globalAlpha=fade*(reduceMotion?.28:.7);c.lineCap='round';
   c.strokeStyle='#9de8ff';c.lineWidth=Math.max(1,5.4-age*.19);c.beginPath();c.arc(2,9,lift,-2.72,-.45);c.stroke();
   c.strokeStyle='#ffd170';c.lineWidth=Math.max(.8,3.1-age*.1);c.beginPath();c.arc(-7,13,lift*.72,-2.48,-.28);c.stroke();c.restore()
+ }
+ if(h.ko&&age<28){
+  const fade=1-smooth(age/28),radius=32+age*7.1;
+  c.save();c.rotate(h.angle*.22);c.globalAlpha=fade*(reduceMotion?.3:.78);c.lineCap='round';
+  c.strokeStyle='#fff4c8';c.lineWidth=Math.max(1.1,7-age*.2);c.beginPath();c.arc(0,0,radius,-.84,pi+.52);c.stroke();
+  c.strokeStyle='#ffad45';c.lineWidth=Math.max(.8,3.8-age*.11);c.beginPath();c.arc(0,0,radius*.74,-2.65,.64);c.stroke();
+  for(let j=0;j<(reduceMotion?3:8);j++){
+   const a=-1.72+j*.43,v=53+age*(3.8+seed(j+41)*2.6);
+   glint(Math.cos(a)*v,Math.sin(a)*v,Math.cos(a)*(23+age*2.4),Math.sin(a)*(23+age*2.4),1.2+seed(j+8)*2.1,j%3?'#fff5d0':'#ff9d3d')
+  }
+  c.restore()
  }
  for(let j=0;j<11;j++){
   const phase=j*2.4+seed(h.at+j),dist=grow*(47+seed(j+9)*59),f=energy*(7+seed(j)*20)+grow*23;
@@ -4018,8 +4031,8 @@ function fight(delta=1000/60){
   c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=lens;c.fillRect(0,0,1280,720);c.restore()
  }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
- if(matte<.86){
-   c.save();c.globalAlpha=1-smooth(matte/.86);hud();
+ if(matte<.86||ko){
+   c.save();c.globalAlpha=ko?Math.max(.76,1-smooth(matte/.86)):1-smooth(matte/.86);hud();
    if(hero===rival&&!cut&&phase!=='end')mirrorTags(sceneCam,sceneY,lens);
    c.restore()
  }
@@ -4132,7 +4145,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.5 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.6 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -4159,7 +4172,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v8-'+net.code;
+const roomId=()=> 'tp-night-circuit-v9-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4319,7 +4332,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.5 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.6 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

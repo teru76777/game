@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.6</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.7</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -1066,6 +1066,13 @@ function impact(a,b,m,dir,px,py){
  // back, later mashing during hitstun cannot steal the first guard frame.
  pads[b.i].queue=null;pads[b.i].press=[];
  b.stun=(m.far?13:m.stun)+(counter?4:0)+(m.route===2?3:0);b.brace=b.stun+5;b.vx=dir*(fin?14:m.push*(m.attenuation??1));b.f=-dir;
+ // When the wall absorbs a grounded strike, return part of the missing
+ // knockback to the attacker. Authored strings still reach, but repeated
+ // corner pressure opens visible space instead of pinning both axes together.
+ const wallGap=dir>0?1187-b.x:b.x-93;
+ const cornered=!b.y&&!launch&&!m.superMove&&!pursuit&&m===a.act&&wallGap<14;
+ const cornerPush=cornered?Math.min(14,6+(heavy?2:0)+Math.max(0,a.combo-1)*2):0;
+ if(cornerPush){a.x=clamp(a.x-dir*cornerPush,93,1187);a.vx=-dir*1.35}
  if(launch||b.y>0){
    b.vy=pursuit?clamp(launch*.48||6.8,6.8,8.4):launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock;
    if(launch&&!pursuit)b.juggle=1
@@ -1077,6 +1084,7 @@ function impact(a,b,m,dir,px,py){
  if(m.k==='ultra'&&!fin){m.lock=true;m.touch=tick;if(a.id===1)b.x=clamp(a.x+dir*144,93,1187);b.vx=0;b.y=b.vy=0}
  if(counter){a.counter=35}
  recordContact(a,b,m,dir,px,py,fin,heavy,false);
+ b.contact.corner=cornered;b.contact.cornerPush=cornerPush;
  b.contact.counter=counter;b.contact.riposte=riposte;b.contact.airChase=pursuit;
  shake=heavy?5:1.6;stop=m.finalKick?13:m.superMove?(m.count===1?7:m.k==='ultra'&&m.count===ultraHits(m)-1?6:3):heavy?8:multi?2:m.k==='kick'?5:3;
  if(counter){shake=Math.max(shake,riposte?5.8:3.8);stop=Math.max(stop,10)}
@@ -2913,10 +2921,10 @@ function shock(h,front){
  const normal=!h.special&&!h.ember&&['jab','cross','kick','high','low','lowjab','sweep','upper','accent','blow','reversal'].includes(h.kind);
  if(normal&&front)strikeFlare(h,age);
  if(normal&&!h.counter&&!h.airChase&&age>=(h.heavy||h.kind==='sweep'?14:8))return;
- const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase||h.ko,steel=h.perfect||h.counter||h.airChase||h.ko||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
+ const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase||h.ko,steel=h.perfect||h.counter||h.airChase||h.ko||h.corner||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
  const wet=h.hero===1&&h.kind==='wave',wine=!h.hero&&h.kind==='chain',cold=h.hero===1&&h.kind==='storm';
- const hue=h.ko?'#ffe5a0':h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
- const energy=h.ko?1.72:s?1.52:h.airChase?1.2:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
+ const hue=h.ko?'#ffe5a0':h.corner?'#bfefff':h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
+ const energy=h.ko?1.72:s?1.52:h.airChase?1.2:h.corner?1.12:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
  c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
  if(!front){
   c.globalCompositeOperation='lighter';
@@ -4145,7 +4153,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.6 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.7 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -4172,7 +4180,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v9-'+net.code;
+const roomId=()=> 'tp-night-circuit-v10-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4332,7 +4340,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.6 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.7 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

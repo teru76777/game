@@ -95,8 +95,8 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-const photos=["rivals","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3"];
-const imageSource=n=>["portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
+const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3"];
+const imageSource=n=>["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
@@ -596,7 +596,7 @@ function thing(n,x,y,r,rot=0,flip=false){let im=art[n];if(!ok(im))return;c.save(
 
 // Both busts use the same inward-facing convention, including when swapped.
 function bust(id,x,y,h){
- const sheet=id?art.portrait:art.rivals;
+ const sheet=id?art.portrait:art.tangCollar;
  if(!ok(sheet))return;
  c.save();c.translate(x,y);
  if(!id&&ok(art.heads)){classicBust(c,-h/2,0,h);c.restore();return}
@@ -664,19 +664,51 @@ const [evenCrouch,evenJump,sprint]=atlas(1,'levelFight',[
 function originalTang(g,x,y,h){
  g.drawImage(art.heads,52,0,500,560,x-h*.46,y-h*.5,h*.9,h)
 }
+// Preserve the launch portrait above the jaw. The retouched photograph
+// supplies continuous cheek-to-neck lighting down to the inside of the polo.
+let tangImages;
+function classicImages(){
+ if(tangImages)return tangImages;
+ const side=1254;
+ function square(w){
+  const q=document.createElement('canvas');q.height=q.width=w;
+  const g=q.getContext('2d');g.imageSmoothingQuality='high';return g
+ }
+ const original=square(side),bust=square(side),head=square(384);
+ const at=g=>originalTang(g,side*372/768,side*298/768,side*570/768);
+ at(original);
+ const grade=original.createLinearGradient(334,606,298,708);
+ grade.addColorStop(0,'#fff');grade.addColorStop(1,'#fff0');
+ original.globalCompositeOperation='destination-in';original.fillStyle=grade;
+ original.fillRect(0,0,side,side);
+ bust.drawImage(art.tangCollar,0,0,side,side);
+ bust.globalCompositeOperation='destination-in';
+ const cover=bust.createLinearGradient(334,590,321,626);
+ cover.addColorStop(0,'#fff0');cover.addColorStop(1,'#fff');
+ bust.fillStyle=cover;bust.fillRect(0,0,side,side);
+ bust.globalCompositeOperation='source-over';bust.drawImage(original.canvas,0,0);
+ const ratio=side/768;
+ head.drawImage(bust.canvas,(372-285)*ratio,13*ratio,570*ratio,570*ratio,0,0,384,384);
+ head.globalCompositeOperation='destination-in';originalTang(head,192,192,384);
+ // Feather the nape inside the ear, keeping the silhouette at the chin.
+ const full=square(384);full.drawImage(head.canvas,0,0);
+ const nape=head.createLinearGradient(99,275,71,309);
+ nape.addColorStop(0,'#fff');nape.addColorStop(1,'#fff0');
+ head.fillStyle=nape;head.fillRect(0,0,384,384);
+ const shade=square(512);shade.filter='blur(18px)';
+ shade.drawImage(full.canvas,64,64);shade.filter='none';
+ shade.globalCompositeOperation='source-in';shade.fillStyle='rgba(54,20,7,.56)';
+ shade.fillRect(0,0,512,512);
+ tangImages={bust:bust.canvas,head:head.canvas,full:full.canvas,shade:shade.canvas};return tangImages
+}
 function classicBust(g,x,y,h){
- g.save();g.translate(x,y);g.scale(h/768,h/768);
- g.save();g.beginPath();g.moveTo(0,768);g.lineTo(0,410);g.lineTo(217,410);
- g.lineTo(278,424);g.lineTo(420,495);g.lineTo(489,492);g.lineTo(527,458);
- g.lineTo(768,472);g.lineTo(768,768);g.closePath();g.clip();
- g.drawImage(art.rivals,0,0,768,768,0,0,768,768);g.restore();
- originalTang(g,372,298,570);g.restore()
+ g.drawImage(classicImages().bust,x,y,h,h)
 }
 // Per-frame head centre and height, pitch at rest, neck boundary,
 // optional foreground glove/shoulder and fixed pitch for tumbles.
 const tangRig=[
  [207,55,79,0,[169,68,183,65,207,76,224,88,246,94],[186,102,197,90,206,89,218,95,222,110,210,122,186,118]],
- [631,55,79,0,[595,66,607,64,639,80,659,93,673,94],[612,119,633,93,644,93,655,103,650,122]],
+ [631,55,79,0,[595,66,607,64,639,80,659,93,673,94],[612,119,633,94,642,95,655,103,650,122]],
  [1037,62,79,1,[999,68,1018,71,1048,88,1062,98,1068,90,1066,43,1072,34],[1057,92,1066,57,1071,46,1082,41,1101,61,1080,109,1045,118]],
  [232,538,80,0,[195,544,207,546,229,558,258,576,274,579],[221,598,236,579,247,575,261,584,255,604]],
  [596,474,79,0,[559,480,570,482,596,496,617,502,636,498],[559,534,572,505,584,504,599,521,587,539]],
@@ -688,38 +720,121 @@ const tangRig=[
  [634,100,79,1,[594,109,608,105,638,121,663,135,673,137],[630,158,645,134,659,132,675,148,661,171]],
  [1035,104,76,-23,[994,130,1024,119,1058,113,1072,109,1080,100,1073,66],null,true],
  [212,559,83,0,[172,565,186,569,207,580,234,582,255,582],[174,622,191,593,203,594,219,609,208,627]],
- [513,558,83,0,[473,569,492,566,520,583,546,580,554,574],[526,600,534,592,552,595,567,614,540,624]],
+ [513,558,83,0,[473,569,492,566,520,583,546,580,554,574],[526,602,534,599,552,598,567,614,540,624]],
  [1066,510,78,0,[1027,523,1040,517,1086,541,1106,547]],
  [241,950,79,1,[204,965,222,964,245,978,268,982,286,979],[211,968,232,977,255,990,290,985,289,1011,220,1013]],
  [454,1170,77,-88,[405,1218,463,1218,461,1180,473,1159,485,1150,492,1133],null,true],
  [1048,900,70,-17,[1017,874,1023,907,1029,914,1053,914,1079,927,1084,927],[985,805,1055,805,1042,843,1017,868,1025,901,1020,930,991,923],true],
  [192,51,78,0,[157,71,171,65,194,78,216,87,229,89]],
- [634,69,79,0,[596,79,610,77,635,92,660,108,670,108],[649,100,661,96,674,94,695,120,669,133]],
+ [634,69,79,0,[596,79,610,77,635,92,660,108,670,108]],
  [1080,74,78,0,[1043,87,1059,81,1088,99,1101,111,1120,115]],
- [196,478,78,1,[161,497,175,488,202,504,225,514,236,515],[212,512,224,506,239,510,249,533,222,540]],
+ [196,478,78,1,[161,497,175,488,202,504,225,514,236,515],[216,517,224,510,239,510,249,533,222,540]],
  [617,478,78,0,[583,496,596,489,624,503,641,511,660,512]],
  [1045,477,78,3,[1008,493,1023,496,1043,505,1066,503,1088,505],[1010,496,1029,499,1044,505,1072,504,1096,508,1091,540,1008,532]],
  [135,891,79,0,[97,906,116,899,142,919,163,928,175,929]],
  [670,1066,79,83,[653,1019,653,1040,645,1056,639,1073,637,1090,669,1090,684,1102,725,1102],[615,1123,620,1097,635,1086,653,1087,672,1096,677,1120],true],
  [941,1016,81,-20,[894,1044,930,1037,958,1037,981,1046,995,1047],null,true]
 ];
-actionFrames[0].forEach((frame,i)=>{frame[7]=tangRig[i]});
+// Each row follows the shirt opening behind the ear, then the front of
+// the collar. The remaining points trace the sleeve or glove on the far side.
+// Positions here are relative to the photographed skull centre.
+const collarEdges=[
+ [[-29,21,-28,29,-18,44,-10,37,0,35],[16,39,27,42,34,43]],
+ [[-28,21,-27,28,-10,49,-3,42,0,39],[3,40,8,44,30,44]],
+ [[-31,13,-29,18,-11,37,-3,40,2,37],[18,42,24,27,28,16,28,-18,33,-29]],
+ [[-29,11,-28,25,-15,48,-11,51,2,38],[14,39,22,39,31,30,33,12]],
+ [[-32,15,-32,29,-24,38,-14,36,-1,39],[18,39,24,26,30,25]],
+ null,
+ [[-30,21,-29,25,-4,49,0,39,2,37],[12,40,21,40,24,38,25,19]],
+ [[-27,20,-27,31,-9,46,-2,40,3,36],[21,39,26,30,28,25]],
+ null,
+ [[-26,11,-23,19,-12,43,-6,40,0,36],[7,39,11,42,33,42]],
+ [[-29,14,-25,25,-11,46,-6,42,3,36],[16,37,25,34,31,31]],
+ null,
+ [[-30,13,-30,27,-25,39,-12,35,0,40],[14,43,23,42,28,28,32,22]],
+ [[-26,20,-26,32,-12,49,4,56,6,39],[22,41,27,36,30,15,34,13]],
+ [[-29,18,-28,30,-9,56,-4,44,6,36],[18,41,24,40,29,39]],
+ [[-27,14,-26,19,-14,27,-3,33,4,35],[20,39,27,32,33,32]],
+ null,null,
+ [[-23,23,-23,30,-4,46,8,55,12,38],[18,40,31,40]],
+ [[-30,11,-30,17,-10,45,-7,48,0,37],[17,40,23,38,26,32,30,30]],
+ [[-29,13,-27,21,-10,47,-4,41,1,37],[6,40,32,40]],
+ [[-26,22,-26,28,-6,42,3,51,6,36],[18,37,26,34]],
+ [[-29,22,-29,26,-9,45,-3,49,3,37],[18,39,22,34,26,33]],
+ null,
+ [[-26,20,-26,23,-9,31,3,40,7,37],[11,40,30,40]],
+ null,null
+];
+// The far sleeve is behind the old photographed chin. Extend the cloth
+// into this small occluded area before laying the neck and glove over it.
+const farShoulder={
+ 0:[-5,33,7,32,17,36,29,42,21,48,-6,47],
+ 2:[-5,31,9,31,23,35,19,47,-8,44],
+ 4:[-3,26,10,24,22,25,32,26,32,40,0,41],
+ 7:[-3,30,8,28,21,26,29,25,30,40,-4,40],
+ 10:[-2,32,10,31,20,34,22,41,-6,42],
+ 12:[-5,27,8,23,21,19,33,21,34,40,19,46,-8,43],
+ 13:[-3,26,8,21,25,15,35,13,33,36,20,42,-4,44],
+ 14:[-2,30,10,32,27,40,23,48,-4,47],
+ 15:[-1,28,13,29,26,32,18,40,0,38],
+ 19:[-3,31,10,30,22,34,26,42,4,45],
+ 21:[-1,30,9,30,23,34,19,45,0,44],
+ 22:[-5,31,10,30,24,32,34,35,20,47,-6,44]
+};
+actionFrames[0].forEach((frame,i)=>{
+ const t=tangRig[i],edge=collarEdges[i];frame[7]=t;
+ if(!edge)return;
+ const [cx,cy]=t;
+ const end=edge[1].slice();
+ if(end.at(-2)<36)end.push(36,end.at(-1)-1);
+ t[4]=[-37,edge[0][1]-4,...edge[0],...end].map((n,j)=>n+(j%2?cy:cx));
+ t[7]=edge[0];t[8]=farShoulder[i]
+});
 restFrames[0]=[0,-23,20,-8].map(pitch=>{
  const frame=actionFrames[0][0].slice();
  frame[6]=158*1.78*409/405/modelScale[0];frame[8]=pitch;return frame
 });
 function drawClassic(g,im,fr,rotation){
  const [,x,y,r,b,axis,h,part,look]=fr;
- const [cx,cy,size,pitch,seam,front,fixed]=part;
+ const [cx,cy,size,pitch,seam,front,fixed,collar,sleeve]=part;
  const angle=(rotation===undefined?(look??pitch):fixed?pitch:pitch+rotation)*pi/180;
  const span=h/(b-y);
  const photo=()=>g.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);
  const trace=points=>{for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1])};
  g.save();g.scale(span,span);g.translate(-axis,-b);
+ if(sleeve){
+   g.save();g.translate(cx,cy);g.beginPath();g.moveTo(sleeve[0],sleeve[1]);trace(sleeve);
+   g.closePath();g.clip();g.drawImage(art.tang1,151,104,23,32,-9,12,46,39);g.restore()
+ }
  g.save();g.beginPath();g.rect(x,y,r-x,b-y);g.moveTo(seam[0],y);trace(seam);
  g.lineTo(seam[seam.length-2],y);g.closePath();g.clip('evenodd');photo();g.restore();
- g.save();const px=fixed?cx:cx-size*.105,py=fixed?cy:cy+size*.17;
- g.translate(px,py);g.rotate(angle);originalTang(g,cx-px,cy-py,size);g.restore();
+ // Hinge just behind the ear. The collar stays planted when the chin lifts.
+ const px=fixed?cx:cx-size*.21,py=fixed?cy:cy+size*.13;
+ const images=classicImages();
+ if(collar){
+   g.save();g.translate(cx,cy);
+   const cs=Math.cos(angle),sn=Math.sin(angle),nx=px-cx,ny=py-cy;
+   const rear=nx+(-.31*size-nx)*cs-(size*.074-ny)*sn;
+   const ry=ny+(-.31*size-nx)*sn+(size*.074-ny)*cs;
+   const end=collar[8];
+   g.beginPath();g.moveTo(collar[0],collar[1]);trace(collar);
+   g.bezierCurveTo(end-1,collar[9]-7,5,28,8,10);
+   g.lineTo(rear+1,ry-4);g.quadraticCurveTo(rear-1,ry+6,collar[0],collar[1]);g.closePath();g.clip();
+   g.drawImage(art.tangCollar,396,872,155,136,-35,0,47,58);
+   const shadow=g.createLinearGradient(-29,25,9,32);
+   shadow.addColorStop(0,'rgba(107,65,38,.04)');shadow.addColorStop(.61,'rgba(50,20,10,.27)');shadow.addColorStop(1,'rgba(65,22,13,.09)');
+   g.fillStyle=shadow;g.fillRect(-40,-12,70,80);
+   g.beginPath();g.moveTo(collar[0],collar[1]);trace(collar);
+   g.lineJoin='round';
+   for(const w of [7,5,3,1]){
+     g.lineWidth=w;g.strokeStyle='rgba(42,18,15,.063)';g.stroke()
+   }
+   g.translate(nx-1,ny+3);g.rotate(angle);
+   g.drawImage(images.shade,-nx-size*2/3,-ny-size*2/3,size*4/3,size*4/3);
+   g.restore()
+ }
+ g.save();g.translate(px,py);g.rotate(angle);
+ g.drawImage(collar?images.head:images.full,cx-px-size*.5,cy-py-size*.5,size,size);g.restore();
  if(front){g.save();g.beginPath();g.moveTo(front[0],front[1]);trace(front);g.closePath();g.clip();photo();g.restore()}
  g.restore()
 }
@@ -810,7 +925,7 @@ function actorFrame(id,n,view){
 function paintFrame(ctx,fr,rotation){
  const [key,x,y,right,baseY,axis,h]=fr;
  const im=art[key];if(!ok(im))return;
- if(fr[7]&&ok(art.heads))return drawClassic(ctx,im,fr,rotation);
+ if(fr[7]&&ok(art.heads)&&ok(art.tangCollar))return drawClassic(ctx,im,fr,rotation);
  const w=right-x,span=baseY-y,scale=h/span;
  ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h)
 }
@@ -843,7 +958,8 @@ function sprite(a){
  const draw=()=>paintFrame(c,fr,rotation);
  // Free jumps can cross over the rival. Turn the artwork immediately,
  // without reversing attack direction, velocity, inputs or hit detection.
- const face=still||walking||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
+ const rising=a.roll>0&&a.roll<4&&n===3;
+ const face=still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
  c.save();c.translate(a.x,575-a.y);c.scale(face*modelScale[id],modelScale[id]);
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)
@@ -898,7 +1014,7 @@ function title(){
   glow(180,317,565,col+'b3');
   c.globalAlpha=.36;for(let j=0;j<60;j++){let y=(j*83+clock*.012)%760;poly(col,0,y,320+j*55%460,y-86,0,y+2+j%7)}c.globalAlpha=1;
   c.fillStyle='#080b1450';for(let j=0;j<68;j++)for(let i=0;i<29;i++){c.beginPath();c.arc(i*10+(j%2)*5,j*10,2.4-i*.078,0,pi*2);c.fill()}
-  if(ok(id?art.portrait:art.rivals)){
+  if(ok(id?art.portrait:art.tangCollar)){
    bust(id,id?218:221,53+Math.sin(clock*.002+s)*2,id?504:492);
   }else{
    if(s){c.translate(490,0);c.scale(-1,1)}
@@ -1222,7 +1338,7 @@ function inspectDraw(){
  const bg=g.createLinearGradient(0,0,640,150);bg.addColorStop(0,colors[id]+'bb');bg.addColorStop(1,'#080c1c');
  g.fillStyle=bg;g.beginPath();g.moveTo(0,0);g.lineTo(659,0);g.lineTo(508,720);g.lineTo(0,720);g.fill();
  g.save();g.clip();
- const face=id?art.portrait:art.rivals;
+ const face=id?art.portrait:art.tangCollar;
  if(!id&&ok(art.heads)&&ok(face))classicBust(g,-36,80,632);
  else if(ok(face))g.drawImage(face,0,0,id?face.width:768,id?face.height:768,-36,80,632,632);
  g.restore();g.strokeStyle='#ffdc57';g.lineWidth=5;g.beginPath();g.moveTo(659,0);g.lineTo(508,720);g.stroke();

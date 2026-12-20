@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　08</div>
+<div id="brand"> NIGHT CIRCUIT　/　09</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -127,7 +127,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <p class="info">房主為 1P，朋友為 2P。透過 PeerJS 配對，僅與信任的朋友分享房號。<br>對戰時請保持此頁開啟。部分網路可能無法建立連線。</p>
 </section></div><div id="netNote" hidden></div>
 <div id="top"><button id="galOpen">3D 道具</button><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
-<div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
+<div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="speed" hidden>L　半速</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
 <div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
 <div class="layer shade" id="guide" hidden><div>
 <h2>招式表<span>COMMAND LIST</span></h2><button id="close">返回　<kbd>Tab</kbd> ×</button>
@@ -234,9 +234,15 @@ function playReel(){
 }
 $('seeCombo').onclick=$('reel').onclick=playReel;
 function runReel(){
- dummy=false;newRound();showcase={n:0};$('reel').textContent='F　停止示範';
+ dummy=false;newRound();showcase={n:0,half:false};$('speed').hidden=false;$('speed').textContent='L　半速';$('reel').textContent='F　停止示範';
  actors[0].x=416;actors[1].x=790;zoom=1.22;cam=36;
 }
+function toggleSpeed(){
+ if(!showcase||paused||book)return;
+ showcase.half=!showcase.half;
+ $('speed').textContent=showcase.half?'L　原速':'L　半速'
+}
+$('speed').onclick=toggleSpeed;
 function playBeat(){
  const t=++showcase.n,[a,b]=actors;
  const press=(i,j)=>attackButton(i,j,keyName(keys[i][j]));
@@ -380,7 +386,7 @@ function keyboard(e,down){
   }
   if(k!=='Escape'&&k!=='Tab'&&k!=='KeyH')return
  }
- if(!down){held.delete(k);if(screen==='fight'&&!book&&!paused)for(let i=0;i<(mode===1?2:1);i++)if(keys[i].slice(0,4).includes(k))sample(i);return}
+ if(!down){held.delete(k);if(!showcase&&screen==='fight'&&!book&&!paused)for(let i=0;i<(mode===1?2:1);i++)if(keys[i].slice(0,4).includes(k))sample(i);return}
  if(k==='Tab'||k==='KeyH'){e.preventDefault();guide();return}
  if(book){if(k==='Escape'||k==='Enter')guide();return}
  if(paused||screen==='done'){
@@ -399,12 +405,15 @@ function keyboard(e,down){
     dummy=false;newRound();drill={t:0};actors[1].x=actors[0].x+128;return
  }
  if(mode===2&&k==='KeyF'){e.preventDefault();playReel();return}
- if(showcase&&mode===2&&(keys[0].includes(k)||k==='KeyG'))newRound();
+ if(showcase&&k==='KeyL'){e.preventDefault();toggleSpeed();return}
+ if(showcase&&k==='KeyG')newRound();
  if(k==='KeyG'&&mode===2){dummy=!dummy;return}
  let i=keys[0].includes(k)?0:1,j=keys[i].indexOf(k);if(mode===1&&alt.includes(k)){i=arrowMode?0:1;j=alt.indexOf(k)+4}
  if(mode!==1&&arrowMode&&['KeyJ','KeyK','KeyU','KeyI'].includes(k)){i=0;j=4+['KeyJ','KeyK','KeyU','KeyI'].indexOf(k)}
  if(mode!==1&&arrowMode&&keys[1].indexOf(k)>=4){i=0;j=keys[1].indexOf(k)}
- if(j<0||i===1&&mode!==1)return;e.preventDefault();held.add(k);
+ if(j<0||i===1&&mode!==1)return;
+ if(showcase)newRound();
+ e.preventDefault();held.add(k);
  if(j<4)sample(i);else if(phase==='play')attackButton(i,j,keyName(k))
 }
 function attackButton(i,j,name){
@@ -413,9 +422,10 @@ function attackButton(i,j,name){
    else p.press.push({mask:1<<(j-4),t:tick,sim:simTick,running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
 }
 addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyboard(e,false));
-addEventListener('blur',()=>{if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}resetPads();if(screen==='fight'&&!book&&!paused)pause()});
-function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;resetPads();sharePause();syncMusic();beep('ui')}
-function pause(){paused=!paused;resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
+addEventListener('blur',()=>{if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
+// The demo owns its directional history and buffered attacks while frozen.
+function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
+function pause(){paused=!paused;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
 function home(){showcase=null;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 function start(){
  if(mode===3&&!net.active){roomMenu();return}
@@ -433,7 +443,7 @@ function start(){
  newRound();keyset();syncMusic();if(wantReel&&mode===2)runReel();wantReel=false
 }
 function newRound(){
- drill=null;showcase=null;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
+ drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
  actors=[0,1].map(i=>({i,id:i^hero,x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:0,max:0,stun:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,ai:0,aiDir:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;options();if(i===3)roomMenu()});
@@ -2315,7 +2325,7 @@ function hud(){
  poly('#070a16ea',569,15,711,15,680,87,600,87);
  poly('#f8ca58',595,77,685,77,681,81,599,81);
  word(mode===2?'∞':Math.ceil(seconds).toString().padStart(2,'0'),640,43,52,seconds<10?'#ff6642':'#fff','center',true);
- word(showcase?'DEMO':mode===2?'TRAINING':'ROUND  '+round,640,97,14,'#fff','center',true,3);
+ word(showcase?(showcase.half?'DEMO  0.5×':'DEMO'):mode===2?'TRAINING':'ROUND  '+round,640,97,14,'#fff','center',true,3);
  if(mode===2){
    let a=actors[0],progress=tick-a.strikeTick<67?a.strikeStep:0;
    let n=showcase?.n;
@@ -2655,6 +2665,7 @@ function inspectKey(e,down){
 let last=0,carry=0,packetAt=0;
 function frame(now){
  let delta=clamp(now-last,0,100);last=now;
+ if(showcase?.half)delta*=.5;
  if(!book&&!paused&&!net.hold&&screen!=='done'){clock+=delta;if(screen==='fight'&&!net.guest){carry+=delta;
  while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done')break}
  }}

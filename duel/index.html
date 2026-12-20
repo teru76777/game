@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>堂堂大戰中平 ｜ 街頭格鬥 衝擊版</title>
+<style>
+*{box-sizing:border-box;user-select:none}body{margin:0;background:#070913;color:#fff;font-family:"Microsoft JhengHei","Noto Sans TC",sans-serif;overflow:hidden}#cab{width:1280px;height:720px;position:absolute;top:50%;left:50%;transform-origin:center;overflow:hidden;background:#0a0d18}
+canvas,.layer{position:absolute;inset:0;width:100%;height:100%}[hidden]{display:none!important}
+button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text-decoration:none;background:none;padding:0}button:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:3px}button:hover,a:hover{color:#ffda4d}
+#top{position:absolute;z-index:4;display:flex;gap:24px;top:20px;right:30px;align-items:center;font-size:18px;text-shadow:0 2px 5px #000}#top button{text-shadow:inherit}kbd{display:inline-block;font:900 16px Arial;border:1px solid #b4bcc9;padding:3px 7px;color:white;background:#181d2a;border-radius:4px;vertical-align:2px;margin-right:5px}
+#cab:after{position:absolute;inset:0;pointer-events:none;z-index:5;content:"";background:none}#brand{position:absolute;left:36px;top:21px;font:italic 900 22px Arial;letter-spacing:3px;color:#ffd649}#brand:before{content:"";display:inline-block;background:repeating-linear-gradient(90deg,#ffce23 0 6px,transparent 6px 10px);width:40px;height:17px;transform:skew(-20deg)}
+#home{text-align:center}.title{position:absolute;top:129px;left:380px;width:520px;transform:skew(-10deg) rotate(-6deg);font-weight:1000;filter:drop-shadow(0 8px 0 #090b19) drop-shadow(0 0 16px #090b19)}
+.title b{display:block;line-height:1.08;font-size:107px;letter-spacing:-7px;-webkit-text-stroke:4px #fff;text-shadow:5px 5px #374055,10px 10px #1b2031}
+.title b:nth-child(2){font-size:133px;color:#ffce26;-webkit-text-stroke-color:#ffcc21;text-shadow:5px 5px #cf4c18,10px 10px #782f23}
+.title i{display:inline-block;background:#f2f3ee;color:#0d1022;letter-spacing:10px;font-size:24px;margin-top:22px;padding:3px 16px 3px 26px}
+#settings{position:absolute;bottom:0;left:0;right:0;padding:16px 0 24px;background:linear-gradient(0deg,#080910 0%,#090918eb 70%,transparent)}
+.choices{display:flex;justify-content:center;gap:10px;margin:10px auto;font-size:21px;align-items:center}.choices button,.act{min-width:188px;padding:10px 27px;border:2px solid #73778b;background:#171432;transform:skew(-10deg);border-radius:2px;transition:background .14s}
+.choices button[aria-pressed=true]{background:#f5f3e9;color:#101323;border-color:white;box-shadow:0 4px #e9ae19}
+#select{gap:20px;font-size:18px;height:42px}#select button{padding:5px 10px;min-width:125px;transform:none;border:0;background:none;color:#ffdb45}#select span{color:#a6acbc}
+.act{background:#ffce21;color:#121321;font-size:28px;border:0;box-shadow:0 5px #c35718;min-width:380px;padding:11px 32px;font-style:italic}.act:hover{background:white;color:black}.act small{font:900 17px Arial;margin-left:30px}.help{position:absolute;bottom:26px;color:#b9bfd4;font-size:16px}.shade{background:#060815c9;backdrop-filter:blur(7px);z-index:6;display:grid;place-items:center}
+#pauseBox{text-align:center;width:600px;padding:30px 0;border-block:3px solid #ffcd29;background:#101426ee;transform:skewY(-2deg)}
+#pauseBox h1{font-size:58px;font-weight:1000;font-style:italic;margin:0 0 8px}#pauseBox p{font-size:19px;color:#d5d6df;margin:6px 0 18px}
+#pauseBox button{display:block;margin:15px auto;font-size:24px;font-weight:900}
+#guide{padding:26px 50px;background:#0a0d1bf7}#guide h2{font-size:36px;font-style:italic;margin:0;color:#ffd342}#guide h2 span{font:italic 800 17px Arial;letter-spacing:3px;margin-left:18px;color:#adb6cb}
+#guide #close{position:absolute;right:46px;top:35px;font-size:20px}#board{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:13px}
+#board section{background:#14192a;padding:12px 20px 13px;border-top:4px solid #56e5fa}#board section+section{border-color:#ff6256}
+#board h3{font-size:24px;margin:0 0 4px}#board h3 small{font-size:17px;float:right;color:#aab6c9;line-height:34px}
+.move{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #ffffff1a;min-height:36px;font-size:18px}.move b{font:900 21px "Segoe UI Symbol",Arial,sans-serif;letter-spacing:1px;color:#ffda51}.move i{font-style:normal;color:#9da8be;font-size:15px;margin-left:10px}
+#guide{width:100%;padding:18px 44px}#guide>div{width:100%}#guide h2{font-size:32px}#guide #close{top:25px}
+#board{margin:10px 0;gap:20px}#board section{padding:8px 17px 12px}#board section.red{border-color:#ff725f}#board section.blue{border-color:#56e5fa}
+#board h3 small{font-size:16px;color:#bad1e5}#board .move{min-height:37px}#board .move b{display:flex;align-items:center;gap:5px;color:#adb5c9;letter-spacing:0;font:700 17px Arial,sans-serif}
+.move kbd{font:700 18px/24px "Segoe UI Symbol",Arial,sans-serif;text-align:center;padding:0 5px;min-width:30px;background:#242e47;border:1px solid #657493;box-shadow:0 2px #080c17;vertical-align:baseline;margin:0}
+.move kbd.atk{background:#ffdb62;color:#171720;border-color:#ffee9a;font:bold 17px/24px Arial}.move.super{background:linear-gradient(90deg,#ffcb2414,transparent)}.move.super i,.base strong{color:#ffd564}
+.base{font-size:16px;padding-top:6px;border-top:1px solid #ffffff26;color:#dbe3f3;line-height:1.7}.base strong{font-size:17px}.base div{display:flex;justify-content:space-between;gap:8px}.base span{white-space:nowrap}
+#tips{font-size:17px;color:#c9d6ec;background:#172337;padding:8px 14px;line-height:1.55}#tips b{color:white}
+#tools{position:absolute;bottom:10px;left:0;right:0;display:flex;gap:20px;align-items:center;justify-content:center;font-size:15px;color:#bdc0d5}#tools b{color:white}#tools button{color:#fbd95d}#tools button:hover{color:white}
+
+#lobby{z-index:9;background:#070b16eb;text-align:center}
+#roomPanel{width:670px;background:linear-gradient(115deg,#192439,#111625);padding:32px 45px 28px;border-block:3px solid #e3b44a;box-shadow:0 20px 60px #0009}
+#roomPanel h2{font-size:37px;font-style:italic;margin:0;color:#ffdb63}
+#roomPanel p{color:#c1cbe0;font-size:18px}#roomPanel input{user-select:text;background:#070e1b;color:white;border:1px solid #63718a;font:700 23px monospace;letter-spacing:4px;padding:13px 8px;width:200px;text-align:center}
+#roomPanel input::placeholder{font:17px sans-serif;letter-spacing:1px}#roomPanel button{background:#273852;padding:13px 21px;font-size:19px}
+#roomPanel button:hover{background:#435372}#roomPanel #createRoom{background:#ffce21;color:#090e16}
+#roomChoices{display:flex;justify-content:space-between;align-items:center;margin:26px auto}
+#roomNumber{font:1000 60px monospace;letter-spacing:9px;color:#ffda47;margin:24px 0}
+#roomStatus{font-size:20px;color:#f9eebf;min-height:30px;margin-bottom:16px}#roomPanel .info{font-size:15px;margin-top:20px}
+#roomPanel #backRoom{background:none;color:#c1d6fa}#netNote{position:absolute;top:114px;left:50%;transform:translateX(-50%);background:#090e23d8;padding:8px 24px;font-size:20px;z-index:4}
+#tools{gap:16px}#tools button{white-space:nowrap}
+#viewer{background:#0a1021;z-index:10}
+#viewer header,#viewer footer{background:#070c1aeb;height:81px;padding:0 39px;position:absolute;left:0;right:0;display:flex;align-items:center;gap:27px;font-size:20px;font-weight:900}
+#viewer header{top:0;border-bottom:2px solid #ffffff20}
+#viewer footer{bottom:0;border-top:2px solid #ffffff20}
+#fighter{font-size:36px;font-style:italic}
+#cm{letter-spacing:2px;font:italic 800 22px Arial;color:#d2d8e7;margin-right:auto}
+#poseName{text-align:center;min-width:214px;font-size:24px}
+#stepL,#stepR{color:#ffcf32;padding:6px 17px;border:1px solid #5d6173;background:#192139}
+#viewer #tryNow{margin-left:auto;background:#ffcf32;padding:10px 25px;color:#101422;transform:skew(-9deg);box-shadow:0 4px #c35821}
+#viewer #tryNow:hover{background:white}
+#inspectOpen{color:#ffdb52}
+
+</style></head>
+<body><main id="cab">
+<canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
+<div class="layer" id="home">
+<div id="brand"> STREET DUEL　/　IMPACT</div>
+<div class="title"><b>堂堂大戰</b><b>中平</b><i>衝擊版</i></div>
+<div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
+<div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
+<button class="act" id="play">開戰<small>ENTER　▶</small></button></div>
+<a class="help" style="left:32px" href="../">↖ 回到投擲版</a><div class="help" style="right:32px">← → 選模式　 W 換角　 Q 鍵位</div>
+</div>
+<div id="lobby" class="layer shade" hidden><section id="roomPanel">
+<h2>房號連線</h2><p id="localKeys"></p>
+<div id="roomChoices"><button id="createRoom">建立房間</button><span>或</span><input id="pin" placeholder="輸入 6 位房號" aria-label="六位數房號" maxlength="6" inputmode="numeric" autocomplete="off"><button id="joinRoom">加入房間</button></div>
+<div id="roomNumber" hidden></div><div id="roomStatus" role="status"></div>
+<button id="backRoom">返回選單　Esc</button>
+<p class="info">房主為 1P，朋友為 2P。透過 PeerJS 配對，僅與信任的朋友分享房號。<br>兩邊各自即時計算，按鍵不會慢一拍。對戰時請保持此頁開啟，部分網路可能連不上。</p>
+</section></div><div id="netNote" hidden></div>
+<div id="top"><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
+<div id="tools" hidden><b id="brief"></b><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
+<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
+<div class="layer shade" id="guide" hidden><div>
+<h2>招式表<span>COMMAND LIST</span></h2><button id="close">返回　<kbd>Tab</kbd> ×</button>
+<div id="board"></div>
+<div id="tips"></div>
+</div></div>
+<section hidden class="layer" id="viewer" role="dialog" aria-modal="true" aria-label="角色近看">
+<canvas id="compare" width="1920" height="1080" aria-label="立繪與對戰動作"></canvas>
+<header><strong id="fighter"></strong><span id="cm"></span><button id="switchView">換角色　W</button><button id="leaveView">返回　Esc</button></header>
+<footer><button id="stepL" aria-label="上一個動作">◀</button><strong id="poseName" aria-live="polite"></strong><button id="stepR" aria-label="下一個動作">▶</button><button id="tryNow">用這位選手練習　↵</button></footer>
+</section>
+
+</main>
+<script src="peerjs.min.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+<script src="fx.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+</body></html>

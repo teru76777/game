@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.3</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.4</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -567,7 +567,7 @@ function start(){
 function newRound(){
  stopCall();lastCall='';
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
- actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:round>1?actors[i].meter:0,shotLock:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
+ actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:round>1?actors[i].meter:0,shotLock:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;options();if(i===3)roomMenu()});
 $('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};
@@ -941,6 +941,7 @@ function begin(a,b,q){
   const linked=old.k==='chain'&&k==='chain'&&a.chain<3&&old.t>=11;
   if(!linked&&!(route>1&&old.t>=old.pre+2)&&!(old.hit&&((!old.sp&&k!=='roll'&&k!=='max'&&(sp||light(old.k)&&old.t>=Math.max(7,old.pre+2)))||old.sp&&superMove&&!old.superMove)))return false
  }
+ const cancelled=!!old&&old.hit&&(route>1||sp||superMove);
  if(k==='roll'){
   a.wake=0;a.roll=27;a.rollD=q.dir<0?-1:1;a.inv=21;a.guard=false;a.crouch=false;label(a,labels[k]);dust(a);beep('swing');return true
  }
@@ -988,6 +989,7 @@ function begin(a,b,q){
  if(k==='rise')a.inv=h?9:6;
  if(k==='grab'&&(old||air||!canGrab(a,b)))return false;
  a.wake=0;a.act={birth:tick,startX:a.x,classic,inside,k,pre,active,post,t:0,route,finalKick,drive,reach,dmg,stun,push,launch,y,hit:false,heavy:h,sp,superMove,enhanced,extension,air,count:0};
+ if(cancelled){a.cancel=18;a.cancelAt=tick}
  if(ember){a.act.ember=true;a.act.limit=emberBeats.length;a.vx=0;a.crouch=a.guard=a.run=false}
  if(k==='grab')a.act.reverse=q.dir<0;
  const act=a.act;
@@ -1507,7 +1509,7 @@ function step(a,b){
  if(p.reversal){p.reversal=false;begin(a,b,{kind:'reversal'})}
  const rising=a.fall===1;
  let wasStun=a.stun;
- for(let x of ['shotLock','wake','wait','max','stun','brace','block','fall','inv','roll','ct','mt','link','land','back','counter','parried'])if(a[x]>0)a[x]--;
+ for(let x of ['shotLock','wake','wait','max','stun','brace','block','fall','inv','roll','ct','mt','link','land','back','counter','parried','cancel'])if(a[x]>0)a[x]--;
  if(rising){a.wake=10;a.ai=0}
  if((wasStun||a.brace)&&p.x*a.f<0){p.queue=null;p.press=[]}
  if(!a.wait)a.trail=Math.max(a.hp,a.trail-1);
@@ -2870,6 +2872,28 @@ function strikeFlare(h,t){
  }
  c.restore()
 }
+// A confirmed normal-to-string or normal-to-special transition gets one
+// compact cue at the fighter. It follows simulation time and carries no
+// collision, freeze or camera state.
+function cancelCue(a){
+ const age=tick-a.cancelAt;
+ if(age<0||age>=14||!a.cancel)return;
+ const u=age/14,fade=1-smooth(u),grow=smooth(Math.min(1,age/6));
+ const y=575-a.y-(a.crouch?93:142)*modelScale[a.id];
+ c.save();c.translate(a.x,y);c.scale(a.f,1);c.globalCompositeOperation='screen';
+ c.globalAlpha=fade*(reduceMotion?.38:.78);
+ c.strokeStyle='#75e9ff';c.lineWidth=Math.max(1,4.7-age*.15);
+ c.beginPath();c.arc(-5,0,22+58*grow,-1.1,1.17);c.stroke();
+ c.strokeStyle='#ffd96a';c.lineWidth=Math.max(.8,2.8-age*.09);
+ c.beginPath();c.arc(-5,0,13+43*grow,-.72,.8);c.stroke();
+ const count=reduceMotion?1:3;
+ for(let j=0;j<count;j++){
+   const v=seed(a.cancelAt+j*31),d=(27+67*v)*grow,angle=(v-.5)*1.8;
+   c.globalAlpha=fade*(.46+.46*v);
+   glint(8+Math.cos(angle)*d,Math.sin(angle)*d*.7,10+19*v,Math.sin(angle)*7,1+v,j%3?'#85efff':'#ffe28a')
+ }
+ c.restore()
+}
 function shock(h,front){
  const age=tick-h.at;
  if(age<0||age>=32)return;
@@ -2894,7 +2918,9 @@ function shock(h,front){
  if(h.counter&&age<18){
   c.save();c.rotate(h.angle*.42);c.scale(1,.58);c.globalAlpha=sat(1-age/18)*(.74+.18*!!h.riposte);
   c.strokeStyle=hue;c.lineWidth=Math.max(1.2,5-age*.2);c.beginPath();
-  c.arc(0,0,24+age*(h.riposte?7.2:5.8),-.68,pi+.52);c.stroke();c.restore()
+  c.arc(0,0,24+age*(h.riposte?7.2:5.8),-.68,pi+.52);c.stroke();
+  c.rotate(.78);c.globalAlpha*=.76;c.lineWidth=Math.max(.8,3.5-age*.15);
+  c.beginPath();c.moveTo(-19-age*2.2,-52);c.lineTo(27+age*5.7,49);c.stroke();c.restore()
  }
  for(let j=0;j<11;j++){
   const phase=j*2.4+seed(h.at+j),dist=grow*(47+seed(j+9)*59),f=energy*(7+seed(j)*20)+grow*23;
@@ -3307,7 +3333,9 @@ function score(a,i){
    word('HITS',x+dir*(a.combo>9?97:54),y+9,23,'#fff',left,true,5);
    c.restore()
  }
- if(a.parried)word('PERFECT',x,236,22,'#a0efff',left,true,5);else if(a.counter>0)word('COUNTER',x,236,22,col,left,true,5);
+ if(a.parried)word('PERFECT',x,236,22,'#a0efff',left,true,5);
+ else if(a.counter>0)word('COUNTER',x,236,22,'#ffbd67',left,true,5);
+ else if(a.cancel>0)word('CANCEL',x,236,20,'#8deeff',left,true,5);
  c.save();if(i){c.translate(1280,0);c.scale(-1,1)}
  plate(19,615,328,43,14,'#020713e6');
  for(let j=0;j<3;j++){
@@ -3955,6 +3983,7 @@ function fight(delta=1000/60){
    }
    else for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f)
  }
+ for(const f of actors)if(f.cancel)cancelCue(f);
  for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
  for(const o of balls)if(o.k!=='storm')projectile(o);
  for(const f of actors)if(f.act?.ember)cinderImpact(f,f.act);
@@ -4086,7 +4115,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.3 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.4 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -4113,7 +4142,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v6-'+net.code;
+const roomId=()=> 'tp-night-circuit-v7-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4273,7 +4302,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.3 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.4 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

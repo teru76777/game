@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -201,7 +201,7 @@ for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 
 const ok=im=>!!im?.complete&&im.naturalWidth>0&&im.naturalHeight>0;
 const propKeys=[['cash','bird','wine','flag','case','cash','truck','shroom','steak'],['tea','wafer','keyboard','badge','exam','wafer','flash','pill','yogurt']];
-const moveNames=[['鈔票飛刃','青鳥升拳','紅酒三連','旗幟旋風腿','行李箱衝撞','萬鈔歸宗','郵務卡車','毒蘑菇','牛排補給'],['無糖茶波','晶圓升龍','鍵盤三連','識別證旋踢','突擊抽考','晶圓風暴','來電轟炸','排糖藥','優酪乳'],['焰步直拳','沖霄焰拳','燎原三式','飛弧落踵','燃肩突進','焚夜炎潮','天燼連拳','雙挑腿','調息回春']];
+const moveNames=[['鈔票飛刃','青鳥升拳','紅酒三連','旗幟旋風腿','行李箱衝撞','萬鈔歸宗','郵務卡車','毒蘑菇','牛排補給'],['無糖茶波','晶圓升龍','鍵盤三連','識別證旋踢','突擊抽考','晶圓風暴','來電轟炸','排糖藥','優酪乳'],['焰步直拳','沖霄焰拳','燎原三式','飛弧落踵','燃肩突進','焚夜炎潮','菸滅燎原','雙挑腿','調息回春']];
 // Match directional inputs in facing space. A sequence advances only on
 // confirmed, grounded hits. The original four buttons remain a second route.
 const buttons=['jab','kick','cross','high'];
@@ -285,7 +285,7 @@ function drawGuide(){
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
   let rows=cmds.map(([path,type,detail],j)=>{
-   const text=id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
+   const text=id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
    let atk=[k[4+type],k[6+type]].map(n=>'<kbd class="atk">'+n+'</kbd>').join('或');
    return '<div class="move'+(j===5||j===6?' super':'')+'"><span>'+moveNames[id][j]+'<i>'+text+'</i></span><b>'+seq+' + '+atk+'</b></div>'
@@ -390,8 +390,8 @@ function hitPoint(a,b,m,height){
 function recordContact(a,b,m,dir,x,y,fin,heavy,guard){
  const special=!guard&&(m.finalKick||(fin&&m.superMove)||(b.hp<=0&&mode!==2));
  const low=m.low||m.k==='lowjab';
- b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,combo:a.combo,
-   angle:low?-.04:m.finalKick&&!m.classic||m.k==='rise'||m.k==='upper'?-.93:m.k==='high'?-.39:m.k==='kick'?.04:m.k==='cross'?-.14:-.07};
+ b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,ember:m.ember,combo:a.combo,
+   angle:m.ember?(fin?-1.18:[-.16,.22,-.49,.07,-.08][m.count%5]):low?-.04:m.finalKick&&!m.classic||m.k==='rise'||m.k==='upper'?-.93:m.k==='high'?-.39:m.k==='kick'?.04:m.k==='cross'?-.14:-.07};
  if(special){dust(a);dust(b)}
 }
 
@@ -795,26 +795,24 @@ const data={
  chain:[7,6,16,177,7,21,4,0,147],spin:[8,17,18,203,5,17,4,0,112],
  rush:[10,15,22,157,14,22,9,8,123],storm:[11,1,30,0,5,19,4,0,104],ultra:[8,19,23,166,3,19,2,0,135]
 };
-// Yang trades the ranged poke for a committed step. His only projectile costs a bar.
+// Both of Yang's ranged attacks cost a bar. His ordinary poke is a committed step.
 const flameMoves={
  wave:[10,6,17,177,11,21,7,0,146],rise:[6,13,24,149,14,26,8,17,181],
  chain:[7,5,17,174,7,20,4,0,138],spin:[21,10,15,195,13,21,8,8,63],
  rush:[11,14,23,143,14,23,8,9,135],item:[8,13,20,174,5,18,2,0,139],
- storm:[13,1,31,0,5,19,4,0,115],ultra:[9,16,26,160,3,19,2,0,131]
+ storm:[13,1,31,0,5,19,4,0,115],ultra:[10,27,21,0,1,18,0,0,148]
 };
 const ultraHits=m=>m.limit||(m.enhanced?12:9);
 const chargeFrames=48;
 const stormHits=m=>m.flare?(m.enhanced?4:3):(m.enhanced?8:6);
-// The truck gathers speed, the handset discharges in pairs and the
-// close-range barrage leaves a short delay before its launching strike.
+// The truck gathers speed and the handset discharges in pairs.
 function beatGap(id,m){
  if(id===0)return Math.max(3,7-Math.floor(m.count*.6));
- if(m.count===ultraHits(m)-1)return id===1?9:8;
- return id===1?(m.count%2?3:7):([3,4,5,3][m.count%4])
+ return m.count===ultraHits(m)-1?9:m.count%2?3:7
 }
 function beatHeight(id,m){
- const heights=[[146,162,151,166,159,177],[224,190,243,156,228,207],[235,223,182,161,218,234,217,173]];
- return m.count+1>=ultraHits(m)?[193,241,252][id]:heights[id][m.count%heights[id].length]
+ const heights=[[146,162,151,166,159,177],[224,190,243,156,228,207]];
+ return m.count+1>=ultraHits(m)?[193,241][id]:heights[id][m.count%heights[id].length]
 }
 const isTwin=m=>m.k==='item'&&m.reach>0;
 const specials=['wave','rise','chain','spin','rush','storm','ultra','item','heal'];
@@ -946,7 +944,7 @@ function begin(a,b,q){
   if(a.max||!spend(a))return false;a.max=540;a.inv=10;label(a,'MAX 爆氣');burst(a.x,450,'#ffdf46',32);beep('power');stop=9;return true
  }
  if(k==='heal'&&a.ate&&mode!==2){label(a,'本局已補給');return true}
- if(fires(a,k)&&shotBusy(a)){label(a,'飛行道具冷卻中');return true}
+ if((fires(a,k)&&shotBusy(a))||(a.id===2&&k==='ultra'&&balls.some(o=>o.a===a&&o.ttl>0))){label(a,'飛行道具冷卻中');return true}
  if(superMove&&!spend(a)){label(a,'需要一格氣');return true}
  const drive=!old&&!air&&k==='cross'&&q.running;
  if(!drive&&!old&&!air&&(k==='cross'||k==='high')&&q.dir&&canGrab(a,b))k='grab';
@@ -980,11 +978,13 @@ function begin(a,b,q){
  if(cancel)pre=2;
  if(drive){pre=10;reach=187;dmg=13;stun=25;post=23;push=11;dust(a);pads[a.i].run=false}
  let enhanced=superMove&&a.max>0,extension=superMove&&b.stun>0&&a.combo>0&&a.ct>0;
- if(superMove){a.max=0;stop=38;cut={duration:stop,i:a.i,name:moveNames[a.id][specials.indexOf(k)],max:enhanced};a.inv=pre+5;beep('power',a.x);flash=5}
+ const ember=a.id===2&&k==='ultra';
+ if(ember&&extension)pre=4;
+ if(superMove){a.max=0;stop=ember?50:38;cut={duration:stop,i:a.i,name:moveNames[a.id][specials.indexOf(k)],max:enhanced};a.inv=pre+5;beep('power',a.x);flash=5}
  if(k==='rise')a.inv=h?9:6;
  if(k==='grab'&&(old||air||!canGrab(a,b)))return false;
  a.wake=0;a.act={birth:tick,startX:a.x,classic,inside,k,pre,active,post,t:0,route,finalKick,drive,reach,dmg,stun,push,launch,y,hit:false,heavy:h,sp,superMove,enhanced,extension,air,count:0};
- if(a.id===2&&k==='ultra')a.act.limit=enhanced?13:10;
+ if(ember){a.act.ember=true;a.act.limit=emberBeats.length;a.vx=0;a.crouch=a.guard=a.run=false}
  if(k==='grab')a.act.reverse=q.dir<0;
  const act=a.act;
  if(flare){
@@ -1040,15 +1040,15 @@ function impact(a,b,m,dir,px,py){
  }
  m.clean=true;
  let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||b.act&&(b.act.t<b.act.pre||b.act.t>=b.act.pre+b.act.active),combo=b.stun>0&&a.ct>0&&!riposte;
- if(m.superMove&&m.count===1)m.extension=!!combo;
- a.combo=combo?a.combo+1:1;a.ct=61;
+ if(!m.ember&&m.superMove&&m.count===1)m.extension=!!combo;
+ a.combo=combo&&(!m.ember||m.extension||m.count>1)?a.combo+1:1;a.ct=61;
  a.strikeStep=combo||m.route===1?m.route||0:0;a.strikeTick=tick;a.classic=m.classic;
  // Standalone supers keep their full payoff. Long routes lose damage faster,
  // so one opening cannot snowball into most of a life bar.
  const scaling=m.superMove&&!m.extension
    ?Math.max(.72,1-.065*(a.combo-1))
    :Math.max(.38,1-.11*(a.combo-1));
- const amount=Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)));
+ const amount=m.ember?emberDamage(m,fin):Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)));
  a.buff=false;b.hp=Math.max(0,b.hp-amount);b.wait=25;b.act=null;b.guard=false;b.crouch=false;b.block=0;b.run=false;b.jt=0;b.back=0;
  // Drop attacks buffered before the hit. While the defender keeps holding
  // back, later mashing during hitstun cannot steal the first guard frame.
@@ -1057,8 +1057,8 @@ function impact(a,b,m,dir,px,py){
  if(launch||b.y>0){b.vy=launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock}
  if(m.flare&&!fin&&b.y>0)b.vy=1.8;
  if(m.k==='chain'&&m.count===1&&a.chain===3){burst(px,py,a.id===2?'#ff8438':a.id?'#76dbff':'#d71442',27)}
-  if(!m.superMove&&m.k!=='reversal')energy(a,amount+(m.far?0:6));energy(b,8);
- if(m.k==='ultra'&&!fin){m.lock=true;m.touch=tick;if(a.id!==0)b.x=clamp(a.x+dir*144,93,1187);b.vx=0;b.y=b.vy=0}
+  if(!m.superMove&&m.k!=='reversal')energy(a,amount+(m.far?0:6));energy(b,m.ember?(fin?8:3):8);
+ if(m.k==='ultra'&&!fin){m.lock=true;m.touch=tick;if(a.id===1)b.x=clamp(a.x+dir*144,93,1187);b.vx=0;b.y=b.vy=0}
  if(counter){a.counter=35}
  recordContact(a,b,m,dir,px,py,fin,heavy,false);
  b.contact.counter=counter;b.contact.riposte=riposte;
@@ -1066,12 +1066,12 @@ function impact(a,b,m,dir,px,py){
  if(counter){shake=Math.max(shake,riposte?5.8:3.8);stop=Math.max(stop,10)}
  burst(px,py,heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
  if(b.hp>0||mode===2){
-   const leg=['kick','high','low','sweep','spin'].includes(m.k)||m.k==='item'&&a.id===2||m.k==='accent'&&a.id!==0;
-   beep(m.k==='grab'?'slam':m.finalKick||fin&&m.superMove?'finish':leg?(counter||heavy?'boot':'kick'):counter||heavy?'boom':'hit',px,dir)
+   const leg=m.ember?[6,7,13].includes(emberBeats[m.count-1][0]):['kick','high','low','sweep','spin'].includes(m.k)||m.k==='item'&&a.id===2||m.k==='accent'&&a.id!==0;
+   beep(m.k==='grab'?'slam':m.finalKick||fin&&m.superMove?'finish':leg?(counter||heavy?'boot':'kick'):counter||heavy||m.ember&&m.count%5===0?'boom':'hit',px,dir)
  }
  if(fin&&m.superMove){
   // A single time-stamped event also gives the remote player the whole burst.
-  if(m.flare)ashCloud(px,py,dir);
+  if(m.flare||m.ember)ashCloud(px,py,dir,m.ember);
   if(m.k==='storm'&&a.id!==2)fx.unshift({shatter:a.id?'wafer':'cash',x:px,y:py,dir,birth:tick,life:62});
   shake=8;flash=3;stop=27;
   const col=a.id===2?'#ff832b':a.id?'#91deff':'#ffcc71';
@@ -1130,8 +1130,88 @@ function carryThrow(a,b,m){
  fx.unshift({ripple:true,x,y:575,vx:0,vy:0,birth:tick,life:20});
  if(phase==='play'){stop=10;shake=6}
 }
+// Pose, contact height, then the number of unfrozen frames before the next
+// strike. The flick only confirms the rush. All 25 beats use real contacts.
+const emberBeats=[
+ [23,173,4],[4,235,3],[5,219,3],[4,236,3],[6,191,6],
+ [5,216,3],[4,233,3],[23,176,4],[6,191,3],[7,211,6],
+ [13,48,4],[23,175,3],[4,233,3],[5,221,3],[15,211,5],
+ [6,191,3],[4,231,3],[5,221,3],[7,213,4],[23,175,5],
+ [4,232,3],[5,223,3],[4,234,3],[15,203,10],[11,265,0]
+];
+function emberDamage(m,fin){
+ if(fin)return m.extension?3:6;
+ return 1+Number(m.enhanced&&m.count%(m.extension?8:4)===0)
+}
+function emberContact(o,b){
+ const a=o.a,m=a.act,f=o.f;
+ if(!m?.ember||m.birth!==o.birth||m.lock||m.spent||b.inv||b.wake||b.fall||b.knock||b.caught||b.hp<=0)return;
+ const x=b.x-f*38,y=575-o.h;
+ o.ttl=0;m.spent=true;
+ m.contactFrame=tick;m.catchX=x;m.catchY=y;m.flight=o.t;
+ if(b.guard&&!b.stun&&!b.y&&!b.act){
+   m.blocked=true;m.t=m.pre+m.active;
+   b.block=9;b.vx=f*3;energy(b,8);
+   recordContact(a,b,m,f,x,y,false,false,true);
+   burst(x,y,'#8bdaff',9,.77,-f);beep('guard',x,f);stop=5;shake=2;
+   return
+ }
+ const gap=(b.x-a.x)*f;
+ const approach=clamp(Math.ceil((gap-105)/39),4,14);
+ m.extension=!!(b.stun&&a.ct&&a.combo);
+ if(!m.extension)a.combo=a.ct=0;
+ Object.assign(m,{lock:true,from:a.x,goal:clamp(b.x-f*Math.min(gap,138),93,1187),
+   approach,pace:0,next:approach,lift:b.y});
+ a.inv=approach+2;a.vx=0;a.parried=0;
+ b.act=null;b.vx=b.vy=b.jt=b.back=b.block=b.roll=0;b.f=-f;
+ b.run=b.guard=b.crouch=b.airUsed=false;b.stun=approach+5;
+ clearThrowPad(b.i);
+ burst(x,y,'#ff7924',15,1.15,f);dust(a);beep('ignite',x,f);
+ stop=5;shake=2.4
+}
+function emberAttack(a,b,m){
+ const f=a.f;
+ if(m.lock){
+   const p=++m.pace;
+   if(p<=m.approach){
+     const u=smooth(p/m.approach);
+     a.x=m.from+(m.goal-m.from)*u;b.y=m.lift*(1-u);b.vy=0;
+     if(p%4===1)dust(a)
+   }
+   a.inv=2;
+   if(p<m.next)return;
+   const [pose,h,gap]=emberBeats[m.count],last=m.count+1===m.limit;
+   // At point blank let each blow make space instead of stepping backwards.
+   const room=clamp(138-(b.x-a.x)*f,0,9);
+   const push=clamp(f>0?1187-b.x:b.x-93,0,last?0:pose===7?8:3);
+   a.x+=f*push;b.x=clamp(b.x+f*(push+room),93,1187);
+   const x=b.x-f*(pose===6?37:pose===11?29:pose===7?0:15),y=575-Math.min(h,(b.id?255:235));
+   if(!impact(a,b,m,f,x,y)){
+     m.lock=false;m.t=m.pre+m.active;a.inv=0;return
+   }
+   m.next=p+gap;
+   if(last||phase!=='play'){
+     m.lock=false;m.finishing=true;m.ended=tick;m.t=m.pre+m.active;a.inv=0;
+     if(phase==='play'){a.y=2;a.vy=13.4;a.airUsed=true;dust(a)}
+   }else{
+     const accent=m.count%5===0;
+     stop=m.count===1?5:m.count===24?6:accent?3:1;
+     shake=accent?3.8:1.4;
+     if(accent){beep('fire',x,f);dust(b)}
+   }
+   return
+ }
+ if(++m.t===m.pre){
+   const h=m.y,origin=a.x;
+   balls.push({a,k:'ultra',superMove:true,ember:true,birth:m.birth,origin,x:origin+f*74,
+     f,h,speed:21.5,ttl:m.active,r:16,cd:0,t:0});
+   beep('swing',origin,f)
+ }
+ if(m.t>=m.pre+m.active+m.post)a.act=null
+}
 function attack(a,b){
  let m=a.act;if(!m)return;
+ if(m.ember){emberAttack(a,b,m);return}
  if(m.grip){carryThrow(a,b,m);return}
  // Hold four ticks before the sweep. Hitstop never charges the move or
  // extends startup invulnerability. Losing the original key releases it.
@@ -1173,7 +1253,6 @@ function attack(a,b){
     if(k==='wave')speed=m.hit?0:10;
     if(k==='spin')speed=0;
     if(k==='item')speed=3;
-    if(k==='ultra')speed=23;
    }
    speed=travel(a,m,u)??speed;
   if(!m.air&&m.route>1&&u<0){
@@ -1197,7 +1276,6 @@ function attack(a,b){
      const [hx,hy]=hitPoint(a,b,m,height);
      impact(a,b,m,a.f,hx,hy);
      if(m.lock){if(m.count<ultraHits(m)){m.t=m.hitAt=pre;shake=3}else{m.lock=false;m.finishing=true;m.endX=b.x;m.ended=tick;m.t=pre+active}}
-     if(a.id===2&&m.finishing&&phase==='play'){a.y=2;a.vy=13.4;a.airUsed=true;dust(a)}
      if(a.id===2&&k==='spin'&&m.hit)a.vy=Math.min(a.vy,-8);
      if(k==='rush'&&m.hit)m.t=pre+active;
     }
@@ -1239,6 +1317,12 @@ function projectiles(){
  for(const o of balls){
   o.x0=o.x;o.h0=o.h;o.t++;o.ttl--;o.cd--;
   o.x+=o.speed*o.f;if(o.targetH)o.h+=(o.targetH-o.h)*.135;
+  if(o.ember){
+    const m=o.a.act;
+    if(!m?.ember||m.birth!==o.birth||m.spent){o.ttl=0;continue}
+    const p=o.t/m.active;
+    o.h=m.y+7*Math.sin(p*pi)-26*p*p
+  }
    if(o.flare&&o.air&&!o.count)o.h=Math.max(145,o.h-4.6);
   if(o.k==='item'){
    o.h+=o.vh;o.vh-=.65;
@@ -1267,6 +1351,10 @@ function projectiles(){
      ?(b.x-o.x)*o.f<o.r+48&&(o.x-b.x)*o.f<o.r+64&&b.y+9<span.top&&b.y+(isSliding(b)?100:b.crouch?140:245)>span.bottom
      :abs(o.x-b.x)<(lift?51:o.r+51)&&b.y<o.h+(lift?(o.superMove?25:17):o.r)&&b.y+(isSliding(b)?100:b.crouch?140:245)>o.h-o.r;
    if(overlaps){
+    if(o.ember){
+      if((b.x-o.origin)*o.f>=0)emberContact(o,b);
+      continue
+    }
     if(!o.superMove){
       const d=abs(o.x-o.origin)/178;
       o.far=d>=2;o.attenuation=1-.5*smooth((d-1.2)/3)
@@ -1279,6 +1367,13 @@ function projectiles(){
   }
  }
  for(const o of balls)if(o.flare&&o.ttl<=0&&!o.count)ashCloud(o.x,575-o.h,o.f);
+ for(const o of balls)if(o.ember&&(o.ttl<=0||o.x< -80||o.x>1360)){
+   const m=o.a.act;
+   if(m?.ember&&m.birth===o.birth&&!m.spent){
+     m.spent=true;m.t=m.pre+m.active;
+     burst(o.x,575-o.h,'#ff6928',6,.6,o.f)
+   }
+ }
  balls=balls.filter(o=>o.ttl>0&&o.x>-80&&o.x<1360)
 
 }
@@ -1401,7 +1496,7 @@ function step(a,b){
  }
  if(a.run&&a.walk&&tick%9===0)dust(a);
  if(p.jump)p.jump--;if(p.back)p.back--;
- if(a.y>0&&!(a.act?.flare&&a.act.t<a.act.pre)){
+ if(a.y>0&&!(b.act?.ember&&b.act.lock)&&!(a.act?.flare&&a.act.t<a.act.pre)){
    if(a.jt)a.jt++;
    a.vy-=a.jt?.385*178/60:.94;a.y+=a.vy;
   if(a.y<=0){
@@ -1463,7 +1558,7 @@ function physics(){
  if(mode!==2)seconds=Math.max(0,60-elapsed/60);
  let [a,b]=actors;step(a,b);step(b,a);separate();
  if(!cut){let j=tick%2;attack(actors[j],actors[1-j]);if(phase==='play')attack(actors[1-j],actors[j]);separate();if(phase==='play')projectiles()}
- if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
+ if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught||f.act?.ember&&f.act.lock))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
 function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent='再戰一場　Enter';beep('start')}
@@ -2127,6 +2222,18 @@ function poseIndex(a){
   return left<=4&&!a.y?19:8
  }
  if(phase==='end'&&win===a.i&&elapsed>28)return 17;
+ if(m?.ember){
+   if(cut?.i===a.i)return 0;
+   if(m.finishing)return m.count===m.limit?(m.t-m.pre-m.active<12?11:10):emberBeats[m.count-1][0];
+   if(m.lock){
+     if(!m.count)return !m.pace?15:m.pace<m.approach-1&&abs(m.from-m.goal)>33?9:14;
+     const left=m.next-m.pace;
+     if(m.count===24&&left<8)return left>2?14:3;
+     if(left===1&&m.count%5===0)return 20;
+     return emberBeats[m.count-1][0]
+   }
+   return m.t<m.pre*.6?0:m.t<m.pre?2:m.t<m.pre+6?15:m.t<m.pre+12?4:19
+ }
  if(cut?.i===a.i&&m?.superMove){
    const t=castProgress();
    if(a.id===2)return t<.52?18:14;
@@ -2152,9 +2259,6 @@ function poseIndex(a){
    if(k==='spin')return m.t<3?3:u< -4?10:end<1?27:a.y?10:3;
    if(k==='item')return u<0?3:u<6?6:end<2?7:19;
    if(k==='rush')return u<0?9:end<5?23:19;
-   if(k==='ultra'&&m.finishing)return end<11?11:10;
-   if(k==='ultra'&&!m.lock&&u<0)return 14;
-   if(k==='ultra'&&m.lock)return [4,5,23,6,5,4,7,23,5,4,6,5][(m.count-1)%12];
    if(k==='upper')return u<0?3:end<5?28:19;
   }
    if(k==='spin'&&a.id===1){
@@ -2318,7 +2422,8 @@ function sprite(a){
  }
  draw();
  if(!a.roll&&!a.fall)edgeLight(a,fr,rotation);
- if(id===2){if((m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)}
+ if(id===2){if(m?.ember&&!m.lock&&!m.finishing)emberGesture(m,n);
+  else if((m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)}
  else if(m?.sp){
   const key=propKeys[id][specials.indexOf(k)],active=u>=-3&&u<m.active+3;
   if(k==='heal'||k==='item'&&id)thing(key,35,-214,29,-.35);
@@ -2450,9 +2555,9 @@ function edgeLight(a,fr,rot){
 function followThrough(a,n,m,u,height){
  const h=a.contact,age=h?tick-h.at:70;
  if(a.stun&&!a.y&&h&&!h.guard&&age<21&&n===8){
-  const v=Math.sin(Math.min(1,age/21)*Math.PI)*Math.max(0,1-age/23);
-  const torque=h.heavy?-.105:h.kind==='kick'?.085:-.046;
-  c.translate(-v*(h.heavy?8:3),0);c.rotate(torque*v)
+  const v=Math.sin(Math.min(1,age/(h.ember?6:21))*Math.PI)*Math.max(0,1-age/23);
+  const torque=h.ember&&!reduceMotion?(h.combo%2?-.19:.094):h.heavy?-.105:h.kind==='kick'?.085:-.046;
+  c.translate(-v*(h.ember&&!reduceMotion?11:h.heavy?8:3),0);c.rotate(torque*v)
  }else if(a.block&&h?.guard&&age<9)c.rotate(-.032*Math.sin(age/9*pi));
  if(m&&!m.air&&m.reach&&!m.lock&&!a.y){
   const set=m.t/m.pre,swing=clamp((m.t-m.pre+1)/(m.active+m.post*.44),0,1);
@@ -2702,6 +2807,7 @@ function styleTrail(a,m,u){
 }
 function trails(a){
  const m=a.act,u=m?m.t-m.pre:0,dash=a.run&&a.walk||a.roll||m&&(['ultra','rush'].includes(m.k)||m.drive)&&u>=-5&&u<5;
+ if(m?.ember){emberTrail(a,m);return}
  if(!dash&&(!m||!m.reach||u< -3||u>9))return;
  c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);c.globalCompositeOperation='lighter';
  if(dash){
@@ -2969,6 +3075,7 @@ function scatterStorm(o){
 }
 
 function projectile(o){
+ if(o.ember){drawCinder(o);return}
  const x=o.x,id=o.a.id,key=projectileKey(o);
  const flight=Math.max(0,o.t-o.pre),t=flight*.16;
  // Blend hand-off over three visual frames. Contact checks stay at simulation height.
@@ -3136,12 +3243,16 @@ function castProgress(){return sat(1-stop/cut.duration)}
 function superShot(){
  const a=actors[cut.i],t=castProgress(),inward=smooth((t+.07)/.41),release=smooth((t-.69)/.31);
  const mix=inward*(1-release),id=a.id;
- const hue=cut.max?'#ff2841':(a.act?.k==='storm'?['#40f0be','#96ccff','#ff7516']:['#ffb837','#9c79ff','#ff441b'])[id];
+ const hue=cut.max?'#ff2841':(a.act?.k==='storm'?['#40f0be','#96ccff','#ff7516']:['#ffb837','#9c79ff','#ff541b'])[id];
  return {a,t,mix,hue,dir:a.f,x:a.x,y:575-a.y-162}
 }
 function casting(s,front){
  const {x,y,t,mix,hue,dir,a}=s;
  c.save();
+ if(a.act?.ember){
+   if(!front){c.globalAlpha=mix;fill('#060819cf',-490,-300,2260,1310);glow(x+dir*50,y,340,'#ff592757')}
+   c.restore();return
+ }
  if(!front){
   c.globalAlpha=mix;
   fill('#020311c7',-400,-320,2080,1240);
@@ -3188,6 +3299,132 @@ function casting(s,front){
  c.save();c.translate(x,y);c.scale(dir,1);orbital(s,front);
  c.restore()
 }
+// The ember, roll paper and filter share an axis. Show the burning end
+// foreshortened as the butt tumbles. All animation runs on simulation time.
+function cigarette(x,y,len,rot,heat,yaw=0){
+ const z=len/100,d=100*(.35+.65*Math.abs(Math.cos(yaw))),r=1+5*Math.abs(Math.sin(yaw));
+ c.save();c.translate(x,y);c.rotate(rot);c.scale(z,z);
+ fill(grad(0,-7,0,7,'#ceae8a','#fff9e9','#dad1c7','#715d56'),0,-7,d,14);
+ fill(grad(0,-7,0,7,'#95532f','#f6bf71','#cd7e3c','#5c3224'),0,-7,d*.37,14);
+ for(let i=0;i<24;i++)oval('#ffebc697',seed(i)*d*.35,seed(i+41)*11-5,.8,.64);
+ fill('#622f22',d*.855,-7,d*.145,14);
+ oval('#35212a',d,0,r,7);
+ for(let i=0;i<27;i++){
+   const u=seed(i)*.14+.86;
+   oval(['#ffc380','#a1998e','#ff5113','#3b3233'][i%4],u*d,seed(i+56)*13-6.5,1.8,1.5)
+ }
+ c.globalCompositeOperation='screen';
+ glow(d*.9,0,19+heat*38,'#ff4209cb');glow(d*.88,0,6+heat*10,'#ffac22eb');
+ c.restore()
+}
+function emberSmoke(x,y,size,t,alpha){
+ c.save();c.translate(x,y);c.scale(size,size);c.globalAlpha*=alpha;
+ c.globalCompositeOperation='screen';
+ for(let i=0;i<6;i++){
+   const bend=Math.sin(i*.61+t*7)*21,drift=36+15*i+39*t;
+   c.strokeStyle=grad(0,0,0,-165,'#fff1d988','#b9c7ef45','#8eacdc00');
+   c.lineWidth=1.3+i*1.24;
+   c.beginPath();c.moveTo(0,0);c.bezierCurveTo(bend,-36,64-bend,-45,28+bend,-84);
+   c.bezierCurveTo(-1+bend,-130,drift+42,-91,drift,-194);c.stroke()
+ }
+ c.restore()
+}
+let emberBust;
+function emberCloseup({t,mix,dir}){
+ if(!ok(art['yang-face'])||mix<.01)return;
+ const exhale=smooth((t-.48)/.39);
+ const draw=smooth((t-.08)/.32)*(1-smooth((t-.49)/.28));
+ c.save();c.globalAlpha=mix;
+ if(dir<0){c.translate(1280,0);c.scale(-1,1)}
+ fill(grad(80,0,1180,720,'#09172d','#1c1627','#591b21','#110f21'),0,0,1280,720);
+ c.save();c.translate(493,349);
+ if(!reduceMotion)c.scale(1+t*.072,1+t*.072);
+ glow(-177,-90,429,'#34cbffbc');glow(169,42,435,'#fe5414bb');
+ for(let i=0;i<66;i++){
+   const travel=reduceMotion?0:t*(80+seed(i+110)*394);
+   const u=seed(i+20)*1330-485+travel*.4,v=seed(i+160)*815-280-travel;
+   glint(u,v,4,-2-seed(i)*14,1+seed(i+41)*2,i%3?'#ff8e43b8':'#ffde9582')
+ }
+ // Feather the cropped shoulder once, without dimming the backlight.
+ if(!emberBust){
+   const tile=document.createElement('canvas');tile.width=tile.height=768;
+   const g=tile.getContext('2d');g.drawImage(art['yang-face'],0,0,768,768);
+   g.globalCompositeOperation='destination-in';
+   const fade=g.createLinearGradient(643,0,768,0);
+   fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');g.fillStyle=fade;
+   g.fillRect(0,0,768,768);emberBust=tile
+ }
+ c.drawImage(emberBust,-463,-407);
+ const x=0,y=0,len=100-13*draw,rot=.12+.035*exhale;
+ const tipX=x+len*Math.cos(rot),tipY=y+len*Math.sin(rot);
+ glow(tipX,tipY,92+draw*91,'#ff571e90');
+ cigarette(x,y,len,rot,draw);
+ emberSmoke(tipX,tipY,.8,t,.84-.45*exhale);
+ if(exhale>0){
+   for(let i=0;i<8;i++)glow(exhale*(85+i*29),-exhale*(12+seed(i)*65),exhale*(51+seed(i)*65),'#e4eff934')
+ }
+ c.restore();c.restore();
+ c.save();c.globalAlpha=mix;
+ fill('#060711',0,0,1280,46);fill('#060711',0,674,1280,46);
+ const right=dir>0,align=right?'right':'left',labelX=right?1192:88;
+ word('小羊    /    '+(cut.max?'MAX  ':'')+'超必殺',labelX,493,23,'#ffcc89',align,false,4);
+ word(cut.name,labelX,556,73,'#fff7db',align,true,6);
+ fill(grad(labelX,0,labelX-dir*312,0,'#fff3ab','#ff7a31','#ff4a1200'),labelX,606,-dir*312,4);
+ c.restore()
+}
+function emberGesture(m,n){
+ if(m.spent||m.t>=m.pre)return;
+ const [x,y]=n===2?[41,-258]:[19,-257];
+ cigarette(x,y,22,.15,.85);emberSmoke(x+22,y+3,.25,m.t*.07,.64)
+}
+function drawCinder(o){
+ const hand=1-smooth(o.t/8);
+ const y=575-o.h-107*hand,rot=.49*o.t;
+ c.save();c.translate(o.x,575);c.scale(o.f,.14);
+ glow(0,12,104,'#ff5c1277');glow(-30,8,47,'#ffb12eaa');c.restore();
+ c.save();c.translate(o.x+o.f*hand*34,y);c.scale(o.f,1);
+ glow(0,0,49,'#ff5811a0');
+ c.save();c.globalCompositeOperation='screen';
+ const span=Math.min(133,o.t*23);
+ for(let i=0;i<17;i++){
+   const r=(seed(i)+o.t*.158)%1;
+   glint(-span*r,(seed(i+48)-.5)*r*40,3+seed(i+27)*17,-r*3,1.7-r,i%2?'#ffdc71':'#ff5114')
+ }
+ sweepStroke(7,0,-span*.4,10,-span,-6,7,'#ff5e0aab');
+ c.restore();c.rotate(rot);cigarette(-15,0,34,0,1,rot*.46);c.restore()
+}
+// A near throw can connect before its first rendered projectile frame.
+function cinderImpact(a,m){
+ const age=tick-m.contactFrame;
+ if(!(age>=0&&age<9))return;
+ const u=reduceMotion?1:smooth((age+.5)/4),x=m.catchX,y=m.catchY;
+ c.save();c.translate(x,y);c.scale(a.f,1);c.globalAlpha=1-smooth((age-3)/6);
+ const dx=m.flight<=4?clamp((x-a.x)*a.f-75,0,90):55;
+ const dy=m.flight<=4?96:11;
+ sweepStroke(0,0,-dx*.24,-dy*.74,-dx,-dy,5,'#ff862553');
+ if(!reduceMotion){
+   c.save();c.translate(-dx*(1-u),-dy*(1-u));c.rotate(age*.61);
+   cigarette(-14,0,28,0,1,age*.4);c.restore()
+ }
+ glow(0,0,54,m.blocked?'#85dfff9f':'#ff5b16c9');
+ c.restore()
+}
+function emberTrail(a,m){
+ if(!m.lock)return;
+ c.save();c.translate(a.x,575);c.scale(a.f,1);
+ const rush=!m.count,windup=m.count===24?smooth(1-(m.next-m.pace)/10):0;
+ if(rush&&abs(m.from-a.x)>8&&!reduceMotion){
+   for(let i=3;i>=1;i--){
+     c.save();c.globalAlpha=.31/i;c.translate(-Math.min(abs(m.from-a.x),i*47),0);
+     c.scale(modelScale[2],modelScale[2]);paintFrame(c,actionFrames[2][9]);c.restore()
+   }
+   for(let i=0;i<23;i++){
+     glint(seed(i+14)*115-36,-10-seed(i+48)*227,32+seed(i)*127,3,1+i%3,i%2?'#fe6a1285':'#ffc26dba')
+   }
+ }
+ glow(68,-132,125+152*windup,'#ff390858');
+ c.scale(1,.19);glow(rush?-47:76,41,158+91*windup,'#ff4c0b96');glow(85,61,75,'#ffb1448f');c.restore()
+}
 // Each tongue is attached to a moving joint, contact or wave. Independent
 // lifetimes keep the white core compact while the orange edge peels away.
 function flames(x,y,size,angle,time,amount=12){
@@ -3223,14 +3460,14 @@ function flameLimb(a,m,n,u,fr){
  if(!anchor)return;
  const [, , , ,bottom,axis,h]=fr,z=h/(bottom-fr[2]),x=(anchor[0]-axis)*z,y=(anchor[1]-bottom)*z;
  const power=m.superMove,up=n===11||n===28;
- const fade=1-smooth((u-m.active-1)/9);
- const size=(power?1.45:1)*(m.finishing?1.08:u<0?.47+smooth(m.t/m.pre)*.46:1.06)*fade;
+ const fade=m.ember&&m.lock?(m.count?1:0):1-smooth((u-m.active-1)/9);
+ const size=(m.ember&&m.lock?(m.count%5===0?1.06:.82):power?1.45:1)*(m.finishing?1.08:u<0?.47+smooth(m.t/m.pre)*.46:1.06)*fade;
  if(up&&u>=0&&!reduceMotion){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<9;i++){
    const d=seed(i)*37;
    c.globalAlpha=(.32+seed(i+14)*.5)*fade;
-   sweepStroke(x+d,y,x+141+d,y+170,x-17,y+272,d*.42+3,i%2?'#ff4917aa':'#ffb328a3')
+   sweepStroke(x+d,y,x+(m.ember?203:141)+d,y+170,x-17,y+272,d*.42+3,i%2?'#ff4917aa':'#ffb328a3')
   }c.restore()
  }
  if(m.flare&&u<0){
@@ -3245,7 +3482,7 @@ function flameLimb(a,m,n,u,fr){
    c.restore();
    flames(x,y,size+.72*q,-.19,tick,19);return
  }
- flames(x,y,size,n===13?-1.65:up?-2.87:n===27?-.91:n===18||n===14?-.14:-1.16,tick)
+ flames(x,y,size,m.ember&&n===6?-2.22:n===13?-1.65:up?-2.87:n===27?-.91:n===18||n===14?-.14:-1.16,tick)
 }
 // Inner edge of the bright flame is the live vertical range. The tips
 // and sparks beyond it are cosmetic. A tap can still be jumped cleanly.
@@ -3324,15 +3561,27 @@ function fireWave(o,front){
  }
  c.restore()
 }
-function ashCloud(x,y,dir){
- fx.unshift({ash:true,x,y,dir,birth:tick,life:35})
+function ashCloud(x,y,dir,eruption=false){
+ fx.unshift({ash:true,eruption,x,y,dir,birth:tick,life:35})
 }
 function drawAsh(o){
  const age=tick-o.birth,p=sat(age/o.life);
  c.save();c.translate(o.x,o.y);c.scale(o.dir,1);
+ if(o.eruption){
+   // A rising column behind the last blow. Widen and break up at the apex.
+   const open=smooth((age+1)/8),alpha=1-smooth((age-7)/25);
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha=.83*alpha;
+   c.translate(36,-46*open);
+   glow(0,0,84+92*open,'#ff4609c6');
+   c.rotate(-1.19);c.scale(1,1+open*.48);
+   c.drawImage(fireTile(age),-149-34*open,-66,190+64*open,132);
+   c.restore();
+   c.save();c.scale(1,.17);
+   c.globalAlpha=alpha;glow(7,(575-o.y)/.17,237,'#ff621bba');c.restore()
+ }
  for(let i=0;i<(reduceMotion?4:18);i++){
    const v=seed(i+22),x=(v-.54)*(147+p*149)+p*60,y=(seed(i+9)-.5)*180-115*p;
-   c.globalCompositeOperation='source-over';c.globalAlpha=.82*(1-p);
+   c.globalCompositeOperation='source-over';c.globalAlpha=(o.eruption?.43:.82)*(1-p);
    glow(x,y,31+v*48+p*41,'#211a23ba');
    c.globalCompositeOperation='screen';c.globalAlpha=(1-p)**2;
    glow(x,y,13+v*28,'#ff4513dd');
@@ -3357,9 +3606,9 @@ function burningHit(h){
   }
   c.restore()
  }
- for(let i=0;i<(h.flare?1:n);i++){
+ for(let i=0;i<(h.flare||h.ember?1:n);i++){
   const dx=(seed(i+67)-.34)*t*5;
-  flames(h.x+h.dir*dx,h.y-t*(1.4+seed(i)*4),(.64+.85*seed(i+9))*(1-t/32)*(h.special?1.26:1),.25*dx/38,t+7*i)
+  flames(h.x+h.dir*dx,h.y-t*(1.4+seed(i)*4),(h.ember&&!h.special?.70:.64+.85*seed(i+9))*(1-t/32)*(h.special?1.26:1),.25*dx/38,t+7*i)
  }
  c.restore()
 }
@@ -3408,6 +3657,7 @@ function fight(delta=1000/60){
  stage();
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
+ if(actors.some(f=>f.act?.ember&&f.act.lock))fill('#13071b48',-140,-170,1650,1050);
  for(let f of actors){shadow(f);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
  for(const scene of storms)stormLayer(scene,false);
@@ -3426,6 +3676,7 @@ function fight(delta=1000/60){
  }
  for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
  for(const o of balls)if(o.k!=='storm')projectile(o);
+ for(const f of actors)if(f.act?.ember)cinderImpact(f,f.act);
  for(const scene of storms)stormLayer(scene,true);
  drawFx();for(const hit of contacts){burningHit(hit);shock(hit,true)}
  c.restore();
@@ -3449,6 +3700,7 @@ function fight(delta=1000/60){
   fill('#060712',0,0,1280,35*peak);fill('#060712',0,720-44*peak,1280,44*peak);
   if(!ko&&h?.combo>1&&peak>.55){c.save();c.globalAlpha=smooth((peak-.55)/.45);const x=h.owner?1238:42;word(h.combo+' HITS',x,107,46,'#ffdf75',h.owner?'right':'left',true,6);c.restore()}
  }
+ if(shot?.a.act?.ember)emberCloseup(shot);
  const banner=roundBanner();announce(banner);
  if(banner){
    const {text:txt,age,span}=banner,done=phase==='end',go=phase==='play';
@@ -3548,7 +3800,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.1 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.2 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -3575,7 +3827,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v4-'+net.code;
+const roomId=()=> 'tp-night-circuit-v5-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -3735,7 +3987,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.1 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.2 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

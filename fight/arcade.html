@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　07</div>
+<div id="brand"> NIGHT CIRCUIT　/　08</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -251,8 +251,7 @@ function playBeat(){
    pads[1].hist.push({r,t:tick});hint(pads[1],r===2?'↓':r===6?'←':'→')
  }
  if(t===211)press(1,4);
- // After the projectile clash, Zhongping closes the gap. Tang taps back just
- // before the straight, earns a perfect guard, then answers during the stagger.
+ // After the clash, 1P closes the gap, taps back and punishes the stagger.
  if(t===656){pads[0].x=1;pads[0].run=true}
  if(t>=656&&!showcase.defenseAt&&b.x-a.x<=157){pads[0].x=0;pads[0].run=false;showcase.defenseAt=t}
  const defenseAt=showcase.defenseAt;
@@ -663,12 +662,13 @@ function impact(a,b,m,dir,px,py){
  burst(px,py,heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
  if(b.hp>0||mode===2)beep(m.finalKick||fin&&m.superMove?'finish':counter||heavy?'boom':'hit',px,dir);
  if(fin&&m.superMove){
-  fx.push({ring:true,x:px,y:py,vx:0,vy:0,col:a.id?'#96deff':'#ffcd6c',life:15,sz:16});
+  // A single time-stamped event also gives the remote player the whole burst.
+  if(m.k==='storm')fx.unshift({shatter:a.id?'wafer':'cash',x:px,y:py,dir,birth:tick,life:62});
   shake=8;flash=3;stop=14;
   const col=a.id?'#91deff':'#ffcc71';
   burst(px,py,col,32,1.6,dir);
   for(let j=0;j<9;j++){
-   fx.push({prop:m.k==='storm'?(a.id?'wafer':'cash'):null,x:px,y:py,vx:(rnd(18)-6)*dir,vy:-rnd(14)+4,col,sz:2+rnd(5),life:18+rnd(10),spin:rnd(6)})
+   fx.push({x:px,y:py,vx:(rnd(18)-6)*dir,vy:-rnd(14)+4,col,sz:2+rnd(5),life:18+rnd(10),spin:rnd(6)})
   }
  }
  if(b.hp<=0){
@@ -892,7 +892,7 @@ function physics(){
  if(stop>0){
   // Splashes follow the animation clock even through a frozen impact.
   for(let i=fx.length-1;i>=0;i--){
-    const o=fx[i];if((o.clash||o.ripple)&&tick-o.birth>=o.life)fx.splice(i,1)
+    const o=fx[i];if((o.clash||o.ripple||o.shatter)&&tick-o.birth>=o.life)fx.splice(i,1)
   }
   stop--;if(!stop)cut=null;return
  }
@@ -907,7 +907,7 @@ function physics(){
  }
  elapsed++;shake*=.82;if(flash>0)flash--;
  fx=fx.filter(o=>{
-  if(o.clash||o.ripple)return tick-o.birth<o.life;
+  if(o.clash||o.ripple||o.shatter)return tick-o.birth<o.life;
   o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;return --o.life>0&&(!o.water||o.y<579)});
  if(phase==='intro'){
    if(elapsed===53)beep('start');
@@ -1711,11 +1711,7 @@ function sprite(a){
   const palm=n===14?(id?[-53,-134]:[19,-119]):(id?[121,-202]:[146,-182]);
   if(k==='storm'&&u<0){
    const v=clamp(m.t/m.pre,0,1);
-   glow(palm[0],palm[1],30+v*47,id?'#75d6ff97':'#ffd67096');
-   for(let j=0;j<7;j++){
-    let angle=j*.898+v*2.5,reach=18+92*(1-v);
-    thing(key,palm[0]+Math.cos(angle)*reach,palm[1]+Math.sin(angle)*reach*.76,12+8*v,angle)
-   }
+   gatherStorm(key,palm,m.t-m.pre,v);
   }
   if(['wave','item'].includes(k)&&!(k==='item'&&id)&&u<0){
     const reach=smooth((u+5)/4),z=modelScale[id],bottle=key==='tea';
@@ -1829,7 +1825,8 @@ function edgeLight(a,fr,rot){
  if(!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp)return;
  if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=536;maskCanvas.height=460}
  const g=maskCanvas.getContext('2d');
- const col=inLight?(h.guard?'#8deaff':h.special?'#fff2ba':'#ffb259'):colors[a.id];
+ const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
+   m?.k==='storm'?(a.id?'#75d6ff':'#aaffcb'):colors[a.id];
  g.save();g.clearRect(0,0,536,460);g.translate(223,426);
  paintFrame(g,fr,rot);
  g.globalCompositeOperation='source-in';
@@ -2061,10 +2058,9 @@ function drawFx(){
  c.save();c.globalCompositeOperation='lighter';
  for(let o of fx){
   if(o.clash){debris(o);continue}
+  if(o.shatter){scatterStorm(o);continue}
   if(o.ripple){waterRing(o.x,o.y,tick-o.birth,.65);continue}
   c.globalAlpha=clamp(o.life/11,0,.77);
-  if(o.ring)continue;
-  if(o.prop){c.globalCompositeOperation='source-over';thing(o.prop,o.x,o.y,10+o.sz,o.spin+o.life*.19,false,o.spin+o.life*.2,.18);c.globalCompositeOperation='lighter';continue}
   if(o.light){c.save();c.globalCompositeOperation='screen';glow(o.x,o.y,o.sz*1.3,o.col+'53');c.restore();continue}
   glint(o.x,o.y,o.vx*.81,o.vy*.81,Math.min(o.sz,1.3),o.col);
   if(o.water)oval('#dceeff',o.x,o.y,.57)
@@ -2083,35 +2079,163 @@ function shadow(a){
  }
 }
 
+// A small common set of 3D poses keeps the charge, orbit and dispersed
+// fragments in the same bounded texture cache. Roll stays continuous.
+function stormPose(key,frame){
+ const p=(Math.round(frame)%24)*pi/12;
+ return key==='wafer'?meshFrame(key,1.31*Math.sin(p),.27+.28*Math.sin(2*p)):
+   meshFrame(key,.89*Math.sin(2*p-.41),.21+1.28*Math.sin(p))
+}
+function stamp(face,x,y,r,rot){
+ c.save();c.translate(x,y);c.rotate(rot);
+ c.drawImage(face,-1.24*r,-1.24*r,r*2.48,r*2.48);c.restore()
+}
+function gatherStorm(key,palm,time,v){
+ const metal=key==='wafer',col=metal?'#75d6ff':'#ffda85';
+ c.save();c.translate(...palm);
+ glow(0,0,34+v*52,col+'9b');
+ const n=reduceMotion?3:7;
+ for(let i=0;i<n;i++){
+  const a=i*2*pi/n+(reduceMotion?0:v*2.5),z=Math.sin(a),r=20+72*(1-v);
+  c.globalAlpha=(.73+z*.23)*smooth((v+.13-i*.045)*4);
+  if(c.globalAlpha>0)stamp(stormPose(key,time+i*5),Math.cos(a)*r,z*r*.66,12+7*v+z*3,metal?a*.45:z*.6)
+ }
+ c.restore()
+}
+
+// Perspective around the collision centre. The two planes are drawn on
+// opposite sides of the fighters, so the far arc passes behind their bodies.
+function stormScene(o){
+ const metal=!!o.a.id,key=projectileKey(o),f=Math.max(0,o.t-o.pre),t=f*.16;
+ const height=o.h+(metal?42:20)*(1-smooth(f/4));
+ const tint=metal?'#74d7ff':'#8affc3',edge=metal?'#c9f6ff':'#ffda83';
+ const n=reduceMotion?4:metal?8:10;
+ const radius=(o.enhanced?84:74)*(.43+.57*smooth(f/4))*(1-o.count*.023);
+ const parts=[];
+ for(let i=0;i<n;i++){
+  const phase=i*2*pi/n,tilt=seed(i+34)-.5;
+  const a=phase+t*(reduceMotion?.45:metal?1.1:.97)+(!metal?.19*Math.sin(phase*3+t):0);
+  const sn=Math.sin(a),cs=Math.cos(a),depth=metal?sn*.86:cs*.89;
+  const lens=356/(356-depth*radius);
+  const dx=metal?cs:cs*.52+sn*.23-.24+tilt*.65;
+  const dy=metal?sn*.55-cs*.21:sn*(.88+tilt*.36)-cs*.22;
+  const x=dx*radius*lens,y=dy*radius*lens;
+  const r=(metal?15.8:20.5)*(1+tilt*.3)*lens;
+  const roll=metal?a*.72:.18+.7*cs+.22*Math.sin(t*2+phase);
+  const turn=i*5+f*(i%2?1:-1);
+  const alpha=.77+.21*depth;
+  parts.push({x,y,r,roll,depth,alpha,face:stormPose(key,turn)})
+ }
+ const core={x:0,y:0,r:metal?34:43,roll:metal?t*.72:.13*Math.cos(t)+.23*Math.sin(t*.76),
+   depth:0,alpha:1,face:meshFrame(key,metal?.75*Math.sin(t):-.22+.55*Math.sin(t),metal?.18:.18+.83*Math.sin(t*.89))};
+ parts.sort((a,b)=>a.depth-b.depth);
+ return {o,metal,height,tint,edge,parts,core,radius}
+}
+function stormFloor(scene){
+ const {height,tint,parts,core,o}=scene;
+ c.save();c.translate(0,height);c.scale(1,.17);
+ glow(0,0,138,'#030717dc');glow(0,0,128,tint+'80');c.restore();
+ c.save();c.translate(0,height*1.10);
+ // One compound clip for the whole puddle, using the same lit mesh poses
+ // as the air pass. Depth offsets keep the reflections separated.
+ c.beginPath();
+ for(let row=-9;row<=9;row++){
+  const w=132-abs(row)*3;
+  c.rect(-w,3.45*row,2*w,1.1+seed(row+21)*1.85)
+ }
+ c.clip();c.translate(1.9*Math.sin(o.x*.069),0);c.scale(1,-.29);
+ for(const q of parts){
+  c.globalAlpha=.33+.12*q.depth;
+  stamp(q.face,q.x,q.y-q.depth*17,q.r,q.roll)
+ }
+ c.globalAlpha=.47;stamp(core.face,0,0,core.r,core.roll);
+ c.restore()
+}
+function stormLayer(scene,front){
+ const {o,parts,core,tint,edge,metal,height,radius}=scene;
+ c.save();c.translate(o.x,575-height);c.scale(o.f,1);
+ if(!front){
+  stormFloor(scene);
+  c.save();c.globalCompositeOperation='screen';
+  glow(0,0,126,tint+'53');glow(-27,0,71,edge+'36');
+  if(!reduceMotion){
+   // Thin vapour filaments curve along the moving vortex. Advance with
+   // simulation time only, so the streaks lock to the prop during hitstop.
+   for(let j=0;j<3;j++){
+    const s=(o.t*.037+j/3)%1;
+    c.save();c.scale(1,.78);c.rotate(metal?-.24:.46);c.scale(metal?1:.64,metal?.7:1.11);
+    c.lineWidth=1.7-j*.45;c.strokeStyle=j===0?edge+'bb':tint+'88';
+    c.beginPath();c.arc(0,0,radius*(1+j*.066),s*pi*2-1.44,s*pi*2);c.stroke();c.restore()
+   }
+   for(let j=0;j<16;j++){
+    const s=((o.t+7*j)%19)/19;
+    const y=Math.sin(j*2.4+o.t*.13)*radius*(.41+s*.63);
+    c.globalAlpha=(1-s)*.84;
+    glint(-s*(90+o.speed*6),y,7+seed(j)*17,3*Math.cos(j+o.t*.13),.58+seed(j+7),j%3?tint:edge)
+   }
+  }
+  c.restore()
+ }else{
+  glow(0,0,61,tint+'4c');
+  stamp(core.face,0,0,core.r,core.roll)
+ }
+ for(const q of parts){
+  if((q.depth>=0)!==front)continue;
+  c.globalAlpha=q.alpha;
+  if(front&&!reduceMotion)glow(q.x,q.y,q.r*1.7,(metal?tint:edge)+'45');
+  stamp(q.face,q.x,q.y,q.r,q.roll)
+ }
+ c.restore()
+}
+// Integrate gravity up to the first contact, then dissipate the normal
+// velocity. Paper settles with a flutter, silicon skips once on the wet road.
+function scatterStorm(o){
+ const age=tick-o.birth;
+ if(age<0||age>=o.life)return;
+ const metal=o.shatter==='wafer',t=age-.56*Math.min(14,age);
+ const fade=1-smooth((age-43)/19),gravity=metal?.48:.32,drag=metal?.968:.915;
+ c.save();c.translate(o.x,o.y);c.scale(o.dir,1);
+ for(let i=0;i<(reduceMotion?4:10);i++){
+  const k=i*39+o.birth,z=seed(k+3)*2-1;
+  const dx=(i%2?1:-1)*(3.5+seed(k+7)*10)+2,dy=-9+i*1.58;
+  const floor=575-o.y+z*12;
+  const land=(Math.sqrt(dy*dy+2*gravity*floor)-dy)/gravity;
+  const dt=Math.min(t,land),post=Math.max(0,t-land);
+  const bounce=metal?Math.max(0,(dy+gravity*land)*.24*post-gravity*post*post*.5):0;
+  const y=post?floor-bounce:dy*dt+gravity*dt*dt/2;
+  const drift=dx*(1-drag**(dt+1))/(1-drag);
+  const flutter=metal?0:Math.sin(dt*.35+i)*Math.min(11,dt);
+  const contactX=drift+flutter,x=contactX+dx*.26*(1-.85**post)/.15;
+  const r=(metal?11:15)*(1+z*.32)*(.86+seed(k+6)*.38);
+  const spin=dt*.21+seed(k+9)*pi;
+  const face=stormPose(o.shatter,i*5+dt+(bounce?post:0));
+  c.save();c.globalCompositeOperation='source-over';c.globalAlpha=fade*(.82+z*.16);
+  c.translate(x,y);
+  if(post&&!bounce)c.scale(1,.22);
+  stamp(face,0,0,r,metal?spin:.9*Math.sin(spin));
+  c.restore();
+  if(post)waterRing(contactX,floor,post,fade*.81)
+ }
+ c.restore()
+}
+
 function projectile(o){
- const x=o.x,id=o.a.id,s=o.superMove,key=projectileKey(o);
+ const x=o.x,id=o.a.id,key=projectileKey(o);
  const flight=Math.max(0,o.t-o.pre),t=flight*.16;
  // Blend hand-off over three visual frames. Contact checks stay at simulation height.
  const lift=(id?42:20)*(1-smooth(flight/4));
  const height=o.h+lift,y=575-height;
- const col=key==='tea'?'#ffc96e':key==='wafer'?'#7ac8ff':key==='cash'?'#9adcbf':'#e694df';
+ const col=key==='tea'?'#ffc96e':key==='cash'?'#9adcbf':'#e694df';
  const rot=key==='cash'?.14*Math.cos(t)+.23*Math.sin(t*.76):key==='tea'?1.13+.17*Math.sin(t*.48)+.21*(1-Math.exp(-t*.7)):t*.66;
- const yaw=key==='cash'?-.22+.55*Math.sin(t):key==='wafer'?.75*Math.sin(t):t*.54-.22;
+ const yaw=key==='cash'?-.22+.55*Math.sin(t):t*.54-.22;
  const pitch=key==='cash'?.18+.83*Math.sin(t*.89):key==='tea'?.18+.13*Math.sin(t*.53):.18;
- // The wafer super used to stack six almost full-size meshes on top of a
- // full-size core. From a side-on camera they fused into one opaque blob and
- // hid both fighters. Keep its gameplay volume unchanged, but give the prop a
- // readable centre and a perspective orbit.
- const size=s?(id?34:48):40;
- const stormRadius=s&&id?(o.enhanced?82:72)*(1-o.count*.018):0;
- const stormOrbit=[];
- if(stormRadius){
-  for(let j=0;j<7;j++){
-   const ang=t*1.08+j*pi*2/7,depth=(Math.sin(ang)+1)/2;
-   stormOrbit.push({ang,depth,x:Math.cos(ang)*stormRadius,y:Math.sin(ang)*stormRadius*.58})
-  }
- }
+ const size=40;
  c.save();c.translate(x,y);c.scale(o.f,1);
  // A low throw casts a tighter, darker shadow. Break the inverted reflection into
  // wet pavement strips, sampling the same mesh pose as the projectile.
  const proximity=sat(1-o.h/195),rx=48+o.h*.23;
  c.save();c.translate(0,height);c.scale(1,.18);
- c.globalAlpha=.49+.47*proximity;glow(0,0,rx,'#030717da');glow(0,0,s?124:64,col+(s?'8b':'45'));c.restore();
+ c.globalAlpha=.49+.47*proximity;glow(0,0,rx,'#030717da');glow(0,0,64,col+'45');c.restore();
  const specY=height*1.176,band=size*.28;
  for(let j=-4;j<=4;j++){
   c.save();const off=j*band/4;
@@ -2120,52 +2244,7 @@ function projectile(o){
   c.translate(2.1*Math.sin(j*19+x*.069),specY);c.scale(1,-.265);
   thing(key,0,0,size,rot,false,yaw,pitch);c.restore()
  }
- // Project every orbiting wafer onto the wet floor as broken reflection
- // bands. Their depth also changes the reflected brightness, so front pieces
- // do not look pasted onto the same plane as rear pieces.
- if(stormOrbit.length){
-  c.save();c.translate(0,specY);c.scale(1,.13);
-  c.globalAlpha=.2+.18*proximity;glow(0,0,stormRadius*1.18,col+'3f');c.restore();
-  for(let j=-2;j<=2;j++){
-   c.save();const off=j*3.35;
-   c.beginPath();c.rect(-stormRadius*1.45,specY+off,stormRadius*2.9,1.85);c.clip();
-   c.translate(1.8*Math.sin(j*14+x*.051),specY);c.scale(1,-.23);
-   for(const q of stormOrbit){
-    c.globalAlpha=(.1+.16*q.depth)*proximity*(1-abs(j)*.11);
-    thing('wafer',q.x,q.y,11+q.depth*7,q.ang*.43,false,q.ang+.62,.12+q.depth*.26)
-   }
-   c.restore()
-  }
- }
- const orbitPiece=q=>{
-  c.save();c.globalAlpha=.4+.58*q.depth;
-  if(q.depth>.48)glow(q.x,q.y,14+q.depth*13,col+'35');
-  thing('wafer',q.x,q.y,11+q.depth*7,q.ang*.43,false,q.ang+.62,.12+q.depth*.26);
-  c.restore()
- };
- if(s){
-  if(id){
-   // A thin elliptical light path anchors the rotation in 3D space. The
-   // meshes themselves are split around the centre prop so rear pieces are
-   // occluded and front pieces pass naturally over it.
-   c.save();c.scale(1,.55);c.rotate(-.055);
-   c.globalCompositeOperation='lighter';c.strokeStyle=col+'72';c.lineWidth=2.1;
-   c.beginPath();c.arc(0,0,stormRadius,0,pi*2);c.stroke();
-   c.strokeStyle='#ffffff32';c.lineWidth=.9;c.beginPath();
-   c.arc(0,0,stormRadius*1.08,t*.82,t*.82+pi*.72);c.stroke();c.restore();
-   glow(0,0,stormRadius*.77,col+'2c');
-   stormOrbit.filter(q=>q.depth<.5).sort((a,b)=>a.depth-b.depth).forEach(orbitPiece)
-  }else{
-   const radius=(o.enhanced?78:66)*(1-o.count*.048);
-   glow(0,0,radius*1.54,col+'52');
-   for(let j=0;j<10;j++){
-    const ang=t+j*2.4,f=Math.sin(ang),scale=.88+.28*Math.cos(ang);
-    const xx=22-(j*29+o.t*6)%148;
-    thing(key,xx,f*radius*(.83+seed(j)*.32),22*scale,.53*f,false,ang*.75,.25)
-   }
-  }
- }
- if(key==='tea'||s){
+ if(key==='tea'){
   c.save();c.globalCompositeOperation='lighter';
   for(let i=0;i<21;i++){
     const f=(o.t+i*7)%19/19,h=(seed(i)-.5)*40;
@@ -2176,9 +2255,6 @@ function projectile(o){
  }
  for(let j=2;j>0;j--){c.globalAlpha=.048;thing(key,-o.speed*j*.57,0,size,rot,false,yaw,pitch)}
  c.globalAlpha=1;thing(key,0,0,size,rot,false,yaw,pitch);
- if(stormOrbit.length){
-  stormOrbit.filter(q=>q.depth>=.5).sort((a,b)=>a.depth-b.depth).forEach(orbitPiece)
- }
  c.restore()
 }
 
@@ -2246,8 +2322,14 @@ function hud(){
    plate(410,612,460,48,14,'#050917db');
    if(drill){
     word(drill.feedback||(drill.t>=51?'現在按後！':drill.t>=36?'要出拳了…':'準備防禦　／　等對手出拳'),640,636,21,drill.t>=51?'#ffe498':'#fff','center',true);
-    }else if(showcase&&n>=632){
-    word('鈔票飛刃　×　無糖茶波',640,636,22,'#b6ecff','center',true)
+   }else if(showcase&&n>=760){
+    const id=actors[1].id;
+    word(names[id]+'　／　'+moveNames[id][5],640,636,22,'#ffe599','center',true)
+   }else if(showcase&&n>=656){
+    const step=a.counter?'反擊命中':a.parried?'精準防禦　／　重拳反擊':showcase.defenseAt?'對手出拳　／　按後防禦':'衝刺近身　／　準備防禦';
+    word(names[a.id]+'　／　'+step,640,636,21,a.counter?'#ffda84':'#b6ecff','center',true)
+   }else if(showcase&&n>=632){
+    word(moveNames[a.id][0]+'　×　'+moveNames[actors[1].id][0],640,636,22,'#b6ecff','center',true)
    }else if(showcase&&n>=328){
     let striker=n>=500?a:n>=415?actors[1]:a;
     word(names[striker.id]+'　／　'+moveNames[striker.id][n>=500?5:0],640,636,22,'#ffe599','center',true)
@@ -2329,9 +2411,12 @@ function fight(delta=1000/60){
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
  for(let f of actors){shadow(f);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
+ const storms=balls.filter(o=>o.k==='storm').map(stormScene);
+ for(const scene of storms)stormLayer(scene,false);
  for(const hit of contacts)shock(hit,false);
  for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f);
- for(const o of balls)projectile(o);
+ for(const o of balls)if(o.k!=='storm')projectile(o);
+ for(const scene of storms)stormLayer(scene,true);
  drawFx();for(const hit of contacts)shock(hit,true);
  c.restore();
  if(defensePulse>.01){

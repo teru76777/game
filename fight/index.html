@@ -139,6 +139,160 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #galPad:active{cursor:grabbing}
 #galNav{position:absolute;bottom:48px;display:flex;justify-content:center;gap:38px;width:100%;font-size:20px}
 #galAuto{color:#90e6ff}
+/* The canvas keeps its 1280×720 coordinates. Phone controls use unscaled CSS pixels. */
+.mobile,.mobile body {width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+.mobile body {background:#060919}
+.mobile #cab {
+ position:fixed;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+ width:auto;height:auto;transform:none;isolation:isolate;
+ background:radial-gradient(ellipse at left 60%,#10274266,transparent 52%),radial-gradient(ellipse at right 67%,#42183555,transparent 55%),#07091a;
+ --cyan:#7deaff;--gold:#ffda64;--ink:#0e162e;--line:#3d506c;--label:clamp(13px,2.25vmin,16px);
+}
+.mobile #cab>canvas,.mobile #poster,.mobile #viewer,.mobile #gallery {
+ position:absolute;inset:auto;left:50%;top:var(--center);width:1280px;height:720px;
+ transform:translate(-50%,-50%) scale(var(--fit));transform-origin:center;
+}
+.mobile #poster {pointer-events:none}
+.mobile #cab>canvas {pointer-events:none}
+.mobile button,.mobile a {touch-action:manipulation;-webkit-touch-callout:none}
+.mobile #brand,.mobile #keyLabel,.mobile #layout,.mobile #menuHelp,.mobile #top kbd,.mobile #play small,.mobile #seeCombo kbd,.mobile #brief {display:none}
+.mobile #top {inset:0 0 auto;justify-content:center;gap:clamp(4px,1.6vw,24px);height:var(--bar);font-size:var(--label);background:#080b1ee8;letter-spacing:0;border-bottom:1px solid #afcbee20}
+.mobile #top button {height:100%;white-space:nowrap;padding:0 4px}
+.mobile #top #manual {color:var(--gold)}
+.mobile #home a.help {z-index:4;left:8px!important;bottom:0;height:var(--row);display:flex;align-items:center;font-size:12px}
+.mobile #settings {padding:0;bottom:var(--menuBottom);margin:auto;width:min(94%,790px);display:grid;gap:var(--gap);background:none}
+.mobile #modes,.mobile #select,.mobile #home .startButtons {margin:0;gap:clamp(5px,1.3vw,14px);font-size:var(--label);height:var(--row)}
+.mobile #modes button,.mobile #home #play,.mobile #home #seeCombo,.mobile #select button {
+ min-width:0;height:100%;padding:0 7px;letter-spacing:.5px;white-space:nowrap;flex:1 1 0;
+}
+.mobile #modes button {max-width:165px}
+.mobile #select {gap:clamp(5px,1.5vw,16px);font-size:var(--label)}
+.mobile #select span {font-size:.92em}
+.mobile #select button {flex:0 1 120px;letter-spacing:0;background:#111a32;border:1px solid #354663;border-radius:5px}
+.mobile #select #level {color:var(--gold)}
+.mobile #home .startButtons {gap:14px}
+.mobile #home #play {font-size:clamp(17px,3.6vmin,25px);max-width:220px}
+.mobile #home #seeCombo {font-size:var(--label);max-width:148px}
+.mobile #home #play:disabled {opacity:.7}
+#phoneTip {text-align:center;color:#afc2dc;font-size:13px;line-height:1.6}
+#phoneTip b {color:#87eaff}
+.mobile #cab:not(.upright) #phoneTip {display:none}
+.mobile #cab.upright #settings {width:min(88%,550px)}
+.mobile #cab.upright #modes {display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);height:calc(var(--row) * 2 + var(--gap))}
+.mobile #cab.upright #modes button {height:var(--row);max-width:none;font-size:clamp(14px,3.6vw,18px)}
+.mobile #cab.upright #select {display:grid;grid-template-rows:auto var(--row);grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;height:auto}
+.mobile #cab.upright #select button {padding:0;letter-spacing:-.4px;font-size:clamp(12px,3.4vw,16px)}
+.mobile #cab.upright #home .help {left:0!important;right:0;justify-content:center}
+.mobile #cab.upright #home #play {flex:1.4}
+.mobile #cab.upright #top {gap:1px;font-size:clamp(11px,3.1vw,15px)}
+.mobile #cab.upright #top button {padding:0 1.1vw;letter-spacing:0}
+.mobile #cab.upright #top #full {display:none}
+.mobile #cab.tight #home a.help {font-size:10px;left:2px!important}
+.mobile #cab.tight:not(.upright) #home #play {max-width:155px}
+.mobile #cab.tight:not(.upright) #home #seeCombo {max-width:108px}
+.mobile #cab.tight #modes button,.mobile #cab.tight #select {font-size:12px}
+.mobile #cab.tight #select span {font-size:11px}
+.mobile #cab.tight #select button {flex-basis:94px}
+.mobile #cab.tight #select {gap:4px}
+.mobile #cab.tight #phoneTip {font-size:11px}
+.mobile #cab.tight #top {font-size:11px;gap:3px}
+/* Fight controls are siblings of the scaled stage, never part of its camera transform. */
+.mobile #tools {bottom:0;height:var(--bar);gap:2px;z-index:3;background:#080e21f2;border-top:1px solid #a6dbff2e}
+.mobile #tools button {font-size:var(--label);color:#e0ecff;border-radius:6px;padding:0 clamp(6px,1.6vw,18px);height:100%;white-space:nowrap}
+.mobile #tools button:active,.mobile #tools button[aria-pressed=true]{background:#193750;color:white}
+.mobile #tools #stop,.mobile #tools #help {color:var(--gold)}
+.mobile #tools #training {display:contents}
+.mobile #tools #training button {color:var(--cyan)}
+.mobile #tools #audio,.mobile #tools #musicFight {display:none}
+.mobile #cab.upright #tools button {padding:0 1.5vw;font-size:clamp(11px,3.1vw,15px)}
+.mobile #tools #touchStatus {font-size:12px;margin-right:10px;color:#a9d4ed}
+.mobile #netNote {top:16%;max-width:96%;padding:8px;font-size:13px;white-space:normal;text-align:center;width:max-content}
+#touchPad {position:absolute;inset:0;pointer-events:none;z-index:2;touch-action:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mobile #cab.fighting,.mobile #cab.fighting #tools button {touch-action:none}
+#touchPad .unit {position:absolute;bottom:var(--padY);height:calc(var(--pad) * 1.33);left:var(--edge);right:var(--edge);--tone:#78eaff;--rim:#55dafabe}
+#touchPad .unit[data-side="1"] {--tone:#ffb28c;--rim:#ff9065ce}
+#touchPad .leftBank,#touchPad .rightBank {position:absolute;bottom:0;width:var(--pad);height:100%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:auto;touch-action:none}
+#touchPad .leftBank {left:0}
+#touchPad .rightBank {right:0}
+#touchPad .stick {position:relative;width:100%;height:var(--pad);touch-action:none;border-radius:50%;background:radial-gradient(circle,#050c22bb 29%,#10213a96 30%,#0c152b8c 55%,#162945a6 57%,#11223aa1 70%);border:2px solid var(--rim);box-shadow:inset 0 0 0 4px #09112580,0 3px 12px #0005}
+#touchPad .stick svg {display:block;width:100%;height:100%;color:var(--tone)}
+#touchPad .stick i {position:absolute;inset:29%;border-radius:50%;display:grid;place-items:center;font:italic 900 calc(var(--pad) * .1) Arial;color:var(--tone);border:1.5px solid var(--tone);background:linear-gradient(#223751ec,#0b162aeb);box-shadow:inset 0 2px 1px #fff3,0 3px 7px #0008}
+#touchPad .stick.active i {background:#245275;box-shadow:0 0 13px var(--rim)}
+#touchPad .stick *,#touchPad button * {pointer-events:none}
+#touchPad button {touch-action:none;display:grid;place-items:center;line-height:1;white-space:nowrap;color:#eff7ff;font-size:clamp(11px,calc(var(--pad)*.087),18px);border:1px solid #9dafff90;background:#141e39ce;border-radius:8px;box-shadow:0 2px 1px #050922bd,inset 0 1px 2px #fff2;text-shadow:0 1px 3px #050912}
+#touchPad .combo {display:grid;width:100%;grid-template-columns:1fr 1fr;height:22%;gap:5%}
+#touchPad .strikes {display:grid;grid-template:1fr 1fr/1fr 1fr;width:100%;height:var(--pad);gap:5%}
+#touchPad .strikes button {position:relative;border-radius:50%;background:linear-gradient(155deg,#265675da,#092043bd);border:2px solid #88eaffd6;box-shadow:inset 0 0 0 3px #13224480,0 3px 5px #0008;font-size:clamp(13px,calc(var(--pad)*.108),23px)}
+#touchPad .strikes button:nth-child(2n) {background:linear-gradient(155deg,#874031dc,#451b29cf);border-color:#ffab89e0}
+#touchPad .strikes button:nth-child(n+3) {color:#ffe78c}
+#touchPad button.on {color:#091022;background:#ffe285;box-shadow:0 0 16px #ffc244a1;transform:scale(.94);text-shadow:none;border-color:white}
+#touchPad .strikes button.on {color:#081021;background:#ffdb64;border-color:white;box-shadow:0 0 16px #ffce5599}
+#touchHint {position:absolute;width:100%;text-align:center;color:#c7d3ec;font-size:clamp(12px,3.2vw,16px);line-height:1.9}
+#touchHint b {color:#84e8ff}
+#touchHint strong {color:var(--gold)}
+#touchPad.split:not(.stack) .unit {width:calc(50% - 2 * var(--edge));right:auto}
+#touchPad.split:not(.stack) .unit + .unit {left:auto;right:var(--edge)}
+#touchPad.split.stack .unit:first-child {bottom:calc(var(--padY) + var(--pad)*1.33 + 10px)}
+#touchPad.split .unit[data-side="1"] .strikes button {border-style:double;border-width:3px}
+@media(max-width:350px){.mobile #cab.upright #top button{padding:0 2px}.mobile #cab.upright #tools button{padding:0 3px}}
+/* Readable, scrollable overlays even when the virtual keyboard is open. */
+.mobile .shade {position:absolute;padding:10px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;z-index:9}
+.mobile .shade>div,.mobile .shade>section {flex:none;margin:auto}
+.mobile #pauseBox {width:min(440px,94%);padding:12px 6px;transform:none}
+.mobile #pauseBox h1 {font-size:clamp(24px,6vmin,38px)}
+.mobile #pauseBox p {font-size:14px;margin:4px 0 10px}
+.mobile #pauseBox button {min-width:0;width:78%;margin:3px auto;height:39px;font-size:16px;padding:5px}
+.mobile #pauseBox #again {margin-bottom:10px}
+.mobile #audioRow {display:flex;justify-content:center;gap:12px}
+.mobile #pauseBox #audioRow button {font-size:13px;width:auto;color:var(--cyan);margin:0 5px;height:33px}
+.mobile #guide {width:100%;z-index:11;padding:0 10px 12px;touch-action:pan-y}
+.mobile #guide>div {max-width:990px}
+.mobile #guide h2 {font-size:20px;line-height:48px;background:#0a0d1b;position:sticky;top:0;z-index:2}
+.mobile #guide h2 span {font-size:11px;letter-spacing:1px;margin-left:8px}
+.mobile #guide #close {position:absolute;right:0;top:4px;line-height:40px;font-size:15px;padding:0 13px;color:white}
+.mobile #board {grid-template-columns:repeat(auto-fit,minmax(min(100%,415px),1fr));gap:10px;margin:0 auto 8px;max-width:945px}
+.mobile #board section {padding:8px;min-width:0}
+.mobile #board h3 {font-size:18px}
+.mobile #board h3 em,.mobile #board h3 small {font-size:12px;line-height:22px;margin-left:6px}
+.mobile #board .move,.mobile #board .tech {font-size:14px;min-height:40px;gap:4px}
+.mobile #board .move i {display:block;font-size:11px;margin:0}
+.mobile #board .move b {font-size:11px;gap:2px;white-space:nowrap}
+.mobile #board .move kbd {font-size:14px;line-height:23px;padding:0 3px;min-width:20px}
+.mobile #board .move kbd.atk {font-size:12px}
+.mobile #board .base div,.mobile #board .tech {flex-wrap:wrap;justify-content:flex-start;gap:4px 13px}
+.mobile #board .base,.mobile #board .base strong,.mobile #board .tech b,.mobile #guide #tips {font-size:13px}
+.mobile #lobby {z-index:12}
+.mobile #roomPanel {width:min(95%,600px);padding:12px}
+.mobile #roomPanel h2 {font-size:22px}
+.mobile #roomPanel p,.mobile #roomPanel #localKeys,.mobile #roomPanel #roomStatus {font-size:14px;margin:5px auto;min-height:0}
+.mobile #roomPanel .info {font-size:12px;margin:8px 0 0}
+.mobile #roomChoices {gap:7px;margin:10px auto;justify-content:center;flex-wrap:wrap}
+.mobile #roomPanel button,.mobile #roomPanel #backRoom {font-size:14px;padding:10px;min-height:38px}
+.mobile #roomPanel input {font-size:18px;width:140px;padding:10px 5px;letter-spacing:3px}
+.mobile #roomPanel input::placeholder {font-size:14px}
+.mobile #roomNumber {font-size:32px;margin:10px auto}
+.mobile #versus {grid-template-columns:1fr 35px 1fr;margin-bottom:8px}
+.mobile #versus div {font-size:13px;padding:6px;gap:5px;flex-wrap:wrap;justify-content:center}
+.mobile #versus b,.mobile #versus strong {font-size:15px}
+.mobile #versus small {font-size:12px}
+.mobile #pickList {gap:5px}
+.mobile #pickList button {min-width:0;padding:0}
+.mobile #pickList canvas {width:100%;height:auto;aspect-ratio:1.15;max-height:32vh;object-fit:contain}
+.mobile #pickList span {font-size:16px;padding:3px;flex-wrap:wrap;justify-content:center;gap:4px}
+.mobile #pickList small {font-size:12px}
+.mobile #pickList i {font-size:12px;padding:2px;top:3px}
+.mobile #roomPanel #lockPick {font-size:16px;margin:8px auto 3px;width:min(90%,300px);padding:8px}
+@media(max-height:400px){.mobile #roomPanel[data-picking=true] {padding:4px 10px}.mobile #roomPanel[data-picking=true] #roomTitle {display:none}.mobile #roomPanel[data-picking=true] #backRoom {padding:4px;min-height:28px}.mobile #pickList canvas{max-height:26vh}}
+@media(max-width:480px){.mobile #roomChoices {display:grid;grid-template-columns:1fr auto}.mobile #roomChoices span,.mobile #createRoom{grid-column:1/-1}.mobile #roomPanel input{width:100%;min-width:100px}}
+@media(max-width:369px){.mobile #board .move kbd{padding:0 2px;min-width:15px;font-size:12px}.mobile #board .move b{gap:1px}.mobile #board .move{font-size:12px}.mobile #board section{padding:5px}}
+.mobile #cab.inspecting #home,.mobile #cab.inspecting #top {visibility:hidden}
+.mobile #cab.titleScreen>canvas {-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 68%,transparent 90%);mask-image:linear-gradient(transparent,#000 8%,#000 68%,transparent 90%)}
+.mobile #cab.titleScreen::before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07091a 14%,#07091ac4 50%,#07091acc),url('night.webp') center/cover}
+.mobile #cab.titleScreen:not(.upright) #settings {background:linear-gradient(transparent,#07091a88)}
+.mobile #cab.upright #guide #board {display:flex;flex-direction:column}
+.mobile #cab #gallery #galClose,.mobile #cab #viewer header button {min-height:58px;min-width:118px}
+.mobile #cab.upright #viewer header button,.mobile #cab.upright #viewer footer button,.mobile #cab.upright #gallery button {font-size:29px}
+.mobile #cab.upright #viewer header,.mobile #cab.upright #viewer footer {gap:14px}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
@@ -228,12 +382,15 @@ function selectFighter(id,side=0){
  options()
 }
 const cycleFighter=i=>selectFighter((fighterId(i)+1)%names.length,i);
+const touchMode=!!(navigator.maxTouchPoints>0&&((matchMedia('(any-pointer: coarse)').matches&&matchMedia('(hover: none)').matches)||/iPhone|iPad|Android|Mobile/i.test(navigator.userAgent)));
+let touchUI=null,touchMetersHigh=false;
+const touchNames=['↑','←','↓','→','輕拳','輕腳','重拳','重腳','反擊'];
 function resize(){
- const density=clamp(Math.min(innerWidth/1280,innerHeight/720)*(globalThis.devicePixelRatio||1),1,1.8);
+ const density=clamp(Math.min(innerWidth/1280,innerHeight/720)*(globalThis.devicePixelRatio||1),1,touchMode?1.25:1.8);
  cv.width=Math.round(1280*density);cv.height=Math.round(720*density);
  c.setTransform(cv.width/1280,0,0,cv.height/720,0,0);
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
- $('cab').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')' }
+ if(!touchMode)$('cab').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')' }
 addEventListener('resize',resize);resize();
 function options(){
  [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
@@ -280,7 +437,7 @@ function drawGuide(){
   const id=fighterId(i),p=mode===1||mode===3?i:0;
   const opposite=i&&p===0&&hero===rival;
   const face=(live?actors[p].f:p?-1:1)*(opposite?-1:1);
-  const k=keys[p].map(keyName),[up,left,down,right,lp,lk,hp,hk]=k;
+  const k=touchMode?touchNames:keys[p].map(keyName),[up,left,down,right,lp,lk,hp,hk]=k;
   const f=face===1?right:left,b=face===1?left:right;
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
@@ -291,12 +448,16 @@ function drawGuide(){
    return '<div class="move'+(j===5||j===6?' super':'')+'"><span>'+moveNames[id][j]+'<i>'+text+'</i></span><b>'+seq+' + '+atk+'</b></div>'
   }).join('');
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
-  let basics=line([['輕拳',lp],['重拳',hp],['輕腳',lk],['重腳',hk]])+
+  let basics=(touchMode?'':line([['輕拳',lp],['重拳',hp],['輕腳',lk],['重腳',hk]]))+
   line([['站防',b],['蹲防',down+'+'+b],['跑步',f+' '+f],['後跳',b+' '+b],['跳躍',up]])+
-  line([['翻滾',lp+'+'+lk],['防禦反擊 1氣',keyName(counterKey(p))],['吹飛',hp+'+'+hk],['爆氣',lp+'+'+lk+'+'+hp]])+
+  line([['翻滾',lp+'+'+lk],['防禦反擊 1氣',touchMode?'反擊':keyName(counterKey(p))],['吹飛',hp+'+'+hk],['爆氣',lp+'+'+lk+'+'+hp]])+
   line([[throwNames[id],f+'／'+b+' + '+hp+'／'+hk],['大跳',down+'　'+up+'+'+f]]);
-  return '<section class="'+(['blue','red','gold'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':'')+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+styles[id].keys.map(v=>k[v+4]).join(' › ')+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
+  return '<section class="'+(['blue','red','gold'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'搖桿':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+styles[id].keys.map(v=>k[v+4]).join(' › ')+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
+ if(touchMode){
+  $('tips').innerHTML='<b>照箭頭滑動左搖桿，再按右側拳腳。</b> 斜向可直接滑過，面向改變時左右相反。翻滾、反擊、吹飛與爆氣也有快捷鍵。超必殺消耗一格氣，首回合零氣。'+(hero===2||rival===2?'小羊的焚夜炎潮可按住拳蓄力，放開出招。':'')+'<br>近身四連擊　<b>輕拳 › 輕腳 › 重拳 › 重腳</b>　貼身按前或後＋重拳或重腳可摔投。';
+  return
+ }
  $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，首回合零氣，餘氣保留。'+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
@@ -397,7 +558,7 @@ function recordContact(a,b,m,dir,x,y,fin,heavy,guard){
 
 
 let pads,held=new Set(),tick=0,clock=0,elapsed=0,round,wins,actors,balls=[],fx=[],stop=0,shake=0,seconds,phase,cut=null,finishAt,win,msg,flash=0,slow=0,cam=0,zoom=1;
-const resetPads=()=>{held.clear();pads=[0,1].map(()=>({x:0,y:0,dir:5,hist:[],show:[],press:[],queue:null,run:false,jump:0,back:0,last:{},jumpDir:0}))};
+const resetPads=()=>{touchUI?.clear();held.clear();pads=[0,1].map(()=>({x:0,y:0,dir:5,hist:[],show:[],press:[],queue:null,run:false,jump:0,back:0,last:{},jumpDir:0}))};
 resetPads();
 const arrows='·↙↓↘←·→↖↑↗';
 function hint(p,t){p.show.push({t,at:tick});if(p.show.length>15)p.show.shift()}
@@ -531,7 +692,7 @@ function keyboard(e,down){
  if(j<0||i===1&&mode!==1)return;
  if(showcase)newRound();
  e.preventDefault();held.add(k);
- if(j<4)sample(i);else if(phase==='play')attackButton(i,j,keyName(k),k)
+ if(j<4)sample(i);else if(phase==='play')attackButton(i,j,touchMode?touchNames[j]:keyName(k),k)
 }
 function attackButton(i,j,name,key){
    let p=pads[i];hint(p,name);
@@ -542,7 +703,7 @@ addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyb
 addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
-function pause(){paused=!paused;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
+function pause(){paused=!paused;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
 function home(){showcase=null;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 function start(){
  if(net.selecting)return;
@@ -552,7 +713,7 @@ function start(){
    if(need.length){
     if($('play').disabled)return;
     $('play').disabled=true;$('play').textContent='載入中…';
-    soundOn();Promise.allSettled(need.map(im=>im.decode())).then(()=>{$('play').disabled=false;$('play').innerHTML='開戰<small>ENTER　▶</small>';if(need.some(im=>!ok(im))){$('play').textContent='圖片載入失敗，按 Enter 重試';return}if(!book&&screen==='menu'&&$('lobby').hidden)start()});
+    soundOn();Promise.allSettled(need.map(im=>im.decode())).then(()=>{$('play').disabled=false;$('play').innerHTML='開戰<small>ENTER　▶</small>';if(need.some(im=>!ok(im))){$('play').textContent=touchMode?'載入失敗，點此重試':'圖片載入失敗，按 Enter 重試';return}if(!book&&screen==='menu'&&$('lobby').hidden)start()});
     return
    }
  }
@@ -1466,7 +1627,7 @@ function physics(){
  if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
-function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent='再戰一場　Enter';beep('start')}
+function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
 
 
 const fill=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
@@ -3034,14 +3195,14 @@ function score(a,i){
  word(names[id],x+dir*90,32,25,'#fff',left,true,3);
  const who=i?showcase?'2P':mode===0?'CPU':mode===1||net.active?'2P':dummy?'全防禦':'木人':'1P';
  word(who,x+dir*162,34,15,col,left,true);
- if(a.block&&a.meter>=100)word(keyName(counterKey(i))+' 反擊',x+dir*264,34,14,'#ffdc72','center',true);
+ if(a.block&&a.meter>=100)word(touchMode?'反擊':keyName(counterKey(i))+' 反擊',x+dir*264,34,14,'#ffdc72','center',true);
  else if(a.act?.flare&&a.act.charge&&a.act.t<a.act.pre){
    const percent=Math.round(100*a.act.charge/chargeFrames);
    word('蓄力 '+percent+'%',x+dir*268,33,16,'#ffd778','center',true)
  }else if(shotBusy(a))word(a.shotLock?'冷卻 '+Math.ceil(a.shotLock/6)/10+'s':'飛行中',x+dir*264,34,14,'#c3d1e1','center',true);
  word(a.hp,x+dir*425,34,16,hot?'#ff7751':'#fff',right,true);
  if(a.buff)thing('pill',x+dir*339,34,15);
- if(a.mt&&!(showcase&&a.combo>1&&a.ct))word(a.move,x,127,23,'#fff',left,true,5);
+ if(a.mt&&!(showcase&&a.combo>1&&a.ct))word(a.move,x,touchMetersHigh?138:127,23,'#fff',left,true,5);
  if(a.combo>1&&a.ct){
    let y=showcase||!a.mt?155:186;
    const pop=clamp((a.ct-54)/7,0,1);
@@ -3052,6 +3213,18 @@ function score(a,i){
  }
  if(a.parried)word('PERFECT',x,236,22,'#a0efff',left,true,5);else if(a.counter>0)word('COUNTER',x,236,22,col,left,true,5);
  c.save();if(i){c.translate(1280,0);c.scale(-1,1)}
+ if(touchMetersHigh){
+  // Leave the corners clear for the thumbs. Nest the meter under the life bar.
+  plate(113,84,304,29,9,'#020713d9');
+  for(let j=0;j<3;j++){
+   const v=sat((a.max?a.max/540*300:a.meter)/100-j);
+   plate(166+j*81,91,80,14,5,'#414968');
+   if(v>0)plate(166+j*81,91,75*v+5,14,5,a.max?'#ffcf28':col)
+  }
+  c.restore();
+  word(a.max?'MAX':Math.floor(a.meter/100),x+dir*111,98,a.max?17:24,a.max?'#ffdc69':col,'center',true,3);
+  return
+ }
  plate(19,615,328,43,14,'#020713e6');
  for(let j=0;j<3;j++){
   const v=sat((a.max?a.max/540*300:a.meter)/100-j);
@@ -3096,7 +3269,7 @@ function hud(){
     for(let j=0;j<4;j++){
       const x=562+59*j;
       plate(x,621,42,30,6,j<progress?'#ffe19a':'#334057');
-      word(keyName(keys[0][4+routeKeys(a.id,progress&&a.classic)[j]]),x+21,636,19,j<progress?'#10142a':'#f3f6ff','center',true);
+      word(touchMode?touchNames[4+routeKeys(a.id,progress&&a.classic)[j]]:keyName(keys[0][4+routeKeys(a.id,progress&&a.classic)[j]]),x+21,636,19,j<progress?'#10142a':'#f3f6ff','center',true);
       if(j<3)word('›',x+50,635,23,'#a5b9cc')
     }
     word(progress===4?'成功':showcase?'示範中':'依序按',818,636,15,progress===4?'#ffdb78':'#d6e5ea')
@@ -3499,18 +3672,18 @@ function renderPicks(){
   $('pick'+id).disabled=blocked
  }
  $('lockPick').disabled=blocked;
- $('lockPick').textContent=locked?'已確認　'+names[net.picks[me]]:'確認選角　Enter';
+ $('lockPick').textContent=locked?'已確認　'+names[net.picks[me]]:touchMode?'確認選角':'確認選角　Enter';
  $('roomStatus').textContent=net.hold?$('netNote').textContent:
   net.locked.every(Boolean)?'雙方已確認，準備開戰…':
-  locked?'等待對方確認選角…':'點選角色或用 ← →、A D 切換　可選相同角色'
+  locked?'等待對方確認選角…':touchMode?'點選後請確認，雙方可選相同角色':'點選角色或用 ← →、A D 切換　可選相同角色'
 }
 function openRoster(host,guest,layout){
  clearTimeout(net.timer);resetPing();
  Object.assign(net,{active:true,selecting:true,picks:[host,guest],locked:[false,false],other:layout,
   pendingJoin:false,priorRival:rival,ready:false,readyOther:false,hold:false,remoteHold:false,resumeAt:0});
  $('roomChoices').hidden=$('roomNumber').hidden=true;setRosterVisible(true);
- $('localKeys').textContent='房號 '+net.code+'　　 本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I');
- $('backRoom').textContent='離開房間　Esc';
+ $('localKeys').textContent=touchMode?'房號 '+net.code+'　｜　選擇角色':'房號 '+net.code+'　　 本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I');
+ $('backRoom').textContent=touchMode?'離開房間':'離開房間　Esc';
  $('role0').textContent='1P 房主'+(net.guest?'':'（你）');
  $('role1').textContent='2P 房客'+(net.guest?'（你）':'');
  $('roomRoster').setAttribute('data-side',net.guest?'2P':'1P');
@@ -3547,10 +3720,10 @@ for(let i=0;i<names.length;i++)$('pick'+i).onclick=()=>chooseLocal(i,false);
 $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],true)};
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
- $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
+ $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
  $('roomStatus').textContent=message||'雙方請使用第 15.1 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
- $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
+ $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
 function leaveRoom(message=''){
  net.gen++;
@@ -3692,7 +3865,7 @@ async function connectRoom(guest){
  const gen=++net.gen;
  net.guest=guest;net.pendingJoin=false;net.code=code;net.attempt=net.serial=0;
  net.sid=guest?Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join(''):'';
- $('roomChoices').hidden=true;$('roomStatus').textContent='準備對戰素材與連線…';$('backRoom').textContent='取消連線　Esc';
+ $('roomChoices').hidden=true;$('roomStatus').textContent='準備對戰素材與連線…';$('backRoom').textContent=touchMode?'取消連線':'取消連線　Esc';
  windowForJoin(gen);
  try{
   await Promise.all([loadPeer(),...photos.map(n=>art[n].decode())]);
@@ -3890,7 +4063,7 @@ function netInput(i,j,down){
  if(held.has(key)||screen!=='fight')return;
  held.add(key);
   if(j===8){requestCounter(i);return}
- if(j<4)sample(i);else if(phase==='play')attackButton(i,j,keyName(keys[i][j]),key)
+ if(j<4)sample(i);else if(phase==='play')attackButton(i,j,touchMode?touchNames[j]:keyName(keys[i][j]),key)
 }
 function releaseNet(i){for(let j=0;j<9;j++)netInput(i,j,false)}
 function sharePause(){
@@ -3992,6 +4165,174 @@ function inspectKey(e,down){
  if(e.code==='Space'&&document.activeElement?.closest('#viewer button'))document.activeElement.click()
 }
 
+// A touch surface belongs to one local player. Both online peers still send
+// the same button indices and use the same command windows as on desktop.
+function installTouch(){
+ const root=$('cab'), pad=document.createElement('div'),hintBox=document.createElement('div');
+ document.documentElement.classList.add('mobile');
+ pad.id='touchPad';pad.hidden=true;hintBox.id='touchHint';hintBox.hidden=true;
+ root.append(pad,hintBox);
+ const poster=document.createElement('div');poster.id='poster';
+ poster.append($('home').querySelector('.title'));$('home').prepend(poster);
+ $('settings').insertAdjacentHTML('beforeend','<div id="phoneTip"><b>左手滑方向・右手按拳腳</b>　橫放可放大擂台</div>');
+ $('pauseBox').insertAdjacentHTML('beforeend','<div id="audioRow"></div>');
+ $('audioRow').append($('musicFight'),$('audio'));
+ $('tools').insertAdjacentHTML('afterbegin','<span id="touchStatus" hidden></span><span id="training"><button id="guardBtn">木人防禦</button><button id="drillBtn">練反擊</button><button id="resetBtn">重置</button></span>');
+ $('stop').textContent='暫停';$('help').textContent='招式表';$('book').textContent='招式表';$('exit').textContent='回主選單';
+ $('guide').querySelector('h2').append($('close'));$('close').textContent='返回　×';
+ $('pin').enterKeyHint='go';
+ // Browsers omit the synthesized click for a second finger on the toolbar.
+ $('tools').addEventListener('touchstart',e=>{
+  const target=e.target.closest('button');
+  if(target&&e.touches.length>1){
+   e.preventDefault();target.click()
+  }
+ },{passive:false});
+ if(!document.fullscreenEnabled)$('full').hidden=true;
+ for(const [id,code] of [['guardBtn','KeyG'],['drillBtn','KeyT'],['resetBtn','KeyR']]){
+  $(id).onclick=()=>keyboard({code,preventDefault(){}},true)
+ }
+ const btn=(keys,label)=>'<button type="button" data-keys="'+keys+'">'+label+'</button>';
+ const banks=[0,1].map(i=>{
+  const bank=document.createElement('div');
+  bank.className='unit';bank.dataset.side=i;
+  bank.innerHTML='<div class="leftBank"><div class="combo">'+btn('45','翻滾')+btn('8','反擊')+'</div>'+
+   '<div class="stick" role="group" aria-label="八方向搖桿"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">'+
+   Array.from({length:8},(_,k)=>'<path transform="rotate('+45*k+' 50 50)" d="M44 16 L50 10 56 16" stroke-width="'+(k%2?2:3)+'" opacity="'+(k%2?.46:.95)+'"/>').join('')+
+   '</svg><i>'+(i+1)+'P</i></div></div><div class="rightBank"><div class="combo">'+btn('67','吹飛')+btn('456','爆氣')+'</div><div class="strikes">'+
+   [4,5,6,7].map(key=>btn(key,touchNames[key])).join('')+'</div></div>';
+  pad.append(bank);return bank
+ });
+ const points=new Map(), counts=[Array(9).fill(0),Array(9).fill(0)];
+ const playable=()=>screen==='fight'&&!showcase&&!book&&!paused&&!net.hold&&!net.selecting&&phase!=='end'&&!document.hidden;
+ function change(state,arr){
+  const i=state.side,prev=state.keys;state.keys=arr;
+  function send(j,down){
+   const n=counts[i][j]+=down?1:-1;
+   if(n!==(down?1:0))return;
+   const code=j===8?counterKey(i):keys[i][j];
+   keyboard({code,preventDefault(){}},down)
+  }
+  // Horizontal first so a diagonal jump captures the desired travel direction.
+  for(const j of prev)if(!arr.includes(j))send(j,false);
+  for(const j of arr)if(!prev.includes(j))send(j,true)
+ }
+ function slide(s,e){
+  const x=e.clientX-s.x,y=e.clientY-s.y,m=Math.hypot(x,y)/s.r;
+  const theta=Math.atan2(y,x),a=Math.round(theta/(Math.PI/4)),v=[];
+  if(m>.22){
+   const dx=Math.round(Math.cos(a*Math.PI/4)),dy=Math.round(Math.sin(a*Math.PI/4));
+   if(dx)v.push(dx<0?1:3);if(dy)v.push(dy<0?0:2)
+  }
+  const f=.54/Math.max(1,m);
+  s.el.lastElementChild.style.transform='translate('+x*f+'px,'+y*f+'px)';
+  change(s,v)
+ }
+ function endPoint(id,release=true){
+  const s=points.get(id);if(!s)return;points.delete(id);
+  if(release)change(s,[]);
+  if(s.dir){s.el.lastElementChild.style.transform='';s.el.classList.remove('active')}
+  else if(![...points.values()].some(p=>p.el===s.el))s.el.classList.remove('on')
+ }
+ function clear(send=false){
+  for(const id of [...points.keys()])endPoint(id,send&&playable());
+  for(const a of counts)a.fill(0)
+ }
+ pad.addEventListener('pointerdown',e=>{
+  const el=e.target.closest('.stick,[data-keys]');if(!el||!playable()||e.button!==0)return;
+  e.preventDefault();
+  const dir=el.classList.contains('stick'),side=+el.closest('.unit').dataset.side;
+  if(dir&&[...points.values()].some(p=>p.el===el))return;
+  const s={el,side,dir,keys:[]};
+  points.set(e.pointerId,s);el.setPointerCapture(e.pointerId);
+  if(dir){
+   const b=el.getBoundingClientRect();
+   Object.assign(s,{x:b.left+b.width/2,y:b.top+b.height/2,r:b.width/2});
+   el.classList.add('active');slide(s,e)
+  }else{el.classList.add('on');change(s,[...el.dataset.keys].map(Number))}
+ });
+ pad.addEventListener('pointermove',e=>{
+  const s=points.get(e.pointerId);if(!s?.dir||!playable())return;
+  e.preventDefault();const moves=e.getCoalescedEvents?.();
+  if(moves?.length)for(const p of moves)slide(s,p);else slide(s,e)
+ });
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(name,e=>endPoint(e.pointerId,playable()));
+ pad.addEventListener('contextmenu',e=>e.preventDefault());
+ pad.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+ pad.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+ addEventListener('blur',()=>clear(true),true);
+ addEventListener('pagehide',()=>clear(true));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear(true)});
+ const css=(k,v)=>root.style.setProperty('--'+k,typeof v==='number'?v+'px':v);
+ let layoutKey='',lastControls='',lastText='',prevRound;
+ function layout(){
+  clear(true);
+  const w=root.clientWidth,h=root.clientHeight;
+  if(!w||!h)return;
+  const tall=h>w,small=h<350||w<360,bar=clamp(Math.round(h*.10),32,48),row=clamp(Math.round(h*(tall?.063:.097)),30,50);
+  const gap=clamp(Math.round(h*.018),6,16);
+  const edge=clamp(w*.028,9,34);
+  root.classList.toggle('upright',tall);root.classList.toggle('tight',small||w<590);
+  root.classList.toggle('fighting',screen==='fight'&&!paused&&!book&&!net.selecting);
+  css('bar',bar);css('row',row);css('gap',gap);css('edge',edge);
+  let fit=Math.min(w/1280,h/720),cy=h/2;
+  const dual=mode===1,aux=!$('viewer').hidden||!$('gallery').hidden;
+  root.classList.toggle('inspecting',aux);root.classList.toggle('titleScreen',!aux&&screen==='menu');
+  if(!aux&&screen==='menu'){
+   const menuBottom=tall?row+Math.max(0,(h-w*.405-row*5-6*gap-bar-60)*.42):gap+4;
+   css('menuBottom',Math.round(menuBottom));
+   const menuH=tall?4*row+gap*4+53:3*row+gap*2;
+   const space=Math.max(65,h-menuBottom-menuH-bar-5);
+   fit=Math.min(w/1280,space/506);
+   cy=bar+space*.5+fit*107;
+  }else if(!aux){
+   const free=h-bar;
+   const size=Math.floor(Math.min(tall?w*.432:dual?w*.202:w*.194,tall?(dual?free*.235:free*.36):dual?free*.33:free*.436,204));
+   const gapH=tall?Math.max(0,free-2*edge-size*1.33*(dual?2:1)-(dual?10:0)-w*.5625):0;
+   const py=tall?bar+edge+gapH*.24:bar+clamp(h*.035,6,16);
+   touchMetersHigh=!tall&&!dual&&!showcase;
+   css('padY',Math.round(py));css('pad',size);
+   pad.classList.toggle('split',dual);pad.classList.toggle('stack',tall);
+   const stageH=tall?h-py-size*1.33*(dual?2:1)-(dual?10:0)-edge:dual?free-size*1.33-5:free+9;
+   fit=Math.min(w/1280,Math.max(70,stageH)/720);
+   cy=tall?Math.max(fit*360,fit*360+gapH*.27+edge*.45):stageH/2;
+   hintBox.hidden=!tall||dual||gapH<90||screen!=='fight'||!!showcase;
+   hintBox.style.top=Math.round(cy+fit*360+gapH*.08)+'px';
+   hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>搖桿滑 <strong>↓ ↘ → ＋ 拳</strong>　面左時反向';
+  }
+  if(screen!=='fight'||aux)hintBox.hidden=true;
+  css('fit',String(fit));css('center',cy);
+ }
+ function update(force=false){
+  const active=screen==='fight',demo=!!showcase;
+  const id=screen+mode+Number(paused)+Number(book)+Number(demo)+Number($('viewer').hidden)+Number($('gallery').hidden);
+  if(force||layoutKey!==id){layoutKey=id;layout()}
+  const status=mode+4*(+playable()+2*+net.guest+4*+net.active+8*+dummy+16*+demo+32*Number(!!showcase?.half));
+  if(prevRound!==round){clear(true);prevRound=round}
+  if(force||status!==lastControls){
+   lastControls=status;
+   if(!playable())clear();
+   pad.hidden=!playable();banks[0].hidden=net.active&&net.guest;banks[1].hidden=mode!==1&&!net.guest;
+   $('training').hidden=mode!==2||demo;
+   $('guardBtn').setAttribute('aria-pressed',!!dummy);
+   $('guardBtn').textContent=dummy?'取消防禦':'木人防禦';
+   $('reel').textContent=demo?'停止示範':'示範';$('speed').textContent=showcase?.half?'原速':'半速';
+   $('phoneTip').innerHTML=mode===1?'<b>兩組手把</b>　橫放左右分區，直放上下分區':'<b>左手滑方向・右手按拳腳</b>　橫放可放大擂台';
+   $('touchStatus').hidden=!net.active||!active
+  }
+  if(net.active&&active){
+   const t=(net.guest?'2P':'1P')+' · '+net.code+(net.rtt===null?'':' · '+net.rtt+' ms');
+   if(t!==lastText){$('touchStatus').textContent=t;lastText=t}
+  }
+ }
+ addEventListener('resize',()=>update(true));
+ addEventListener('orientationchange',()=>clear(true));
+ if(globalThis.ResizeObserver)new ResizeObserver(()=>update(true)).observe(root);
+ update(true);
+ return {clear,update}
+}
+
+if(touchMode)touchUI=installTouch();
 let last=0,carry=0,packetAt=0;
 function frame(now){
  let delta=clamp(now-last,0,100);last=now;
@@ -4000,6 +4341,7 @@ function frame(now){
  while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}
  }}
  if(net.active&&!net.selecting&&!net.guest&&!net.deadline&&now-packetAt>=(paused||book||net.hold||screen==='done'?500:net.rtt>280?40:24)){sendFrame();packetAt=now}
+ touchUI?.update();
  if(!$('gallery').hidden)exhibit();else if(screen==='menu')title();else fight(delta);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);

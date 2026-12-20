@@ -218,7 +218,7 @@ function drawGuide(){
   return '<section class="'+(id?'red':'blue')+'"><h3>'+names[id]+'<small>'+role+'　面向'+(face===1?'右':'左')+'　'+(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':'')+'</small></h3>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 方向已依面向調整。超必殺需一格氣，兩次下前請在 1.2 秒內完成。<br>'+
- (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'按 W 可在選角時換人。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。快命中時按後可精準防禦，連按兩次前再按重拳出衝拳。'
+ (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'按 W 可在選角時換人。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。受擊後持續按後可優先恢復防禦。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
 options();
@@ -444,7 +444,7 @@ function start(){
 }
 function newRound(){
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
- actors=[0,1].map(i=>({i,id:i^hero,x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:0,max:0,stun:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,ai:0,aiDir:0,airUsed:false,jt:0,run:false,land:0,back:0}));
+ actors=[0,1].map(i=>({i,id:i^hero,x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,ai:0,aiDir:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;options();if(i===3)roomMenu()});
 $('play').onclick=start;$('pick').onclick=()=>{hero^=1;options()};$('level').onclick=()=>{level=(level+1)%3;options()};
@@ -555,9 +555,9 @@ function beep(k,x=640,dir=1){
 
 // Fixed 60 Hz. Startup, active, recovery, reach, damage, stun, push, launch, hit height.
 const data={
- jab:[4,3,9,159,4,16,4,0,157],kick:[6,4,12,204,6,17,5,0,119],
+ jab:[4,3,9,159,4,13,4,0,157],kick:[6,4,12,204,6,17,5,0,119],
  cross:[9,5,15,183,10,22,7,0,154],high:[12,5,18,226,12,24,9,0,178],
- lowjab:[4,3,8,150,3,15,3,0,86],low:[5,4,10,184,4,16,3,0,34],
+ lowjab:[4,3,8,150,3,12,3,0,86],low:[5,4,10,184,4,16,3,0,34],
  upper:[7,6,18,155,10,24,4,11,188],sweep:[9,6,19,220,10,24,6,7,30],
  blow:[15,6,22,217,14,26,15,10,133],grab:[2,6,23,109,13,27,11,12,114],
  heal:[27,5,21,0,0,0,0,0,0],item:[15,6,21,0,9,23,6,6,83],wave:[13,1,23,0,10,21,6,0,89],rise:[6,15,20,157,14,27,7,16,190],
@@ -619,11 +619,11 @@ function begin(a,b,q){
  if(finalKick){pre=8;post=21;launch=13;push=14;dmg=13}
  if(cancel)pre=2;
  if(drive){pre=10;reach=187;dmg=13;stun=25;post=23;push=11;dust(a);pads[a.i].run=false}
- let enhanced=superMove&&a.max>0;
+ let enhanced=superMove&&a.max>0,extension=superMove&&b.stun>0&&a.combo>0&&a.ct>0;
  if(superMove){a.max=0;stop=23;cut={i:a.i,name:moveNames[a.id][specials.indexOf(k)],max:enhanced};a.inv=pre+5;beep('power');flash=5}
  if(k==='rise')a.inv=h?9:6;
  if(k==='grab'&&q.dir<0){let tmp=a.x;a.x=b.x;b.x=tmp;a.f*=-1;b.f*=-1}
- a.act={k,pre,active,post,t:0,route,finalKick,drive,reach,dmg,stun,push,launch,y,hit:false,heavy:h,sp,superMove,enhanced,air,count:0};
+ a.act={k,pre,active,post,t:0,route,finalKick,drive,reach,dmg,stun,push,launch,y,hit:false,heavy:h,sp,superMove,enhanced,extension,air,count:0};
  a.guard=false;a.crouch=['low','lowjab','sweep','upper'].includes(k);a.walk=0;
  label(a,(air?'跳':'')+(sp?moveNames[a.id][specials.indexOf(k)]+(k==='chain'?'・'+a.chain:''):labels[k]));
  if(drive)label(a,'踏步衝拳');if(finalKick)label(a,idKick[a.id]);beep('swing',a.x,a.f);return true
@@ -657,9 +657,17 @@ function impact(a,b,m,dir,px,py){
  let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||b.act&&b.act.t<b.act.pre,combo=b.stun>0&&a.ct>0&&!riposte;
  a.combo=combo?a.combo+1:1;a.ct=61;
  a.strikeStep=combo||m.route===1?m.route||0:0;a.strikeTick=tick;
- const amount=Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.2:1)*Math.max(m.superMove?.8:.55,1-.065*(a.combo-1))));
+ // Standalone supers keep their full payoff. Long routes lose damage faster,
+ // so one opening cannot snowball into most of a life bar.
+ const scaling=m.superMove&&!m.extension
+   ?Math.max(.8,1-.065*(a.combo-1))
+   :Math.max(.38,1-.11*(a.combo-1));
+ const amount=Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.2:1)*scaling));
  a.buff=false;b.hp=Math.max(0,b.hp-amount);b.wait=25;b.act=null;b.guard=false;b.crouch=false;b.block=0;b.run=false;b.jt=0;b.back=0;
- b.stun=m.stun+(counter?4:0)+(m.route===2?3:0);b.vx=dir*(fin?14:m.push);b.f=-dir;
+ // Drop attacks buffered before the hit. While the defender keeps holding
+ // back, later mashing during hitstun cannot steal the first guard frame.
+ pads[b.i].queue=null;pads[b.i].press=[];
+ b.stun=m.stun+(counter?4:0)+(m.route===2?3:0);b.brace=b.stun+5;b.vx=dir*(fin?14:m.push);b.f=-dir;
  if(launch||b.y>0){b.vy=launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock}
  if(m.k==='chain'&&m.count===1&&a.chain===3){burst(px,py,a.id?'#76dbff':'#d71442',27)}
  if(!m.superMove)energy(a,7+amount*.65);energy(b,amount*1.25+2);
@@ -844,7 +852,9 @@ function ai(a,b,p){
 }
 function step(a,b){
  let p=pads[a.i];if(a.i===1&&mode!==1&&!net.active)ai(a,b,p);
- for(let x of ['wait','max','stun','block','fall','inv','roll','ct','mt','link','land','back','counter','parried'])if(a[x]>0)a[x]--;
+ let wasStun=a.stun;
+ for(let x of ['wait','max','stun','brace','block','fall','inv','roll','ct','mt','link','land','back','counter','parried'])if(a[x]>0)a[x]--;
+ if((wasStun||a.brace)&&p.x*a.f<0){p.queue=null;p.press=[]}
  if(!a.wait)a.trail=Math.max(a.hp,a.trail-1);
  if(!a.ct)a.combo=0;
  if(!a.act&&!a.roll&&!a.y&&!a.stun&&!a.fall&&!a.back)a.f=sign(b.x-a.x)||a.f;
@@ -2674,3 +2684,4 @@ function frame(now){
 }
 requestAnimationFrame(frame);
 </script></body></html>
+

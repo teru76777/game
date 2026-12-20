@@ -112,7 +112,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　06</div>
+<div id="brand"> NIGHT CIRCUIT　/　07</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -218,7 +218,7 @@ function drawGuide(){
   return '<section class="'+(id?'red':'blue')+'"><h3>'+names[id]+'<small>'+role+'　面向'+(face===1?'右':'左')+'　'+(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':'')+'</small></h3>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 方向已依面向調整。超必殺需一格氣，兩次下前請在 1.2 秒內完成。<br>'+
- (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'按 W 可在選角時換人。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。快命中時按後可精準防禦，連按兩次前再按重拳出衝拳。'
+ (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'按 W 可在選角時換人。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。快命中時按後可精準防禦，連按兩次前再按重拳出衝拳。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
 options();
@@ -786,11 +786,31 @@ function projectiles(){
 
 function ai(a,b,p){
  if(mode===2){if(showcase)return;p.x=dummy?-a.f:0;p.y=dummy&&['sweep','low'].includes(b.act?.k)?-1:0;return}
- let d=abs(b.x-a.x),threat=(b.act&&d<225)||balls.some(o=>o.a===b&&abs(o.x-a.x)<200);
+ let d=abs(b.x-a.x),incoming=b.act,threat=(incoming&&d<225)||balls.some(o=>o.a===b&&abs(o.x-a.x)<200);
+ const doit=(k,dir=0)=>p.queue={kind:k,heavy:rnd(1)<.5,until:tick+8,dir};
+ // The CPU commits once when it sees a close normal start up. It still has to
+ // tap back inside the same six-frame window as a player, so this can whiff or
+ // be baited. Throws, supers, airborne attacks and projectiles never read it.
+ if(incoming!==p.aiSeen){
+  const eligible=incoming&&!incoming.superMove&&!incoming.air&&incoming.k!=='grab'&&d<incoming.reach+78;
+  p.aiSeen=incoming;p.aiCover=eligible&&rnd(1)<[0,.12,.3][level];p.aiCoverSet=false
+ }
+ const coverable=p.aiCover&&incoming===p.aiSeen&&!a.y&&!a.stun&&!a.fall&&!a.act&&d<incoming.reach+78;
+ if(coverable&&incoming.t>=Math.max(0,incoming.pre-5)&&incoming.t<incoming.pre+2){
+  p.x=-a.f;p.y=['sweep','low'].includes(incoming.k)?-1:0;p.run=false;
+  if(!p.aiCoverSet){p.aiCoverSet=true;p.coverAt=simTick;p.nextCover=simTick+17}
+  return
+ }
+ if(!incoming){p.aiSeen=null;p.aiCover=false;p.aiCoverSet=false}
+ // A successful precision guard earns one immediate, visible answer instead
+ // of returning to a random neutral action.
+ if(a.parried>0&&b.stun>0&&!a.act&&!p.queue&&!a.stun&&!a.fall){
+  p.x=p.y=0;doit('cross',a.f);p.queue.heavy=p.queue.running=true;a.ai=7;return
+ }
  if(--a.ai>0)return;
  a.ai=Math.floor([19,11,6][level]+rnd([22,13,8][level]));p.x=p.y=0;p.run=false;
  if(a.stun||a.fall)return;
- let chance=rnd(1),doit=(k,dir=0)=>p.queue={kind:k,heavy:rnd(1)<.5,until:tick+8,dir};
+ let chance=rnd(1);
  if(a.act?.clean&&a.act.route>0&&a.act.route<4&&b.stun&&level>0&&rnd(1)<(level===1?.46:.8)){
   doit(['','kick','cross','high'][a.act.route]);p.queue.heavy=a.act.route>=2;return
  }

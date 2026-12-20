@@ -422,7 +422,7 @@ function impact(a,b,m,dir,px,py){
   }
  }
  if(b.hp<=0){
-  if(mode===2){b.hp=100;b.trail=100;label(b,'體力回復')}
+  if(mode===2){b.hp=100;b.trail=100;b.wait=0;label(b,'體力回復')}
   else{b.vy=16;b.y=Math.max(2,b.y);b.vx=dir*13;b.knock=true;end(a.i,'K.O.')}
  }return true
 }
@@ -467,6 +467,7 @@ function projectiles(){
   if(o.k==='item'){o.h+=o.vh;o.vh-=.65;if(o.h<=26){o.h=26;o.vh=12;burst(o.x,540,'#8bfe56',7,.3)}}
   if(o.cd<=0&&abs(o.x-b.x)<o.r+51&&b.y<o.h+o.r&&b.y+(b.crouch?140:245)>o.h-o.r){
     if(impact(o.a,b,o,o.f,b.x-o.f*48,575-o.h)){
+     if(phase!=='play')return;
      if(o.superMove&&o.count<(o.enhanced?8:6)){o.cd=Math.max(4,7-o.count);o.x=b.x-o.f*58;o.speed=3}
      else o.ttl=0
     }
@@ -555,6 +556,8 @@ function separate(){
 }
 function end(i,str){
  if(phase!=='play')return;
+ // Settle both damage bars before KO hitstop or a timeout freezes fighter updates.
+ for(const a of actors){a.trail=a.hp;a.wait=0}
  phase='end';elapsed=0;win=i;msg=str;if(i>=0)wins[i]++;balls=[];cut=null;stop=14;shake=17;flash=5;beep('ko');resetPads()
 }
 function physics(){
@@ -1178,7 +1181,8 @@ function hud(){
   poly('#080c17',15,19,571,19,592,52,562,99,105,99,93,108,15,108);
   poly(col,19,23,100,23,120,65,89,104,19,104);
   portrait(a.id,62,65,81);
-  fill('#f2f3dd',113,52,447,30);fill('#342031',116,55,441,24);fill('#ff6456',116,55,441*a.trail/100,24);
+  fill('#f2f3dd',113,52,447,30);fill('#342031',116,55,441,24);
+  if(phase==='play'&&a.hp>0&&a.trail>a.hp)fill('#ff6456',116,55,441*a.trail/100,24);
   fill(grad(0,55,0,79,a.hp<25?'#ffb22b':'#fff9a6',a.hp<25?'#fd3338':'#ffcf23',a.hp<25?'#850c35':'#ed9527'),116,55,441*a.hp/100,24);
   for(let row=0;row<6;row++)for(let x=0;x<55;x++)fill('#210e323d',116+8*x+row%2*4,55+row*4,4,4);
   for(let n=1;n<10;n++)fill('#090b1640',115+44.1*n,55,2,24);

@@ -95,8 +95,8 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-const photos=["rivals","night","tang1","tang2","tang3","guardT","portrait","guardZ","z1","z2","z3"];
-const imageSource=n=>["portrait","guardZ","z1","z2","z3","guardT"].includes(n)?n+"-full1.webp":n+".webp";
+const photos=["rivals","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3"];
+const imageSource=n=>["portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
@@ -599,7 +599,7 @@ function bust(id,x,y,h){
  const sheet=id?art.portrait:art.rivals;
  if(!ok(sheet))return;
  c.save();c.translate(x,y);
- // Both source portraits already look to screen right.
+ if(!id&&ok(art.heads)){classicBust(c,-h/2,0,h);c.restore();return}
  c.drawImage(sheet,0,0,id?sheet.naturalWidth:768,id?sheet.naturalHeight:768,-h*.5,0,h,h);
  c.restore()
 }
@@ -613,10 +613,9 @@ const statureCm=[158,176];
 const modelScale=[158*1.78*416/(302*405),176*1.78*426/(297*417)];
 const atlas=(id,sheet,rows)=>rows.map(([x,y,r,b,axis,h])=>[sheet,x,y,r,b,axis,h/modelScale[id]]);
 const restFrames=[
- atlas(0,'guardT',[
- [109,7,527,594,310,158*1.78*587/583],[709,6,1128,594,910,158*1.78*588/584],[1289,17,1708,595,1490,158*1.78*578/574]]),
- atlas(1,'guardZ',[
- [193,15,577,715,368,176*1.78*700/696],[905,14,1288,715,1080,176*1.78*701/697],[1616,16,2000,716,1791,176*1.78*700/696]])
+ [],
+ atlas(1,'aimZ',[
+ [154,14,559,722,337,176*1.78*708/704],[864,11,1270,721,1046,176*1.78*710/706],[1561,17,1968,722,1745,176*1.78*705/701]])
 ];
 const actionFrames=[
  [
@@ -647,6 +646,83 @@ const actionFrames=[
  [59,850,400,1246,166,304],[501,1000,722,1245,607,174],[811,971,1246,1234,989,192]])
  ]
 ];
+// Zhongping uses full photographs. All feet share the same ground plane.
+const footFrames=atlas(1,'footZ',[
+ [94,16,397,503,231,176*1.78*487/483],[600,16,912,503,727,314],
+ [1134,22,1367,499,1247,310],[97,530,392,1012,230,311],
+ [617,633,872,1012,732,207],[1137,527,1348,891,1232,230]]);
+const [evenCrouch,evenJump,sprint]=atlas(1,'levelFight',[
+ [105,96,390,509,240,207],[610,9,885,441,740,230],[991,27,1471,504,1262,268]]);
+{
+ const [level,lead,follow,block,duck,jump]=footFrames,p=actionFrames[1];
+ restFrames[1].push(level);
+ p[0]=level;p[1]=lead;p[2]=block;p[3]=duck;p[10]=jump;p[9]=sprint;
+}
+
+// First public release 1ed432a744. The left cell of heads.webp is Tang.
+// The original 500 by 560 source rectangle is shared by every scene.
+function originalTang(g,x,y,h){
+ g.drawImage(art.heads,52,0,500,560,x-h*.46,y-h*.5,h*.9,h)
+}
+function classicBust(g,x,y,h){
+ g.save();g.translate(x,y);g.scale(h/768,h/768);
+ g.save();g.beginPath();g.moveTo(0,768);g.lineTo(0,410);g.lineTo(217,410);
+ g.lineTo(278,424);g.lineTo(420,495);g.lineTo(489,492);g.lineTo(527,458);
+ g.lineTo(768,472);g.lineTo(768,768);g.closePath();g.clip();
+ g.drawImage(art.rivals,0,0,768,768,0,0,768,768);g.restore();
+ originalTang(g,372,298,570);g.restore()
+}
+// Per-frame head centre and height, pitch at rest, neck boundary,
+// optional foreground glove/shoulder and fixed pitch for tumbles.
+const tangRig=[
+ [207,55,79,0,[169,68,183,65,207,76,224,88,246,94],[186,102,197,90,206,89,218,95,222,110,210,122,186,118]],
+ [631,55,79,0,[595,66,607,64,639,80,659,93,673,94],[612,119,633,93,644,93,655,103,650,122]],
+ [1037,62,79,1,[999,68,1018,71,1048,88,1062,98,1068,90,1066,43,1072,34],[1057,92,1066,57,1071,46,1082,41,1101,61,1080,109,1045,118]],
+ [232,538,80,0,[195,544,207,546,229,558,258,576,274,579],[221,598,236,579,247,575,261,584,255,604]],
+ [596,474,79,0,[559,480,570,482,596,496,617,502,636,498],[559,534,572,505,584,504,599,521,587,539]],
+ [1046,483,79,3,[1008,493,1027,495,1046,505,1076,508,1085,506],[1009,495,1030,501,1049,508,1084,510,1099,511,1080,539,1006,537]],
+ [172,875,79,0,[136,893,151,883,177,901,199,904,211,902],[183,931,196,903,209,904,224,920,213,942]],
+ [507,882,79,0,[468,893,482,886,509,903,526,913,551,908],[495,949,504,921,518,917,532,928,523,952]],
+ [946,885,78,-55,[899,911,935,911,954,890,981,894,1002,902],null,true],
+ [259,138,80,1,[222,146,237,144,267,161,288,178,298,178]],
+ [634,100,79,1,[594,109,608,105,638,121,663,135,673,137],[630,158,645,134,659,132,675,148,661,171]],
+ [1035,104,76,-23,[994,130,1024,119,1058,113,1072,109,1080,100,1073,66],null,true],
+ [212,559,83,0,[172,565,186,569,207,580,234,582,255,582],[174,622,191,593,203,594,219,609,208,627]],
+ [513,558,83,0,[473,569,492,566,520,583,546,580,554,574],[526,600,534,592,552,595,567,614,540,624]],
+ [1066,510,78,0,[1027,523,1040,517,1086,541,1106,547]],
+ [241,950,79,1,[204,965,222,964,245,978,268,982,286,979],[211,968,232,977,255,990,290,985,289,1011,220,1013]],
+ [454,1170,77,-88,[405,1218,463,1218,461,1180,473,1159,485,1150,492,1133],null,true],
+ [1048,900,70,-17,[1017,874,1023,907,1029,914,1053,914,1079,927,1084,927],[985,805,1055,805,1042,843,1017,868,1025,901,1020,930,991,923],true],
+ [192,51,78,0,[157,71,171,65,194,78,216,87,229,89]],
+ [634,69,79,0,[596,79,610,77,635,92,660,108,670,108],[649,100,661,96,674,94,695,120,669,133]],
+ [1080,74,78,0,[1043,87,1059,81,1088,99,1101,111,1120,115]],
+ [196,478,78,1,[161,497,175,488,202,504,225,514,236,515],[212,512,224,506,239,510,249,533,222,540]],
+ [617,478,78,0,[583,496,596,489,624,503,641,511,660,512]],
+ [1045,477,78,3,[1008,493,1023,496,1043,505,1066,503,1088,505],[1010,496,1029,499,1044,505,1072,504,1096,508,1091,540,1008,532]],
+ [135,891,79,0,[97,906,116,899,142,919,163,928,175,929]],
+ [670,1066,79,83,[653,1019,653,1040,645,1056,639,1073,637,1090,669,1090,684,1102,725,1102],[615,1123,620,1097,635,1086,653,1087,672,1096,677,1120],true],
+ [941,1016,81,-20,[894,1044,930,1037,958,1037,981,1046,995,1047],null,true]
+];
+actionFrames[0].forEach((frame,i)=>{frame[7]=tangRig[i]});
+restFrames[0]=[0,-23,20,-8].map(pitch=>{
+ const frame=actionFrames[0][0].slice();
+ frame[6]=158*1.78*409/405/modelScale[0];frame[8]=pitch;return frame
+});
+function drawClassic(g,im,fr,rotation){
+ const [,x,y,r,b,axis,h,part,look]=fr;
+ const [cx,cy,size,pitch,seam,front,fixed]=part;
+ const angle=(rotation===undefined?(look??pitch):fixed?pitch:pitch+rotation)*pi/180;
+ const span=h/(b-y);
+ const photo=()=>g.drawImage(im,x,y,r-x,b-y,x,y,r-x,b-y);
+ const trace=points=>{for(let i=0;i<points.length;i+=2)g.lineTo(points[i],points[i+1])};
+ g.save();g.scale(span,span);g.translate(-axis,-b);
+ g.save();g.beginPath();g.rect(x,y,r-x,b-y);g.moveTo(seam[0],y);trace(seam);
+ g.lineTo(seam[seam.length-2],y);g.closePath();g.clip('evenodd');photo();g.restore();
+ g.save();const px=fixed?cx:cx-size*.105,py=fixed?cy:cy+size*.17;
+ g.translate(px,py);g.rotate(angle);originalTang(g,cx-px,cy-py,size);g.restore();
+ if(front){g.save();g.beginPath();g.moveTo(front[0],front[1]);trace(front);g.closePath();g.clip();photo();g.restore()}
+ g.restore()
+}
 
 function poseIndex(a){
  const m=a.act,k=m?.k;
@@ -688,40 +764,87 @@ function poseIndex(a){
  if(phase==='intro'&&elapsed<32)return 18;
  return 0
 }
-// Use a single full photograph per actor. In the neutral stance switch the
-// entire frame, hands included. Do not separately transform or overlay a head.
+// Use the neutral eye position for both sightlines. Feeding back a tilted
+// head's new position would make the actors nod at the switching threshold.
 const gazeState=[];
-function readyView(a){
+const eyeFractions=[.90,.90,.90,.89,.91,.91,.91,.91,.88,.89,.83,.75,.87,
+ .78,.87,.91,.5,.77,.9,.9,.87,.91,.91,.91,.91,.73,.70];
+function eyePoint(a){
+ const n=poseIndex(a),id=a.id;
+ if(!a.act&&(n===0||n===18||a.walk&&!a.stun&&!a.fall&&!a.roll&&!a.y)){
+   return [a.x+a.f*(id?22:12),a.y+statureCm[id]*1.78*(id?644/704:365/405)]
+ }
+ const h=actionFrames[id][n][6]*modelScale[id];
+ if(!id){
+   const [,x,y,r,b,axis]=actionFrames[0][n], [cx,cy,size]=tangRig[n];
+   return [a.x+a.f*(cx+size*.19-axis)*h/(b-y),a.y+(b-cy-size*.04)*h/(b-y)]
+ }
+ const front=n===3?28:n===10?26:n===16?-88:18;
+ return [a.x+front*a.f,a.y+h*eyeFractions[n]]
+}
+function sight(a){
  const b=actors[1-a.i];
  if(!b)return 0;
- const dy=b.y+(b.fall?38:b.crouch||b.roll?144:statureCm[b.id]*1.6)-a.y-statureCm[a.id]*1.6;
- const diff=dy/Math.max(160,Math.abs(b.x-a.x));
+ const [x,y]=eyePoint(a),[tx,ty]=eyePoint(b);
+ return Math.atan2(ty-y,Math.max(42,Math.abs(tx-x)))*180/pi
+}
+function readyView(a){
+ const angle=sight(a);
  const before=gazeState[a.i];
- const last=before&&before.id===a.id&&before.f===a.f&&tick>=before.tick?before:null;
- // Separate entry and exit thresholds to avoid flicker at the jump apex.
- const view=diff>(last?.view===1?.016:.036)?1:diff<(last?.view===2?-.016:-.036)?2:0;
- if(last&&view!==last.view&&tick-last.tick<5)return last.view;
- if(!last||last.view!==view)gazeState[a.i]={id:a.id,f:a.f,tick,view};
+ const valid=before&&before.id===a.id&&before.f===a.f&&tick>=before.tick&&tick-before.seen<=5;
+ // In order: level, up, down, slight signed tilt. Prefer the previous
+ // photograph within a small dead band to avoid flicker while stepping.
+ const pitches=a.id?[0,18,-19,-8]:[0,24,-20,8];
+ let best=Infinity,view=0;
+ for(let i=0;i<pitches.length;i++){
+   const error=Math.abs(angle-pitches[i])-(valid&&i===before.view?1.4:0);
+   if(error<best){best=error;view=i}
+ }
+ if(valid&&tick-before.tick<4&&Math.abs(angle-pitches[before.view])<15)view=before.view;
+ gazeState[a.i]={id:a.id,f:a.f,tick:valid&&view===before.view?before.tick:tick,seen:tick,view};
  return view
 }
 function actorFrame(id,n,view){
  return n===0&&view!==null?restFrames[id][view]:actionFrames[id][n]
 }
-function paintFrame(ctx,fr){
+function paintFrame(ctx,fr,rotation){
  const [key,x,y,right,baseY,axis,h]=fr;
  const im=art[key];if(!ok(im))return;
+ if(fr[7]&&ok(art.heads))return drawClassic(ctx,im,fr,rotation);
  const w=right-x,span=baseY-y,scale=h/span;
  ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h)
 }
 function sprite(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
- const still=n===0&&!m&&!a.walk,breath=still?Math.sin(clock*.004+a.i*1.5):0;
- const fr=actorFrame(id,n,still?readyView(a):null),height=fr[6];
+ const still=!m&&!a.walk&&(n===0||n===18),breath=still?Math.sin(clock*.004+a.i*1.5):0;
+ const walking=a.walk&&!m&&!a.y&&!a.stun&&!a.roll&&!a.fall&&!a.back&&!a.crouch;
+ let fr=actionFrames[id][n];
+ if(still)fr=id?restFrames[1][readyView(a)]:restFrames[0][0];
+ if(id&&walking){
+   const step=Math.floor(tick/(a.run?4:7))%4;
+   const stride=a.walk>0?step:(4-step)%4;
+   fr=stride===1?footFrames[1]:stride===3?footFrames[2]:
+      a.guard?footFrames[3]:a.run?sprint:restFrames[id][readyView(a)]
+ }
+ if(id&&n===3&&sight(a)<13)fr=evenCrouch;
+ if(id&&n===10&&sight(a)>-11)fr=evenJump;
+ let rotation=0;
+ if(!id&&fr[7]&&!fr[7][6]){
+   const prev=gazeState[a.i],target=clamp(-sight(a)*.85,-28,23);
+   const dt=prev?tick-prev.seen:99;
+   rotation=prev&&prev.id===0&&prev.f===a.f&&dt>=0&&dt<=6?
+      prev.rotation+(target-prev.rotation)*(1-Math.pow(.57,dt)):target;
+   gazeState[a.i]={id:0,f:a.f,rotation,seen:tick};
+ }
+ const height=fr[6];
  const u=m?m.t-m.pre:0;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
- const draw=()=>paintFrame(c,fr);
- c.save();c.translate(a.x,575-a.y);c.scale(a.f*modelScale[id],modelScale[id]);
+ const draw=()=>paintFrame(c,fr,rotation);
+ // Free jumps can cross over the rival. Turn the artwork immediately,
+ // without reversing attack direction, velocity, inputs or hit detection.
+ const face=still||walking||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
+ c.save();c.translate(a.x,575-a.y);c.scale(face*modelScale[id],modelScale[id]);
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)
  }else{
@@ -1100,7 +1223,8 @@ function inspectDraw(){
  g.fillStyle=bg;g.beginPath();g.moveTo(0,0);g.lineTo(659,0);g.lineTo(508,720);g.lineTo(0,720);g.fill();
  g.save();g.clip();
  const face=id?art.portrait:art.rivals;
- if(ok(face))g.drawImage(face,0,0,id?face.width:768,id?face.height:768,-36,80,632,632);
+ if(!id&&ok(art.heads)&&ok(face))classicBust(g,-36,80,632);
+ else if(ok(face))g.drawImage(face,0,0,id?face.width:768,id?face.height:768,-36,80,632,632);
  g.restore();g.strokeStyle='#ffdc57';g.lineWidth=5;g.beginPath();g.moveTo(659,0);g.lineTo(508,720);g.stroke();
  const [key,x,y,r,b,axis,h]=f;
  const factor=Math.min(1.48*modelScale[id],519/h,610*(b-y)/((r-x)*h));

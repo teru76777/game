@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.7</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.8</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -1021,7 +1021,7 @@ function impact(a,b,m,dir,px,py){
  let low=m.low,over=m.over,def=b.guard&&!b.stun&&!b.y&&!b.act&&(!low||b.crouch)&&(!over||!b.crouch)&&m.k!=='grab';
  const multi=m.k==='ultra'||m.k==='spin'&&a.id!==2||m.k==='storm'||isTwin(m);
  const fin=multi&&m.count+1>=(m.k==='ultra'?ultraHits(m):isTwin(m)?2:m.k==='spin'?(a.id===1?2:3):stormHits(m));
- let heavy=fin||m.dmg>=10,launch=fin?(m.ember?14.6:m.flare?15+2*m.charge/chargeFrames:13):m.launch;
+ let heavy=fin||m.heavy||m.dmg>=10,launch=fin?(m.ember?14.6:m.flare?15+2*m.charge/chargeFrames:13):m.launch;
  m.hit=true;m.count++;m.hitAt=m.t;
  if(mode===0&&a.i===1&&!net.active){
    // Match the standalone CPU clock. Every contact, including each projectile
@@ -1046,7 +1046,10 @@ function impact(a,b,m,dir,px,py){
    b.block=m.superMove?9:7;b.vx=dir*(multi?2:6);
    if(m.sp&&!m.far&&m.count===1)b.hp=Math.max(1,b.hp-1);
    if((dir>0?1187-b.x:b.x-93)<8&&!m.a)a.vx=-dir*(multi?2:5);
-   energy(b,8);if(!m.superMove&&m.k!=='reversal')energy(a,4);recordContact(a,b,m,dir,px,py,fin,heavy,true);beep('guard',px,dir);stop=m.count===1?4:2;
+   energy(b,8);if(!m.superMove&&m.k!=='reversal')energy(a,4);recordContact(a,b,m,dir,px,py,fin,heavy,true);beep('guard',px,dir);
+   // Heavy blocks hold the shared impact pose for two extra frozen frames,
+   // while the seven live blockstun frames and counter window stay unchanged.
+   stop=m.count===1?(m.superMove||heavy?6:4):2;
    if(m.k==='ultra'){m.blocked=true;m.t=m.pre+m.active}
    return true
  }
@@ -2827,10 +2830,10 @@ function guardPoint(b){
  return {...h,x:b.x-h.dir*offset,y:575-height}
 }
 function guardFlare(h,t,front){
- const perfect=h.perfect,low=h.low&&h.kind!=='lowjab';
- const life=perfect?10:8,u=sat(t/life),fade=1-smooth(u);
+ const perfect=h.perfect,low=h.low&&h.kind!=='lowjab',heavy=h.heavy||h.kind==='sweep'||h.kind==='blow';
+ const life=perfect?10:heavy?10:7,u=sat(t/life),fade=1-smooth(u);
  if(!fade)return;
- const scale=(low?.77:1)*(perfect?1.15:1)*(reduceMotion?.77:1);
+ const scale=(low?.77:1)*(perfect?1.15:heavy?1.08:1)*(reduceMotion?.77:1);
  c.save();c.translate(h.x,h.y);c.scale(h.dir*scale,scale);
  c.globalCompositeOperation='screen';
  if(!front){
@@ -2842,19 +2845,19 @@ function guardFlare(h,t,front){
  const spread=reduceMotion?.34:1-(1-u)**3;
  const r=19+spread*22;
  // A broken crescent bows into the blow. The centre stays transparent.
- for(let j=0;j<(perfect?3:2);j++){
+ for(let j=0;j<(perfect||heavy?3:2);j++){
    const rad=r+j*7,tilt=j===0?0:j===1?-.32:.38;
    const x=17-rad*.6;
    c.globalAlpha=fade*(j?.64:.92);
-   c.lineWidth=j?1.4:3.1;
-   c.strokeStyle=j?'#77eaff':'#c8fbff';
+   c.lineWidth=j?heavy?1.7:1.4:heavy?3.8:3.1;
+   c.strokeStyle=j?'#77eaff':heavy?'#e5ffff':'#c8fbff';
    c.beginPath();c.ellipse(x+rad*.56,0,rad*.69,rad,0,pi-1.37+tilt,pi+1.16+tilt);c.stroke()
  }
  c.globalAlpha=fade;
- glow(-5,0,30,perfect?'#4ffcffff':'#1289fffa');
- glow(-4,0,11,'#f5ffffef');
+ glow(-5,0,heavy?37:30,perfect?'#4ffcffff':heavy?'#28bfffff':'#1289fffa');
+ glow(-4,0,heavy?14:11,'#f5ffffef');
  if(!reduceMotion){
-   const n=perfect?19:11;
+   const n=perfect?19:heavy?15:9;
    for(let j=0;j<n;j++){
      const a=pi+(seed(j+28)-.5)*2.94,v=seed(j+13);
      const d=(9+spread*(15+43*v)),x=Math.cos(a)*d,y=Math.sin(a)*d;
@@ -4153,7 +4156,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.7 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.8 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -4180,7 +4183,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v10-'+net.code;
+const roomId=()=> 'tp-night-circuit-v11-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4340,7 +4343,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.7 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.8 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

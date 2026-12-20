@@ -77,7 +77,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-const photos=['rivals','night','tang1','ping1','tang2','ping2','tang3','ping3'];
+const photos=['rivals','night','tang1','zp1','tang2','zp2','tang3','zp3','pingFace'];
 for(const n of photos){art[n]=new Image();art[n].src=n+'.webp'}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
@@ -432,7 +432,7 @@ function attack(a,b){
     if(!m.hit||k==='spin'&&m.count<3&&t-m.hitAt>=6||m.lock&&t-m.hitAt>=Math.max(3,6-Math.floor(m.count/2))){
      if(k==='ultra'&&(m.lock||!b.inv))m.y=80+rnd(100);
      const contact=({jab:236,cross:228,chain:226,lowjab:132,sweep:58,low:58,kick:152,high:217,spin:180,rise:248,upper:216,rush:204,blow:213})[k]||m.y;
-     const height=clamp(a.y+(m.air?m.y:contact),b.y+23,b.y+(b.crouch?158:246));
+     const height=clamp(a.y+(m.air?m.y:contact*modelScale[a.id]),b.y+23,b.y+(b.crouch?158:246)*modelScale[b.id]);
      impact(a,b,m,a.f,b.x-a.f*(b.guard?48:26),575-height);
      if(m.lock){if(m.count<(m.enhanced?12:9)){m.t=m.hitAt=pre;shake=3}else{m.lock=false;m.t=pre+active}}
      if(k==='rush'&&m.hit)m.t=pre+active;
@@ -576,13 +576,16 @@ function thing(n,x,y,r,rot=0,flip=false){let im=art[n];if(!ok(im))return;c.save(
 
 // Both busts use the same inward-facing convention, including when swapped.
 function bust(id,x,y,h){
- if(!ok(art.rivals))return;
- c.save();c.translate(x,y);if(id)c.scale(-1,1);
- c.drawImage(art.rivals,id*768,0,768,768,-h*.5,0,h,h);c.restore()
+ const sheet=id?art.pingFace:art.rivals;
+ if(!ok(sheet))return;
+ c.save();c.translate(x,y);
+ if(id)c.scale(-1,1);
+ c.drawImage(sheet,0,0,id?sheet.naturalWidth:768,id?sheet.naturalHeight:768,-h*.5,0,h,h);
+ c.restore()
 }
 function portrait(id,x,y,h){
  c.save();c.beginPath();c.rect(x-h*.49,y-h*.49,h*.98,h*.98);c.clip();
- bust(id,x+(id?.032:.016)*h,y-h*.55,h*1.31);c.restore()
+ bust(id,x+(id?-.01:.016)*h,y-h*.55,h*(id?1.46:1.31));c.restore()
 }
 // Source rectangle edges, support point and normalized world height for each photographed stance.
 const poses=[
@@ -594,12 +597,15 @@ const poses=[
  [49,505,391,791,150,188],[403,506,844,791,535,197],[875,453,1233,795,1042,251],
  [4,896,401,1249,167,260],[401,1124,865,1224,626,72],[948,800,1160,1253,1056,363]
  ],[
- [71,3,330,411,190,297],[496,8,735,413,600,295],[908,12,1132,410,1014,288],
- [65,478,299,817,175,200],[442,420,781,821,558,291],[841,430,1236,814,990,282],
- [91,831,299,1248,160,295],[432,844,812,1249,535,295],[883,845,1154,1249,1028,286],
- [27,72,392,417,194,258],[519,44,739,347,624,210],[909,5,1176,429,1035,346],
- [28,489,396,793,134,186],[397,482,838,794,522,196],[870,451,1219,816,1042,245],
- [2,916,392,1233,155,247],[402,987,866,1156,623,115],[949,821,1169,1252,1055,350]
+ [93,0,334,426,205,297],[496,1,735,421,598,294],[896,0,1128,422,1007,289],
+ [88,475,328,814,180,219],[454,423,782,819,568,288],[850,428,1239,811,1003,279],
+ [107,822,299,1260,169,301],[428,831,839,1260,556,293],[897,828,1182,1259,1040,288],
+ [25,36,405,444,203,267],[525,13,743,348,627,216],[878,0,1168,479,1015,344],
+ [43,508,402,861,140,201],[411,538,859,842,548,191],[859,481,1241,867,1044,252],
+ [5,925,418,1313,165,261],[402,1081,889,1194,643,71],[925,869,1144,1328,1016,350],
+ [120,0,282,437,196,305],[482,27,711,435,593,284],[892,28,1204,426,1045,279],
+ [59,439,349,854,194,292],[460,438,775,854,585,290],[887,434,1183,854,1018,292],
+ [63,855,408,1250,139,291],[509,971,727,1239,611,163],[823,942,1250,1237,1031,180]
  ]
 ];
 
@@ -608,11 +614,18 @@ poses[0].push(
  [53,430,340,835,188,294],[473,426,762,834,592,295],[889,422,1157,832,1010,291],
  [62,841,409,1249,136,296],[481,1006,727,1245,597,160],[810,967,1237,1244,1014,174]
 );
-poses[1].push(
- [95,5,316,431,192,305],[478,22,710,431,587,290],[880,25,1152,431,1016,275],
- [57,442,350,852,192,289],[458,439,754,852,587,290],[878,433,1180,853,1022,288],
- [48,854,396,1253,139,293],[470,974,729,1244,591,160],[832,967,1233,1248,1030,176]
-);
+// Calibrate from opaque hair-to-sole spans, not the transparent margins.
+// Equal scale on both axes around each pose's support point keeps feet grounded.
+const statureCm=[158,176];
+const modelScale=statureCm.map((cm,id)=>{
+ const [,top,,bottom,,h]=poses[id][0];
+ const guardPixels=[405,417][id];
+ return cm*1.78*(bottom-top)/(h*guardPixels)
+});
+for(const id of [0,1]){
+ const p=poses[id][18];
+ p[5]=statureCm[id]*1.84*(p[3]-p[1])/([401,427][id]*modelScale[id]);
+}
 function poseIndex(a){
  const m=a.act,k=m?.k;
  if(a.fall)return a.fall<6?3:a.fall<12?26:16;
@@ -655,14 +668,14 @@ function poseIndex(a){
 }
 function sprite(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
- const [x,y,r,b,base,height]=poses[id][n],s=height/(b-y),im=art[(id?'ping':'tang')+(1+Math.floor(n/9))];
+ const [x,y,r,b,base,height]=poses[id][n],s=height/(b-y),im=art[(id?'zp':'tang')+(1+Math.floor(n/9))];
  if(!ok(im))return;
  const still=n===0&&!m&&!a.walk,breath=still?Math.sin(clock*.004+a.i*1.5):0;
  const u=m?m.t-m.pre:0;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
  const draw=()=>c.drawImage(im,x,y,r-x,b-y,(x-base)*s,-height,(r-x)*s,height);
- c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);
+ c.save();c.translate(a.x,575-a.y);c.scale(a.f*modelScale[id],modelScale[id]);
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)
  }else{
@@ -715,7 +728,7 @@ function title(){
   glow(180,317,565,col+'b3');
   c.globalAlpha=.36;for(let j=0;j<60;j++){let y=(j*83+clock*.012)%760;poly(col,0,y,320+j*55%460,y-86,0,y+2+j%7)}c.globalAlpha=1;
   c.fillStyle='#080b1450';for(let j=0;j<68;j++)for(let i=0;i<29;i++){c.beginPath();c.arc(i*10+(j%2)*5,j*10,2.4-i*.078,0,pi*2);c.fill()}
-  if(ok(art.rivals)){
+  if(ok(id?art.pingFace:art.rivals)){
    bust(id,221,53+Math.sin(clock*.002+s)*2,492);
   }else{
    if(s){c.translate(490,0);c.scale(-1,1)}

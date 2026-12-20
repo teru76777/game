@@ -809,7 +809,21 @@ const tangOffsets={0:[-6,-2.8,.89],1:[-5,-1,.89],2:[-4,-3,.89],3:[-5,-1,.90],
     20:[-5,-1,.89],22:[-4,-1,.90],24:[-4,-3,.90],
     5:[-4,0,.90],8:[2,2,.91],11:[2,2,.92],16:[2,0,.93],
     17:[-1,2,.94],23:[-4,0,.90],25:[-2,0,.92],26:[0,2,.91]};
-const tangMount=tangRig.map((t,n)=>tangOffsets[n]||[-4,-1.5,.90]);
+// Each atlas cell has a different source-to-stage scale. Set the skull
+// length once, in stage units, and register every pose to the same joint.
+const tangHeadLength=52.4;
+function fitTangHead(n,length){
+ const [, ,y,,bottom,,height]=actionFrames[0][n];
+ const [,,size,pitch,,,,collar]=tangRig[n];
+ const [x,y0,original]=tangOffsets[n]||[-4,-1.5,.90];
+ const k=length*(bottom-y)/(height*modelScale[0]*size);
+ const diff=size*(k-original);
+ if(collar)return [x+diff*169/931,y0-diff*162/931,k];
+ // In prone and recoiling poses the anchor rotates with the shoulder.
+ const a=pitch*Math.PI/180;
+ return [x+.22*diff*Math.sin(a),y0-.22*diff*Math.cos(a),k]
+}
+const tangMount=tangRig.map((_,n)=>fitTangHead(n,tangHeadLength));
 function upperBody(g,images,part,rot){
  const [cx,cy,size,,,,,collar,,n]=part;
  const [ox,oy,k]=tangMount[n];

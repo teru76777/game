@@ -59,7 +59,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#44e2ff','#ff5949'],names=['堂堂','中平'],levels=['新手','標準','高手'],art={};
-for(const n of ['bust','stage','bodies','limbs']){art[n]=new Image();art[n].src=n+'.webp'}
+for(const n of ['bust','zhongping','stage','bodies','limbs']){art[n]=new Image();art[n].src=n+'.webp'}
 for(const name of [ 'cash','tea','wafer','bird','case','wine','flag','shroom','truck','keyboard','exam','badge','pill','yogurt','flash','heart','steak']){
  let im=art[name]=new Image();im.src='../'+name+'.webp';
 }
@@ -189,8 +189,8 @@ function guide(){book=!book;
 function pause(){paused=!paused;resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent='繼續對戰　Enter';beep('ui')}
 function home(){screen='menu';paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 function start(){
- if(!ok(art.stage)||!ok(art.bust)){
-   let need=[art.bust,art.stage,art.bodies,art.limbs].filter(im=>!ok(im)&&!im.complete&&im.decode);
+ if(!ok(art.stage)||!ok(art.bust)||!ok(art.zhongping)){
+   let need=[art.bust,art.zhongping,art.stage,art.bodies,art.limbs].filter(im=>!ok(im)&&!im.complete&&im.decode);
    if(need.length){
     if($('play').disabled)return;
     $('play').disabled=true;$('play').textContent='載入中…';
@@ -474,7 +474,14 @@ function word(t,x,y,size,color='#fff',align='center',slope=false,edge=0){
 }
 function glow(x,y,r,col){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');fill(g,x-r,y-r,r*2,r*2)}
 function thing(n,x,y,r,rot=0,flip=false){let im=art[n];if(!ok(im))return;c.save();c.translate(x,y);c.rotate(rot);if(flip)c.scale(-1,1);c.drawImage(im,-r,-r,2*r,2*r);c.restore()}
+// Contour in the original 1254 px portrait coordinates. Exclude the hood and neck.
+const pingFace=new Path2D('M217 0 H1038 V595 H919 L903 638 L875 698 L853 737 L795 789 L744 825 L683 846 L628 851 L551 839 L481 805 L415 750 L376 700 L350 650 L326 589 H217 Z');
 function portrait(id,x,y,h){
+ if(id===1&&ok(art.zhongping)){
+  c.save();c.translate(x,y);c.scale(h/850,h/850);c.translate(-627,-425);
+  c.imageSmoothingEnabled=true;c.clip(pingFace);c.drawImage(art.zhongping,0,0,1254,1254);
+  c.restore();return
+ }
  if(ok(art.bust)){
   c.save();c.translate(x,y);c.scale(h/(id?593:550),h/(id?593:550));c.translate(id?-1362:-439,id?-302:-274);
   let path=id?new Path2D('M1060 0 H1660 V430 L1595 430 L1550 580 L1405 622 L1190 523 L1118 382 Z'):new Path2D('M170 0 H705 V415 L607 546 L511 553 L365 497 L296 433 L251 449 Z');
@@ -640,7 +647,11 @@ function title(){
   glow(180,317,565,col+'b3');
   c.globalAlpha=.36;for(let j=0;j<60;j++){let y=(j*83+clock*.012)%760;poly(col,0,y,320+j*55%460,y-86,0,y+2+j%7)}c.globalAlpha=1;
   c.fillStyle='#080b1450';for(let j=0;j<68;j++)for(let i=0;i<29;i++){c.beginPath();c.arc(i*10+(j%2)*5,j*10,2.4-i*.078,0,pi*2);c.fill()}
-  if(ok(art.bust)){
+  if(id&&ok(art.zhongping)){
+   const bob=Math.round(Math.sin(clock*.003+s)*3);
+   c.imageSmoothingEnabled=false;
+   c.drawImage(art.zhongping,-26,58+bob,510,510);
+  }else if(ok(art.bust)&&(!id||art.zhongping.complete)){
    let bob=Math.round(Math.sin(clock*.003+s)*3);
    c.imageSmoothingEnabled=false;
    c.drawImage(art.bust,id?512:0,0,510,512,-35,53+bob,538,538);

@@ -117,12 +117,12 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　12</div>
+<div id="brand"> NIGHT CIRCUIT　/　13</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span>1P 鍵位</span><button id="layout"></button><span>1P 選手</span><button id="pick"></button><span>對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
 <div class="startButtons"><button class="act" id="play">開戰<small>ENTER　▶</small></button><button id="seeCombo">實戰示範 <kbd>F</kbd></button></div></div>
-<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div class="help" style="right:32px">← → 選模式　 W 換角　 E 對手　 Q 鍵位</div>
+<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div class="help" style="right:32px">← → 模式　W 換角　E 對手（可同角）　Q 鍵位</div>
 </div>
 <div id="lobby" class="layer shade" hidden><section id="roomPanel">
 <h2>房號連線</h2><p id="localKeys"></p>
@@ -182,9 +182,12 @@ const cmds=[['DF',0,'飛行道具'],['FDX',0,'對空'],['DB',0,'可續兩次'],[
 const net={active:false,guest:false,peer:null,conn:null,hold:false,gen:0,code:'',rtt:null};
 let mode=0,hero=0,rival=1,level=1,screen='menu',muted=false,book=false,paused=false,dummy=false;
 const fighterId=i=>i?rival:hero;
+// A mirror match shares the move set, never player identity or HUD colours.
+const sideTone=i=>hero===rival?i:fighterId(i);
+const sideName=i=>i?(mode===0?'CPU':'2P'):'1P';
+const matchName=a=>(hero===rival?sideName(a.i)+'　':'')+names[a.id];
 function selectFighter(id,side=0){
- if(side){if(id===hero)hero=rival;rival=id}
- else{if(id===rival)rival=hero;hero=id}
+ if(side)rival=id;else hero=id;
  options()
 }
 const cycleFighter=i=>selectFighter((fighterId(i)+1)%names.length,i);
@@ -232,11 +235,13 @@ function keyName(k){return ({ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',Arrow
 function drawGuide(){
  const live=screen==='fight'||screen==='done';
  $('board').innerHTML=[0,1].map(i=>{
-  const id=fighterId(i),p=mode===1||mode===3?i:0,face=live?actors[p].f:p?-1:1;
+  const id=fighterId(i),p=mode===1||mode===3?i:0;
+  const opposite=i&&p===0&&hero===rival;
+  const face=(live?actors[p].f:p?-1:1)*(opposite?-1:1);
   const k=keys[p].map(keyName),[up,left,down,right,lp,lk,hp,hk]=k;
   const f=face===1?right:left,b=face===1?left:right;
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
-  let role=(i?(mode===1||mode===3?'2P':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
+  let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
   let rows=cmds.map(([path,type,detail],j)=>{
    const text=id===2?(['近身踏步','對空','可續兩次','躍起下踢','近身撞擊','超必殺','超必殺','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
@@ -248,7 +253,7 @@ function drawGuide(){
   line([['站防',b],['蹲防',down+'+'+b],['跑步',f+' '+f],['後跳',b+' '+b],['跳躍',up]])+
   line([['翻滾',lp+'+'+lk],['防禦反擊 1氣',keyName(counterKey(p))],['吹飛',hp+'+'+hk],['爆氣',lp+'+'+lk+'+'+hp]])+
   line([['貼身投技',left+' 或 '+right+' + '+hp+' 或 '+hk],['大跳',down+'　'+up+'+'+f]]);
-  return '<section class="'+(['blue','red','gold'][id])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':'')+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+styles[id].keys.map(v=>k[v+4]).join(' › ')+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
+  return '<section class="'+(['blue','red','gold'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':'')+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+styles[id].keys.map(v=>k[v+4]).join(' › ')+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 方向已依面向調整。超必殺需一格氣，兩次下前請在 1.2 秒內完成。<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。受擊後持續按後可優先恢復防禦。'
@@ -498,11 +503,12 @@ function start(){
     return
    }
  }
- soundOn();beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
+ soundOn();if(mode===2)beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;
  newRound();keyset();syncMusic();if(wantReel&&mode===2)runReel();wantReel=false
 }
 function newRound(){
+ stopCall();lastCall='';
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
  actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:100,shotLock:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
@@ -511,9 +517,48 @@ $('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick
 for(let k of ['manual','close','help','book'])$(k).onclick=guide;
 $('stop').onclick=pause;$('again').onclick=()=>paused?pause():rematch();$('exit').onclick=home;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
-$('sound').onclick=$('audio').onclick=()=>{muted=!muted;for(let id of ['sound','audio'])$(id).textContent='音效　'+(muted?'關':'開');soundOn();beep('ui')};
+$('sound').onclick=$('audio').onclick=()=>{muted=!muted;if(muted)stopCall();for(let id of ['sound','audio'])$(id).textContent='音效　'+(muted?'關':'開');soundOn();beep('ui')};
 let ac,noise;
-function soundOn(){try{if(!ac){ac=new AudioContext();noise=ac.createBuffer(1,ac.sampleRate*.55,ac.sampleRate);let t=noise.getChannelData(0);for(let i=0;i<t.length;i++)t[i]=rnd(2)-1}ac.resume()}catch{}}
+function soundOn(){try{if(!ac){ac=new AudioContext();noise=ac.createBuffer(1,ac.sampleRate*.55,ac.sampleRate);let t=noise.getChannelData(0);for(let i=0;i<t.length;i++)t[i]=rnd(2)-1}ac.resume();prepareCalls()}catch{}}
+// Original announcer reel, indexed in seconds. Load once outside the combat loop.
+const callBytes=typeof fetch==='function'
+ ?fetch('arcade/ringside.mp3').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null):null;
+let callBuffer,decodingCalls=false,activeCall,lastCall='';
+function prepareCalls(){
+ if(!callBytes||decodingCalls)return;
+ decodingCalls=true;
+ callBytes.then(bytes=>bytes&&ac.decodeAudioData(bytes)).then(b=>{callBuffer=b}).catch(()=>{})
+}
+function stopCall(){
+ if(!activeCall)return;
+ const {source,level}=activeCall,now=ac.currentTime;
+ level.gain.setTargetAtTime(0,now,.005);source.stop(now+.026);activeCall=null
+}
+// Drive both the title and the voice from the round clock. Guests can skip
+// individual frames, so never depend on receiving a particular elapsed tick.
+function roundBanner(){
+ if(mode===2)return null;
+ if(phase==='intro'){
+   if(elapsed<48)return {text:'ROUND  '+round,age:elapsed,span:48,offset:(Math.min(round,6)-1)*1.2,duration:1.18};
+   return {text:'READY',age:elapsed-48,span:34,offset:7.2,duration:1.18}
+ }
+ if(phase==='play'&&elapsed<22)return {text:'GO!',age:elapsed,span:22,offset:8.4,duration:1.48};
+ if(phase==='end'&&elapsed>12)return {text:msg,age:elapsed-12,offset:msg==='K.O.'?9.9:null,duration:2.08};
+ return null
+}
+function announce(title){
+ if(!title||title.offset===null||screen!=='fight'||paused||book||net.hold)return;
+ const token=round+'-'+title.text;
+ if(token===lastCall)return;
+ if(muted||title.age>14){lastCall=token;return}
+ if(!callBuffer||!ac||ac.state!=='running')return;
+ stopCall();lastCall=token;
+ const source=ac.createBufferSource(),level=ac.createGain();
+ source.buffer=callBuffer;level.gain.value=.76;
+ source.connect(level).connect(ac.destination);
+ source.onended=()=>{if(activeCall?.source===source)activeCall=null};
+ source.start(0,title.offset,title.duration);activeCall={source,level}
+}
 function tone(a,b,t,gain,type='sine',delay=0){
  if(muted||!ac)return;let s=ac.currentTime+delay,g=ac.createGain(),o;
  if(type==='noise'){o=ac.createBufferSource();o.buffer=noise;let f=ac.createBiquadFilter();f.frequency.value=a;f.frequency.exponentialRampToValueAtTime(b,s+t);o.connect(f).connect(g)}
@@ -1190,7 +1235,7 @@ function physics(){
   if(o.clash||o.ripple||o.shatter)return tick-o.birth<o.life;
   o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;return --o.life>0&&(!o.water||o.y<579)});
  if(phase==='intro'){
-   if(elapsed===53)beep('start');
+   if(elapsed===53&&!callBuffer)beep('start');
    if(elapsed>=82){phase='play';elapsed=0}
    return
  }
@@ -1207,7 +1252,7 @@ function physics(){
  if(seconds<=0&&phase==='play')end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
-function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=names[actors[win].id]+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent='再戰一場　Enter';beep('start')}
+function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent='再戰一場　Enter';beep('start')}
 
 
 const fill=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
@@ -2109,7 +2154,7 @@ function title(){
  fill(grad(0,0,0,504,'#070b2700','#080a2a47','#09081bda'),0,0,1280,527);
  glow(638,218,344,'#bd3a9161');
  for(let i=0;i<2;i++){
-   const id=fighterId(i),color=id===2?'#ffbf50':id?'#ff6a34':'#50e7ff',alt=id===2?'#e04e05':id?'#ec1766':'#215aff';
+   const id=fighterId(i),tone=sideTone(i),color=tone===2?'#ffbf50':tone?'#ff6a34':'#50e7ff',alt=tone===2?'#e04e05':tone?'#ec1766':'#215aff';
    c.save();
    if(i){c.translate(1280,0);c.scale(-1,1)}
    glow(100,282,550,alt+'cf');glow(264,206,288,color+'91');
@@ -2151,7 +2196,7 @@ function title(){
  }
  for(let i=0;i<2;i++){
    const id=fighterId(i),tag=i?(mode===1||mode===3?'2P':mode===2?'練習':'CPU'):'1P';
-   const accent=id===2?colors[2]:id?'#ff8050':'#6becff';
+   const accent=['#6becff','#ff8050',colors[2]][sideTone(i)];
    c.save();c.translate(i?1080:200,445);c.rotate(-.077);
    slash(-119,3,249,49,0,'#060818',10);slash(-102,27,228,4,-.018,accent,31);
    word(tag,-57,1,20,accent,'center',true);word(names[id],33,0,34,'#fafaff','center',true);word(styles[id].type,5,44,19,accent,'center',true,4);c.restore()
@@ -2323,7 +2368,7 @@ function stage(){
  }
  c.globalAlpha=1;
  for(let a of actors){
-  const col=colors[a.id];c.save();c.translate(a.x,580);c.scale(1,.21);
+  const col=colors[sideTone(a.i)];c.save();c.translate(a.x,580);c.scale(1,.21);
   glow(0,0,152,col+(a.act?.superMove?'73':a.run?'47':'22'));c.restore()
  }
  for(let j=0;j<36;j++){
@@ -2737,7 +2782,7 @@ function plate(x,y,w,h,skew,color){
  poly(color,x+skew,y,x+w,y,x+w-skew,y+h,x,y+h)
 }
 function score(a,i){
- const id=a.id,col=colors[id],hot=a.hp<26,secondary=id===2?'#be4a0d':id?'#b51d41':'#2251b9';
+ const id=a.id,tone=sideTone(i),col=colors[tone],hot=a.hp<26,secondary=tone===2?'#be4a0d':tone?'#b51d41':'#2251b9';
  const x=i?1250:30,dir=i?-1:1,left=i?'right':'left',right=i?'left':'right';
  c.save();if(i){c.translate(1280,0);c.scale(-1,1)}
  poly('#030713c9',26,18,556,18,582,49,563,82,107,82,94,92,26,92);
@@ -2801,17 +2846,18 @@ function hud(){
     word(drill.feedback||(drill.t>=51?'現在按後！':drill.t>=36?'要出拳了…':'準備防禦　／　等對手出拳'),640,636,21,drill.t>=51?'#ffe498':'#fff','center',true);
    }else if(showcase&&n>=760){
     const id=actors[1].id;
-    word(names[id]+'　／　'+moveNames[id][5],640,636,22,'#ffe599','center',true)
+    word(matchName(actors[1])+'　／　'+moveNames[id][5],640,636,22,'#ffe599','center',true)
    }else if(showcase&&n>=680){
     const step=a.counter?'反擊命中':a.parried?'精準防禦　／　重拳反擊':showcase.defenseAt?'對手出拳　／　按後防禦':'衝刺近身　／　準備防禦';
-    word(names[a.id]+'　／　'+step,640,636,21,a.counter?'#ffda84':'#b6ecff','center',true)
+    word(matchName(a)+'　／　'+step,640,636,21,a.counter?'#ffda84':'#b6ecff','center',true)
    }else if(showcase&&n>=632){
-    word(actors.some(p=>p.id===2)?'小羊　／　翻滾閃避':moveNames[a.id][0]+'　×　'+moveNames[actors[1].id][0],640,636,22,'#b6ecff','center',true)
+    const roller=actors[1].id===2?actors[1]:a.id===2?a:null;
+    word(roller?matchName(roller)+'　／　翻滾閃避':moveNames[a.id][0]+'　×　'+moveNames[actors[1].id][0],640,636,22,'#b6ecff','center',true)
    }else if(showcase&&n>=328){
     let striker=n>=500?a:n>=415?actors[1]:a;
-    word(names[striker.id]+'　／　'+moveNames[striker.id][n>=500?5:0],640,636,22,'#ffe599','center',true)
+    word(matchName(striker)+'　／　'+moveNames[striker.id][n>=500?5:0],640,636,22,'#ffe599','center',true)
    }else if(showcase&&n>153){
-    word(names[actors[1].id]+'　／　'+moveNames[actors[1].id][6],640,636,23,'#fff','center',true);
+    word(matchName(actors[1])+'　／　'+moveNames[actors[1].id][6],640,636,23,'#fff','center',true);
    }else{
     word(progress&&a.classic?'近身四連擊':styles[a.id].chain,488,636,19,'#fff','center',true);
     for(let j=0;j<4;j++){
@@ -2831,6 +2877,24 @@ function hud(){
     else{if(c.measureText(raw).width>250)raw=values.slice(-5).map(s=>s.t).join(' ');word(raw,i?912:368,636,17,'#fff',i?'right':'left',false,4)}
     c.restore()
    }
+ }
+}
+// Slot markers use screen pixels so they stay legible across zooms and crossovers.
+function mirrorTags(camera,floor,lens){
+ for(const a of actors){
+   const i=a.i,col=colors[i],tag=sideName(i),w=tag==='CPU'?55:44;
+   const h=statureCm[a.id]*1.78*(a.fall?.42:a.roll?.57:a.crouch?.8:1);
+   const sx=640+(a.x-640+camera)*lens,top=floor-(a.y+h)*lens;
+   // Move alongside an airborne fighter when the life bars cover the head.
+   const side=top<146?(sx<122?1:sx>1158?-1:sign(a.x-actors[1-i].x)||(i?1:-1)):0;
+   const x=clamp(sx+side*100,36,1244),y=side?Math.max(139,top+62):top-29;
+   c.save();c.translate(Math.round(x),Math.round(y));
+   plate(-w/2-2,-13,w+4,27,6,'#070b1bee');
+   plate(-w/2,-11,w,22,5,col);
+   word(tag,0,1,16,'#060f22','center',true);
+   if(side)poly(col,-side*(w/2+2),-6,-side*(w/2+2),6,-side*(w/2+11),0);
+   else poly(col,-7,14,7,14,0,21);
+   c.restore()
  }
 }
 // Freeze the action on the actual stage. Derive the whole shot from the
@@ -3024,17 +3088,18 @@ function fight(delta=1000/60){
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
  for(const scene of storms)stormLayer(scene,false);
  for(const hit of contacts)shock(hit,false);
-  const car=actors.find(f=>f.id===0&&f.act?.k==='ultra'&&!f.act.blocked);
-  const phone=actors.find(f=>f.id===1&&f.act?.k==='ultra'&&!f.act.blocked);
+ // Both players can start the same super on the same frame. Render each
+ // prop with its own caster, keeping a connecting truck between fighters.
+ const supers=actors.filter(f=>f.act?.k==='ultra'&&!f.act.blocked);
+ const car=supers.find(f=>f.id===0&&(f.act.lock||f.act.finishing));
  if(shot){
-  sprite(actors[1-shot.a.i]);casting(shot,false);sprite(shot.a);casting(shot,true)
-  }else if(car&&(car.act.lock||car.act.finishing)){
-    sprite(car);freight(car,actors[1-car.i]);sprite(actors[1-car.i])
-  }else{
-    if(car)freight(car,actors[1-car.i]);
-    for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f)
-  }
-  if(phone)handset(phone,actors[1-phone.i]);
+   sprite(actors[1-shot.a.i]);casting(shot,false);sprite(shot.a);casting(shot,true)
+ }else{
+   for(const f of supers)if(f.id===0&&f!==car)freight(f,actors[1-f.i]);
+   if(car){sprite(car);freight(car,actors[1-car.i]);sprite(actors[1-car.i])}
+   else for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f)
+ }
+ for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
  for(const o of balls)if(o.k!=='storm')projectile(o);
  for(const scene of storms)stormLayer(scene,true);
  drawFx();for(const hit of contacts){burningHit(hit);shock(hit,true)}
@@ -3050,21 +3115,28 @@ function fight(delta=1000/60){
   c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=lens;c.fillRect(0,0,1280,720);c.restore()
  }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
- if(peak<.86){c.save();c.globalAlpha=1-smooth(peak/.86);hud();c.restore()}
+ if(peak<.86){
+   c.save();c.globalAlpha=1-smooth(peak/.86);hud();
+   if(hero===rival&&!cut&&phase!=='end')mirrorTags(sceneCam,sceneY,lens);
+   c.restore()
+ }
  if(peak>0){
   fill('#060712',0,0,1280,35*peak);fill('#060712',0,720-44*peak,1280,44*peak);
   if(!ko&&h?.combo>1&&peak>.55){c.save();c.globalAlpha=smooth((peak-.55)/.45);const x=h.owner?1238:42;word(h.combo+' HITS',x,107,46,'#ffdf75',h.owner?'right':'left',true,6);c.restore()}
  }
- if(phase==='intro'||phase==='end'&&elapsed>12){
-   let done=phase==='end',first=elapsed<48,txt=done?msg:first?'ROUND  '+round:'FIGHT';
-   let age=done?elapsed-12:first?elapsed:elapsed-48;
-   let v=reduceMotion?1:smooth(age/8+.12);
-   let out=done?1:1-smooth((age-(first?37:23))/10);
-   c.save();c.globalAlpha=v*out;c.translate(640,342);c.rotate(-.049);
-   c.scale(1+(1-v)*.26,1+(1-v)*.26);
-   const col=done?'#ffb438':first?'#fbfcff':'#ffd361';
-   poly(grad(-570,0,570,0,'#05081800','#070814c9','#050818ef','#070814c9','#05081800'),-600,-67,610,-83,561,67,-610,85);
-   word(txt,0,0,done?149:first?78:119,col,'center',true,10);
+ const banner=roundBanner();announce(banner);
+ if(banner){
+   const {text:txt,age,span}=banner,done=phase==='end',go=phase==='play';
+   const v=reduceMotion?1:smooth(age/(go?4:8)+.16);
+   const out=done?1:1-smooth((age-span+10)/10);
+   c.save();c.globalAlpha=v*out;c.translate(640,go?167:342);c.rotate(-.049);
+   const size=(go?.63:1)*(1+(1-v)*.26)*(1+(1-out)*.12);
+   c.scale(size,size);
+   const col=done?'#ffb438':go?'#ffd361':'#fbfcff';
+   const width=go?285:580;
+   poly(grad(-width,0,width,0,'#05081800','#070814c9','#050818ef','#070814c9','#05081800'),-width,-67,width,-83,width,67,-width,85);
+   word(txt,0,0,done?149:go?135:phase==='intro'&&elapsed<48?78:110,col,'center',true,10);
+   plate(-131,64,262,4,10,'#ffe38d');c.restore()
    plate(-131,64,262,4,10,'#ffe38d');c.restore()
  }
 
@@ -3076,6 +3148,7 @@ const music=typeof Audio==='function'?new Audio('rain-street.mp3'):null;
 let musicOn=true;
 if(music){music.loop=true;music.preload='none';music.volume=.29}
 function syncMusic(){
+ if(screen!=='fight'||book||paused||net.hold)stopCall();
  if(!music)return;
  if(!musicOn||screen!=='fight'||book||paused||net.hold){music.pause();return}
  music.play().catch(()=>{})
@@ -3085,8 +3158,8 @@ $('musicTop').onclick=$('musicFight').onclick=()=>{
 };
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;
- $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 房主選手　'+names[hero]+'　對　'+names[rival];
- $('roomStatus').textContent=message||'建立房間後，把房號傳給朋友即可。';
+ $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 房主選角　1P '+names[hero]+'　對　2P '+names[rival];
+ $('roomStatus').textContent=message||(hero===rival?'同角對戰請雙方使用第 13 版以上。':'建立房間後，把房號傳給朋友即可。');
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -3173,7 +3246,7 @@ function attach(conn,gen){
   if(op==='join'&&!net.guest&&!net.active&&typeof v==='boolean'){
    net.other=v;sendNet(['begin',hero,arrowMode,rival]);beginNet();return
   }
-  if(op==='begin'&&net.guest&&!net.active&&[0,1,2].includes(v)&&[0,1,2].includes(data[3])&&v!==data[3]&&typeof w==='boolean'){
+  if(op==='begin'&&net.guest&&!net.active&&[0,1,2].includes(v)&&[0,1,2].includes(data[3])&&typeof w==='boolean'){
    hero=v;rival=data[3];net.other=w;beginNet();return
   }
   if(!net.active)return;

@@ -143,7 +143,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　15.4</div>
+<div id="brand"> NIGHT CIRCUIT　/　15.5</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -567,7 +567,7 @@ function start(){
 function newRound(){
  stopCall();lastCall='';
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
- actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:round>1?actors[i].meter:0,shotLock:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
+ actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:round>1?actors[i].meter:0,shotLock:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;options();if(i===3)roomMenu()});
 $('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};
@@ -934,12 +934,14 @@ function begin(a,b,q){
  const flare=a.id===2&&k==='storm';
  if(air&&(sp&&!flare||k==='max'||k==='roll'||a.airUsed))return false;
  let old=a.act;
+ const pursuitCancel=!!(old?.hit&&b.knock&&b.y>26&&b.juggle>0&&
+   old.t>=old.pre+old.active-2&&!sp&&!superMove&&['jab','kick','cross','high','upper'].includes(k));
  const [route,classic]=sequence(a,b,old,k,air);
  const finalKick=route===4;
  if(old){
   if(old.k==='reversal'||old.k==='grab')return false;
   const linked=old.k==='chain'&&k==='chain'&&a.chain<3&&old.t>=11;
-  if(!linked&&!(route>1&&old.t>=old.pre+2)&&!(old.hit&&((!old.sp&&k!=='roll'&&k!=='max'&&(sp||light(old.k)&&old.t>=Math.max(7,old.pre+2)))||old.sp&&superMove&&!old.superMove)))return false
+  if(!linked&&!pursuitCancel&&!(route>1&&old.t>=old.pre+2)&&!(old.hit&&((!old.sp&&k!=='roll'&&k!=='max'&&(sp||light(old.k)&&old.t>=Math.max(7,old.pre+2)))||old.sp&&superMove&&!old.superMove)))return false
  }
  const cancelled=!!old&&old.hit&&(route>1||sp||superMove);
  if(k==='roll'){
@@ -980,6 +982,7 @@ function begin(a,b,q){
    if(classic){pre=8;launch=13;push=14;dmg=13}
    else launch=[15,8,18][id]
  }
+ if(pursuitCancel){pre=Math.min(pre,6);active=Math.max(active,5)}
  if(cancel)pre=2;
  if(drive){pre=10;reach=187;dmg=13;stun=25;post=23;push=11;dust(a);pads[a.i].run=false}
  let enhanced=superMove&&a.max>0,extension=superMove&&b.stun>0&&a.combo>0&&a.ct>0;
@@ -1011,7 +1014,10 @@ function begin(a,b,q){
  if(finalKick&&classic)label(a,idKick[a.id]);if(!superMove)beep('swing',a.x,a.f);return true
 }
 function impact(a,b,m,dir,px,py){
- if(b.inv||b.wake||b.knock||b.fall||b.hp<=0)return false;
+ // A launcher exposes one direct-contact pursuit. Projectiles and supers
+ // cannot spend it, and the follow-up always ends in a knockdown.
+ const pursuit=!!(b.knock&&b.y>26&&b.juggle>0&&m===a.act&&!m.superMove&&!m.ember&&m.k!=='grab');
+ if(b.inv||b.wake||b.fall||b.hp<=0||b.knock&&!pursuit)return false;
  let low=m.low,over=m.over,def=b.guard&&!b.stun&&!b.y&&!b.act&&(!low||b.crouch)&&(!over||!b.crouch)&&m.k!=='grab';
  const multi=m.k==='ultra'||m.k==='spin'&&a.id!==2||m.k==='storm'||isTwin(m);
  const fin=multi&&m.count+1>=(m.k==='ultra'?ultraHits(m):isTwin(m)?2:m.k==='spin'?(a.id===1?2:3):stormHits(m));
@@ -1045,7 +1051,7 @@ function impact(a,b,m,dir,px,py){
    return true
  }
  m.clean=true;
- let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||b.act&&(b.act.t<b.act.pre||b.act.t>=b.act.pre+b.act.active),combo=b.stun>0&&a.ct>0&&!riposte;
+ let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||b.act&&(b.act.t<b.act.pre||b.act.t>=b.act.pre+b.act.active),combo=pursuit||b.stun>0&&a.ct>0&&!riposte;
  if(!m.ember&&m.superMove&&m.count===1)m.extension=!!combo;
  a.combo=combo&&(!m.ember||m.extension||m.count>1)?a.combo+1:1;a.ct=61;
  a.strikeStep=combo||m.route===1?m.route||0:0;a.strikeTick=tick;a.classic=m.classic;
@@ -1054,20 +1060,24 @@ function impact(a,b,m,dir,px,py){
  const scaling=m.superMove&&!m.extension
    ?Math.max(.72,1-.065*(a.combo-1))
    :Math.max(.38,1-.11*(a.combo-1));
- const amount=m.ember?emberDamage(m,fin):Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)));
+ const amount=m.ember?emberDamage(m,fin):Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)*(pursuit?.72:1)));
  a.buff=false;b.hp=Math.max(0,b.hp-amount);b.wait=25;b.act=null;b.guard=false;b.crouch=false;b.block=0;b.run=false;b.jt=0;b.back=0;
  // Drop attacks buffered before the hit. While the defender keeps holding
  // back, later mashing during hitstun cannot steal the first guard frame.
  pads[b.i].queue=null;pads[b.i].press=[];
  b.stun=(m.far?13:m.stun)+(counter?4:0)+(m.route===2?3:0);b.brace=b.stun+5;b.vx=dir*(fin?14:m.push*(m.attenuation??1));b.f=-dir;
- if(launch||b.y>0){b.vy=launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock}
+ if(launch||b.y>0){
+   b.vy=pursuit?clamp(launch*.48||6.8,6.8,8.4):launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock;
+   if(launch&&!pursuit)b.juggle=1
+ }
+ if(pursuit){b.juggle=0;b.knock=true;b.vx=dir*Math.max(8.5,m.push*.84);a.chase=30;a.chaseAt=tick}
  if(m.flare&&!fin&&b.y>0)b.vy=1.8;
  if(m.k==='chain'&&m.count===1&&a.chain===3){burst(px,py,a.id===2?'#ff8438':a.id?'#76dbff':'#d71442',27)}
   if(!m.superMove&&m.k!=='reversal')energy(a,amount+(m.far?0:6));energy(b,m.ember?(fin?8:3):8);
  if(m.k==='ultra'&&!fin){m.lock=true;m.touch=tick;if(a.id===1)b.x=clamp(a.x+dir*144,93,1187);b.vx=0;b.y=b.vy=0}
  if(counter){a.counter=35}
  recordContact(a,b,m,dir,px,py,fin,heavy,false);
- b.contact.counter=counter;b.contact.riposte=riposte;
+ b.contact.counter=counter;b.contact.riposte=riposte;b.contact.airChase=pursuit;
  shake=heavy?5:1.6;stop=m.finalKick?13:m.superMove?(m.count===1?7:m.k==='ultra'&&m.count===ultraHits(m)-1?6:3):heavy?8:multi?2:m.k==='kick'?5:3;
  if(counter){shake=Math.max(shake,riposte?5.8:3.8);stop=Math.max(stop,10)}
  burst(px,py,heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
@@ -1509,7 +1519,7 @@ function step(a,b){
  if(p.reversal){p.reversal=false;begin(a,b,{kind:'reversal'})}
  const rising=a.fall===1;
  let wasStun=a.stun;
- for(let x of ['shotLock','wake','wait','max','stun','brace','block','fall','inv','roll','ct','mt','link','land','back','counter','parried','cancel'])if(a[x]>0)a[x]--;
+ for(let x of ['shotLock','wake','wait','max','stun','brace','block','fall','inv','roll','ct','mt','link','land','back','counter','parried','cancel','chase'])if(a[x]>0)a[x]--;
  if(rising){a.wake=10;a.ai=0}
  if((wasStun||a.brace)&&p.x*a.f<0){p.queue=null;p.press=[]}
  if(!a.wait)a.trail=Math.max(a.hp,a.trail-1);
@@ -1546,7 +1556,7 @@ function step(a,b){
    if(a.jt)a.jt++;
    a.vy-=a.jt?.385*178/60:.94;a.y+=a.vy;
   if(a.y<=0){
-    a.y=a.vy=a.vx=a.jt=0;a.airUsed=false;a.land=a.act?.air&&a.act.hit?1:2;dust(a);
+    a.y=a.vy=a.vx=a.jt=0;a.airUsed=false;a.juggle=0;a.land=a.act?.air&&a.act.hit?1:2;dust(a);
     if(a.knock){a.knock=false;a.fall=14;a.inv=0;a.stun=0;shake=6;if(a.contact?.kind!=='grab')beep('slam',a.x)}
     if(a.act?.air||a.act?.k==='rise')a.act=null;
   }
@@ -2900,11 +2910,11 @@ function shock(h,front){
  if(h.guard){guardFlare(h,age,front);return}
  const normal=!h.special&&!h.ember&&['jab','cross','kick','high','low','lowjab','sweep','upper','accent','blow','reversal'].includes(h.kind);
  if(normal&&front)strikeFlare(h,age);
- if(normal&&!h.counter&&age>=(h.heavy||h.kind==='sweep'?14:8))return;
- const s=h.special,big=h.heavy||h.perfect||h.counter,steel=h.perfect||h.counter||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
+ if(normal&&!h.counter&&!h.airChase&&age>=(h.heavy||h.kind==='sweep'?14:8))return;
+ const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase,steel=h.perfect||h.counter||h.airChase||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
  const wet=h.hero===1&&h.kind==='wave',wine=!h.hero&&h.kind==='chain',cold=h.hero===1&&h.kind==='storm';
- const hue=h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
- const energy=s?1.52:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
+ const hue=h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
+ const energy=s?1.52:h.airChase?1.2:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
  c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
  if(!front){
   c.globalCompositeOperation='lighter';
@@ -2921,6 +2931,12 @@ function shock(h,front){
   c.arc(0,0,24+age*(h.riposte?7.2:5.8),-.68,pi+.52);c.stroke();
   c.rotate(.78);c.globalAlpha*=.76;c.lineWidth=Math.max(.8,3.5-age*.15);
   c.beginPath();c.moveTo(-19-age*2.2,-52);c.lineTo(27+age*5.7,49);c.stroke();c.restore()
+ }
+ if(h.airChase&&age<20){
+  const fade=sat(1-age/20),lift=28+age*5.4;
+  c.save();c.globalAlpha=fade*(reduceMotion?.28:.7);c.lineCap='round';
+  c.strokeStyle='#9de8ff';c.lineWidth=Math.max(1,5.4-age*.19);c.beginPath();c.arc(2,9,lift,-2.72,-.45);c.stroke();
+  c.strokeStyle='#ffd170';c.lineWidth=Math.max(.8,3.1-age*.1);c.beginPath();c.arc(-7,13,lift*.72,-2.48,-.28);c.stroke();c.restore()
  }
  for(let j=0;j<11;j++){
   const phase=j*2.4+seed(h.at+j),dist=grow*(47+seed(j+9)*59),f=energy*(7+seed(j)*20)+grow*23;
@@ -3335,6 +3351,7 @@ function score(a,i){
  }
  if(a.parried)word('PERFECT',x,236,22,'#a0efff',left,true,5);
  else if(a.counter>0)word('COUNTER',x,236,22,'#ffbd67',left,true,5);
+ else if(a.chase>0)word('AIR CHASE',x,236,20,'#a5ebff',left,true,5);
  else if(a.cancel>0)word('CANCEL',x,236,20,'#8deeff',left,true,5);
  c.save();if(i){c.translate(1280,0);c.scale(-1,1)}
  plate(19,615,328,43,14,'#020713e6');
@@ -4115,7 +4132,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent='本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 15.4 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 15.5 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent='返回選單　Esc'
 }
@@ -4142,7 +4159,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v7-'+net.code;
+const roomId=()=> 'tp-night-circuit-v8-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4302,7 +4319,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.4 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 15.5 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

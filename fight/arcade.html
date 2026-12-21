@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.11</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.12</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -4402,33 +4402,57 @@ function flameSpan(o){
 let warmTile=0;
 const fireTiles=[],vortex=new Float32Array(128*128);
 for(let j=0;j<vortex.length;j++)vortex[j]=seed(j+824)-.5;
+// Keep the exact noise samples and RGBA formula. The cold-cache path
+// does roughly 107,000 noise lookups per tile; avoid repeated global Math
+// lookups, division, and clamping in the innermost loop.
+const fireFloor=Math.floor,fireMax=Math.max,fireMin=Math.min;
+const fireSat=v=>v<0?0:v>1?1:v;
 function eddy(x,y){
- const i=Math.floor(x),j=Math.floor(y),u=x-i,v=y-j;
+ const i=fireFloor(x),j=fireFloor(y),u=x-i,v=y-j;
  const x0=i&127,x1=(i+1)&127,y0=(j&127)*128,y1=((j+1)&127)*128;
  return (1-v)*(vortex[x0+y0]*(1-u)+vortex[x1+y0]*u)+v*(vortex[x0+y1]*(1-u)+vortex[x1+y1]*u)
+}
+const fireW=176,fireH=152;
+let fireBase=null;
+function fireBasis(){
+ // Lazily share the time-independent values across all 24 animation frames.
+ if(fireBase)return fireBase;
+ const xs=new Float64Array(fireW),ys=new Float64Array(fireH),shape=new Float64Array(fireW*fireH),edge=new Float64Array(fireW*fireH);
+ for(let i=0;i<fireW;i++)xs[i]=i/fireW;
+ for(let j=0,k=0;j<fireH;j++){
+   const y=ys[j]=j/fireH,Y=y*2-1,curve=Y*Y;
+   for(let i=0;i<fireW;i++,k++){
+     const x=xs[i],X=x-.72+.18*curve;
+     shape[k]=fireMax(1-13*X*X-curve*1.44,.8-5*(x-.47)**2-3.6*(Y-.3*(x-.5))**2);
+     // Preserve multiplication order in the pixel loop for identical rounding.
+     edge[k]=fireSat(17*fireMin(y,1-y));
+   }
+ }
+ return fireBase={xs,ys,shape,edge}
 }
 function fireTile(time){
  const n=reduceMotion?0:Math.floor(time*.68)%24;
  if(fireTiles[n])return fireTiles[n];
- const tile=document.createElement('canvas'),w=176,h=152;
+ const tile=document.createElement('canvas'),w=fireW,h=fireH;
  tile.width=w;tile.height=h;
  const g=tile.getContext('2d'),img=g.createImageData(w,h),p=img.data;
  const dx=Math.cos(n*pi/12)*1.64,dy=Math.sin(n*pi/12)*1.64;
+ const {xs,ys,shape,edge}=fireBasis();
+ // Local aliases prevent context-global lookups inside every pixel.
+ const sample=eddy,clip=fireSat;
  for(let j=0,k=0;j<h;j++){
-   const y=j/h,Y=y*2-1,curve=Y*Y;
-   for(let i=0;i<w;i++,k+=4){
-     const x=i/w,X=x-.72+.18*curve;
-     const swirl=eddy(6*x+dx,4*y+dy);
+   const y=ys[j];
+   for(let i=0;i<w;i++,k++){
+     const x=xs[i];
+     const swirl=sample(6*x+dx,4*y+dy);
      const u=11*x+1.45*swirl+dy,v=9*y+dx+2*swirl;
-     const noise=.48*swirl+.31*eddy(u,v)+.19*eddy(u*2.8,v*2.8)+.10*eddy(u*6,v*6);
-     const blade=1-13*X*X-curve*1.44;
-     const plume=.8-5*(x-.47)**2-3.6*(Y-.3*(x-.5))**2;
-     const heat=Math.max(blade,plume)+noise*1.94;
+     const noise=.48*swirl+.31*sample(u,v)+.19*sample(u*2.8,v*2.8)+.10*sample(u*6,v*6);
+     const heat=shape[k]+noise*1.94;
      if(heat<-.35)continue;
-     const glow=sat((heat+.06)*1.9);
-     p[k]=39+216*glow;p[k+1]=14+240*sat((heat-.18)*1.38);
-     p[k+2]=24+203*sat((heat-.5)*1.85);
-     p[k+3]=246*sat((heat+.35)*2.85)*sat(13*x)*sat(14*(1-x))*sat(17*Math.min(y,1-y))
+     const glow=clip((heat+.06)*1.9),q=k*4;
+     p[q]=39+216*glow;p[q+1]=14+240*clip((heat-.18)*1.38);
+     p[q+2]=24+203*clip((heat-.5)*1.85);
+     p[q+3]=246*clip((heat+.35)*2.85)*clip(13*x)*clip(14*(1-x))*edge[k]
    }
  }
  g.putImageData(img,0,0);return fireTiles[n]=tile

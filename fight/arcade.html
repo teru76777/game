@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -995,7 +995,7 @@ const flameMoves={
  wave:[10,6,17,177,11,21,7,0,146],rise:[6,13,24,149,14,26,8,17,181],
  chain:[7,5,17,174,7,20,4,0,138],spin:[21,10,15,195,13,21,8,8,63],
  rush:[11,14,23,143,14,23,8,9,135],item:[8,13,20,174,5,18,2,0,139],
- storm:[13,1,31,0,5,19,4,0,115],ultra:[20,27,21,0,1,18,0,0,125]
+ storm:[13,1,31,0,5,19,4,0,115],ultra:[20,33,21,0,1,18,0,0,238]
 };
 const ultraHits=m=>m.limit||(m.enhanced?12:9);
 const chargeFrames=48;
@@ -1369,9 +1369,16 @@ function emberDamage(m,fin){
  if(fin)return m.extension?3:6;
  return 1+Number(m.enhanced&&m.count%(m.extension?8:4)===0)
 }
-// Height above the floor at 60 Hz, shared by flight, collision and the wake.
-const flickX=74;
-function cinderHeight(t){return flameMoves.ultra[8]+t*(5.4-.245*t)}
+// One high arc for the pinch, projectile, swept collisions and wake. Apex
+// 255.85 at tick 7 stays inside standing reach. A crouch can slip under it.
+const flickX=74,flickTravel=559; // Preserve the original horizontal reach.
+function cinderHeight(t){return flameMoves.ultra[8]+t*(5-.35*t)}
+function flickRecovery(m){
+ // Physics enters recovery immediately. Keep the remaining wrist motion
+ // on its original live-frame clock when blocked or intercepted up close.
+ m.flickSkip=m.pre+m.active-m.t;
+ m.t=m.pre+m.active
+}
 function emberContact(o,b){
  const a=o.a,m=a.act,f=o.f;
  if(!m?.ember||m.birth!==o.birth||m.lock||m.spent||b.inv||b.wake||b.fall||b.knock||b.caught||b.hp<=0)return;
@@ -1379,10 +1386,11 @@ function emberContact(o,b){
  o.ttl=0;m.spent=true;
  m.contactFrame=tick;m.catchX=x;m.catchY=y;
  if(b.guard&&!b.stun&&!b.y&&!b.act){
-   m.blocked=true;m.t=m.pre+m.active;
+   m.blocked=true;flickRecovery(m);
    b.block=9;b.vx=f*3;energy(b,8);
    recordContact(a,b,m,f,x,y,false,false,true);
-   burst(x,y,'#8bdaff',9,.77,-f);beep('guard',x,f);stop=5;shake=2;
+   const point=guardPoint(b);
+   burst(point.x,point.y,'#8bdaff',9,.77,-f);beep('guard',x,f);stop=5;shake=2;
    return
  }
  const gap=(b.x-a.x)*f;
@@ -1473,7 +1481,7 @@ function emberAttack(a,b,m){
  if(++m.t===m.pre){
    const h=cinderHeight(0),origin=a.x;
    balls.push({a,k:'ultra',superMove:true,ember:true,birth:m.birth,origin,x:origin+f*flickX,
-     f,h,speed:21.5,ttl:m.active,r:16,cd:0,t:0});
+     f,h,speed:flickTravel/(m.active-1),ttl:m.active,r:16,cd:0,t:0});
    beep('swing',origin,f)
  }
  if(m.t>=m.pre+m.active+m.post)a.act=null
@@ -1581,6 +1589,20 @@ function collisionFlash(a,b,u){
    left:a.ttl?null:projectileKey(a),right:b.ttl?null:projectileKey(b)});
  shake=Math.max(shake,heavy?5:2.6);beep(heavy?'breakMetal':'clash',x);
 }
+// Only order contacts already accepted in this tick. Crossing at different
+// heights lets both shots reach a fighter, but a flick can lock or be
+// interrupted. Resolve the first entry into the same hurtbox used below.
+function shotEntry(o){
+ const b=actors[1-o.a.i],air=b.jt&&b.y>0;
+ const edge=o.flare?o.r+48:air?51:o.r+51;
+ const horizontal=((b.x-o.x0)*o.f-edge)/o.speed;
+ const top=b.y+(isSliding(b)?100:b.crouch?140:245);
+ const margin=o.flare?141+55*o.charge/chargeFrames:o.r;
+ const below=o.flare?flameSpan(o).top-o.h-9:air?(o.superMove?25:17):o.r;
+ const dh=o.h-o.h0;
+ const vertical=dh>0?(b.y-below-o.h0)/dh:dh<0?(top+margin-o.h0)/dh:0;
+ return clamp(Math.max(horizontal,vertical),0,1)
+}
 function projectiles(){
  if(!balls.length)return;
  for(const o of balls){
@@ -1605,13 +1627,22 @@ function projectiles(){
  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
   const a=balls[i],b=balls[j];
   if(a.a.i===b.a.i||a.ttl<=0||b.ttl<=0)continue;
-  const u=firstTouch(a,b);
+  // At point blank, simultaneous flicks can cross between the two hands
+  // before the first free-flight step. Meet halfway instead of awarding
+  // the rush to whichever player was stepped first.
+  const crossed=a.ember&&b.ember&&a.t===1&&b.t===1&&a.f!==b.f&&
+    (b.origin-a.origin)*a.f>0&&(a.x0-b.x0)*a.f>0;
+  const u=crossed?0:firstTouch(a,b);
   if(u!==null)pairs.push(a.f>0?{a,b,u}:{a:b,b:a,u})
  }
  pairs.sort((l,r)=>l.u-r.u);
  for(const {a,b,u} of pairs)if(a.ttl>0&&b.ttl>0)collisionFlash(a,b,u);
- for(const o of balls){
+ // At an exact tie resolve an incoming strike before granting rush immunity.
+ const shots=balls.length>1&&balls.some(o=>o.ember&&o.ttl>0)
+   ?balls.slice().sort((a,b)=>shotEntry(a)-shotEntry(b)||Number(!!a.ember)-Number(!!b.ember)):balls;
+ for(const o of shots){
   if(o.ttl<=0||o.cd>0)continue;
+  if(o.ember&&o.a.act?.birth!==o.birth){o.ttl=0;continue}
   const b=actors[1-o.a.i];
   const lift=b.jt&&b.y>0;
    const span=o.flare?flameSpan(o):null;
@@ -1638,7 +1669,7 @@ function projectiles(){
  for(const o of balls)if(o.ember&&(o.ttl<=0||o.x< -80||o.x>1360)){
    const m=o.a.act;
    if(m?.ember&&m.birth===o.birth&&!m.spent){
-     m.spent=true;m.t=m.pre+m.active
+     m.spent=true;flickRecovery(m)
    }
  }
  balls=balls.filter(o=>o.ttl>0&&o.x>-80&&o.x<1360)
@@ -2532,7 +2563,7 @@ function poseIndex(a){
      if(left===1&&[5,8,13,18].includes(m.count))return 20;
      return emberBeats[m.count-1][0]
    }
-   return m.t<m.pre+7?18:19
+   return flickAge(m)<7?18:19
  }
  if(cut?.i===a.i&&m?.superMove){
    const t=castProgress();
@@ -2708,11 +2739,12 @@ function sprite(a){
  }
  const height=fr[6];
  const u=m?m.t-m.pre:0;
+ const flick=fr===smokingFrame?flickTime(m):null;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
  const draw=()=>{
    paintFrame(c,fr,rotation);
-   if(fr===smokingFrame&&ok(art['yang-motion']))emberGesture(m)
+   if(flick!==null&&ok(art['yang-motion']))emberGesture(flick)
  };
  // Free jumps can cross over the rival. Turn the artwork immediately,
  // without reversing attack direction, velocity, inputs or hit detection.
@@ -2737,6 +2769,13 @@ function sprite(a){
    }
    c.translate(advance,0);if(still)c.rotate(.008*breath);
    followThrough(a,n,m,u,height);
+   if(flick!==null&&!reduceMotion){
+     // Draw the shoulder back on the inhale; lead the snap with the elbow.
+     // Feet stay planted and the hand is back in world alignment on release.
+     const coil=smooth(flick/8)*(1-smooth((flick-14)/5));
+     const shift=smooth((flick-19)/2)*(1-smooth((flick-21)/6));
+     c.transform(1,0,.028*coil-.035*shift,1,0,0)
+   }
    if(a.knock&&a.y&&n!==16){c.translate(0,-height*.49);c.rotate(-.24-clamp((13-a.vy)*.025,0,.7));c.translate(0,height*.49)}
    if(a.y&&m?.air&&n!==27&&!m.flare){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
  }
@@ -3062,14 +3101,17 @@ function glint(x,y,dx,dy,w,color){
 function guardPoint(b){
  const h=b.contact;
  if(!h?.guard||tick-h.at>10)return h;
- // Ranged hits and props retain their own trajectory and collision point.
- if(!['jab','kick','cross','high','low','sweep','lowjab','upper','accent','blow','reversal'].includes(h.kind))return h;
+ // Catch a high flick on the braced forearm. Keep descending shots at
+ // their actual lower contact point, even if the guard input changes later.
+ const highFlick=h.ember&&575-h.y>=174;
+ if(!highFlick&&!['jab','kick','cross','high','low','sweep','lowjab','upper','accent','blow','reversal'].includes(h.kind))return h;
  const age=tick-h.at,low=h.low&&h.kind!=='lowjab';
  // Let the light travel with the forearm during block pushback, then
  // extinguish it before another pose can take the hand away.
  const shin=[46,53,62],arm=[56,51,44],duck=[43,48,42];
- const offset=(low?shin:b.crouch?duck:arm)[b.id];
- const height=low?clamp(575-h.y,34,63):b.crouch?clamp(575-h.y,106,144):
+ const crouching=b.crouch&&!highFlick;
+ const offset=(low?shin:crouching?duck:arm)[b.id];
+ const height=low?clamp(575-h.y,34,63):crouching?clamp(575-h.y,106,144):
   clamp(575-h.y,[175,189,207][b.id],[230,247,259][b.id]);
  const attached=b.block||h.perfect&&age<=9;
  if(!attached&&age>4)return h;
@@ -3820,20 +3862,28 @@ function emberSmoke(x,y,size,t,alpha){
  }
  c.restore()
 }
-// Local to the photographed shoulder. The filter, pinch, wrist and cuff
-// stay connected through the draw, underhand flick and open follow-through.
-const buttLength=32,releaseX=(flickX-buttLength/2)/modelScale[2],releaseY=-cinderHeight(0)/modelScale[2];
+// End the gesture exactly on the projectile's initial pose, including pitch.
+const buttLength=32,flickAngle=-.23;
+const releaseX=(flickX-buttLength*.5*Math.cos(flickAngle))/modelScale[2];
+const releaseY=(-cinderHeight(0)-buttLength*.5*Math.sin(flickAngle))/modelScale[2];
+function flickAge(m){return m.t-m.pre-(m.flickSkip||0)}
+function flickTime(m){
+ const start=m.pre<=4?11:0;
+ return m.t<m.pre?start+(19-start)*m.t/(m.pre-1):20+Math.min(6,flickAge(m))
+}
 const drawKeys=[
  // frame, filter x/y, paper angle, wrist angle, elbow x/y
- [0,56,-199,-.42,1.83,50,-161],
- [3,32,-235,-.21,1.29,61,-170],
- [5,16,-249,.07,.93,57,-180],
- [11,16,-249,.07,.93,57,-180],
- [14,56,-217,.32,1.9,50,-161],
- [17,28,-142,.62,3.12,37,-174],
- [19,releaseX,releaseY,0,3.65,34,-174],
- [22,86,-148,-.48,3.39,46,-174],
- [26,73,-193,-.32,2.74,46,-164]
+ [0,43,-202,-.54,1.7,44,-151],
+ [3,27,-239,-.18,1.31,61,-163],
+ [5,17,-249,.08,1.07,64,-177],
+ [11,17,-249,.13,1.02,65,-180],
+ [14,35,-244,.31,1.54,67,-180],
+ [16,32,-234,.58,1.91,62,-173],
+ [18,42,-228,.16,2.14,61,-173],
+ [19,releaseX,releaseY,flickAngle,2.38,66,-176],
+ [21,82,-242,-.32,2.85,77,-187],
+ [23,87,-237,-.16,2.89,77,-185],
+ [26,68,-211,.31,2.45,62,-165]
 ];
 function coatSegment(x,y,ex,ey,r,cuff){
  const len=Math.hypot(ex-x,ey-y);
@@ -3858,44 +3908,68 @@ function coatSegment(x,y,ex,ey,r,cuff){
  }
  c.restore()
 }
-function emberGesture(m){
- const held=m.t<m.pre,quick=m.pre<=4;
- const t=held?(quick?11:0)+(quick?8:19)*m.t/(m.pre-1):20+Math.min(6,m.t-m.pre);
+function emberGesture(t){
+ const held=t<20;
  let i=1;while(t>drawKeys[i][0])i++;
  const p=drawKeys[i-1],q=drawKeys[i],s=smooth((t-p[0])/(q[0]-p[0]));
  const mix=j=>p[j]+s*(q[j]-p[j]);
  const x=mix(1),y=mix(2),angle=mix(3),w=mix(4),ex=mix(5),ey=mix(6);
- const gx=x+9*Math.cos(angle),gy=y+9*Math.sin(angle),wx=gx+22*Math.cos(w),wy=gy+22*Math.sin(w);
- const open=smooth((t-19)/2),heat=.49+.51*Math.sin(pi*sat((t-3)/11));
+ const gx=x+9*Math.cos(angle),gy=y+9*Math.sin(angle),wx=gx+24*Math.cos(w),wy=gy+24*Math.sin(w);
+ const open=smooth((t-19)/1.6)*(1-smooth((t-23)/4));
+ const inhale=smooth((t-3)/5)*(1-smooth((t-11)/4)),heat=.32+.68*inhale;
+ if(!reduceMotion&&inhale>0){
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha*=inhale;
+   glow(20,-248,30,'#ff662a69');
+   const sx=12+9*smooth((t-5)/7);
+   glint(sx+2,-260,4,1,1.2,'#ffe0a4');glow(sx,-260,6,'#ff8d38c9');
+   c.restore()
+ }
  coatSegment(21,-219,ex,ey,18,false);
  coatSegment(ex,ey,wx,wy,16,true);
  c.save();c.translate(gx,gy);c.rotate(w);
- const skin=grad(0,-8,0,9,'#9c6551','#e4b398','#ffdbc1','#b97e65','#684034');
- oval(skin,15,0,11,8);
- function finger(sx,sy,tx,ty,r){
-   c.lineCap='round';c.beginPath();c.moveTo(sx,sy);
-   c.quadraticCurveTo((sx+tx)/2-2,sy,tx,ty);
-   c.lineWidth=r+1;c.strokeStyle='#66392dba';c.stroke();
-   c.lineWidth=r;c.strokeStyle='#d49d80';c.stroke();
-   c.lineWidth=r*.55;c.strokeStyle='#ffddbf9f';c.stroke()
+ const skin=grad(0,-9,1,9,'#805245','#c6866a','#eab194','#f3bda0','#c68970','#623a30');
+ c.fillStyle=skin;c.beginPath();c.moveTo(25,-7);
+ c.bezierCurveTo(19,-6,13,-12,8,-7);c.lineTo(5,3);
+ c.quadraticCurveTo(9,11,17,8);c.lineTo(25,6);c.fill();
+ function finger(sx,sy,kx,ky,tx,ty,r){
+   c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(sx,sy);
+   c.quadraticCurveTo(kx,ky,tx,ty);
+   c.lineWidth=r+.75;c.strokeStyle='#613930b8';c.stroke();
+   c.lineWidth=r;c.strokeStyle=grad(sx,sy,tx,ty,'#c99071','#f7c6a6','#da9c80','#f8d0af');c.stroke();
+   c.lineWidth=r*.32;c.strokeStyle='#fff4cb58';c.stroke();
+   oval('#ffd5bd91',tx,ty,r*.34,r*.26)
  }
- finger(14,-4,9-open*8,-7-open*3,4.3);
- finger(13,-1,6-open*10,-4-open*2,4.6);
- finger(12,1,-2-open*6,-2-open,4.8);
+ // Ring and little fingers stay curled while the index snaps past the thumb.
+ finger(14,-5,6,-10,9-open,-4,4.1);
+ finger(12,-2,3,-8,6-open*2,-1,4.6);
+ finger(13,0,3-open*4,-4,-1-open*5,-2+open*2,4.9);
  c.restore();
  if(held){
    const len=buttLength/modelScale[2];
    cigarette(x,y,len,angle,heat);
-   if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.3,t*.06,.71)
+   if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.24+.09*heat,t*.048,.72)
  }
  c.save();c.translate(gx,gy);c.rotate(w);
- finger(11,4,-1-open*9,2+open*5,4.6);
- finger(18,5,8,6+open*4,5.8);
+ finger(12,4,4-open*5,6,-2-open*9,1+open*6,4.7);
+ finger(18,5,12,9+open*3,5+open*4,3+open*8,5.6);
  c.restore();
- if(!reduceMotion&&t>11&&t<23)emberSmoke(25+(t-11)*3,-249-(t-11)*1.2,.36,t*.033,.45*Math.sin(pi*(t-11)/12))
+ if(reduceMotion)return;
+ if(t>11){
+   const u=(t-11)/16;
+   c.save();c.translate(20+u*25,-249-4*u);c.rotate(.96-u*.48);
+   emberSmoke(0,0,.12+u*.38,t*.038,.56*Math.sin(pi*u));c.restore()
+ }
+ if(t>=18&&t<24){
+   const k=1-Math.abs(t-20)/4;
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha*=k;
+   const x1=gx+13,y1=gy-3;
+   sweepStroke(31,-217,63,-211,x1,y1,k*3,grad(31,-217,x1,y1,'#ff540000','#ff8e4166','#ffe5b1d4'));
+   if(t>=19)glow(x1,y1,17,'#ff8e3969');
+   c.restore()
+ }
 }
 function drawCinder(o){
- const t=o.t,rot=.49*t,yaw=.21*t;
+ const t=o.t,rot=flickAngle+.49*t,yaw=.21*t;
  c.save();c.globalAlpha*=sat(o.ttl/3);
  c.save();c.translate(o.x,575);c.scale(o.f,.14);
  c.globalAlpha*=sat(1.36-o.h/225);
@@ -3905,12 +3979,13 @@ function drawCinder(o){
  c.save();c.globalCompositeOperation='screen';
  // The quadratic control point makes the ribbon run through the actual
  // midpoint of the previous flight segment, even across the apex.
- const span=Math.min(t,reduceMotion?3:17),dx=o.speed*span;
+ // Keep the ribbon beyond the fingertips until the hand retracts.
+ const span=Math.min(Math.max(0,t-1.6),reduceMotion?3:17),dx=o.speed*span;
  const dy=o.h-cinderHeight(t-span),by=2*(o.h-cinderHeight(t-span*.5))-.5*dy;
  sweepStroke(0,0,-dx*.5,by,-dx,dy,7,grad(0,0,-dx,0,'#ff590dae','#ff48096b','#ff380000'));
  sweepStroke(0,0,-dx*.5,by,-dx,dy,2.3,grad(0,0,-dx,0,'#ffe09af5','#ffab37a8','#ff682411'));
- if(!reduceMotion)for(let i=0;i<13;i++){
-   const r=(seed(i)+t*.138)%1,age=span*r,w=3+seed(i+27)*14;
+ if(!reduceMotion&&span>0)for(let i=0;i<13;i++){
+   const r=(seed(i)+t*.138)%1,age=span*r,w=Math.min(3+seed(i+27)*14,dx-o.speed*age);
    glint(-o.speed*age,o.h-cinderHeight(t-age)+(seed(i+48)-.5)*r*24,
      w,w*(cinderHeight(t-age)-cinderHeight(t-age+1))/o.speed,1.6-r,i%2?'#ffdc71':'#ff5114')
  }
@@ -3919,6 +3994,7 @@ function drawCinder(o){
 }
 // A near throw can connect before its first rendered projectile frame.
 function cinderImpact(a,m){
+ if(m.blocked)return; // The guard crescent already lights the contact.
  const age=tick-m.contactFrame;
  // The butt arcs back off the opponent while Yang dashes into the elbow.
  // The palm catches the falling spark on the brief stop before hit two.
@@ -3940,7 +4016,7 @@ function cinderImpact(a,m){
  }
  if(!(age>=0&&age<9))return;
  c.save();c.translate(m.catchX,m.catchY);c.globalAlpha=1-smooth((age-3)/6);
- glow(0,0,54,m.blocked?'#85dfff9f':'#ff5b16c9');
+ glow(0,0,54,'#ff5b16c9');
  c.restore()
 }
 function emberTrail(a,m){
@@ -4449,7 +4525,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 16.0 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 16.1 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4476,7 +4552,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v13-'+net.code;
+const roomId=()=> 'tp-night-circuit-v14-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4636,7 +4712,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 16.0 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 16.1 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.13</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.14</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -3406,14 +3406,31 @@ function shock(h,front){
   c.strokeStyle='#9de8ff';c.lineWidth=Math.max(1,5.4-age*.19);c.beginPath();c.arc(2,9,lift,-2.72,-.45);c.stroke();
   c.strokeStyle='#ffd170';c.lineWidth=Math.max(.8,3.1-age*.1);c.beginPath();c.arc(-7,13,lift*.72,-2.48,-.28);c.stroke();c.restore()
  }
- if(h.ko&&age<28){
-  const fade=1-smooth(age/28),radius=32+age*7.1;
-  c.save();c.rotate(h.angle*.22);c.globalAlpha=fade*(reduceMotion?.3:.78);c.lineCap='round';
-  c.strokeStyle='#fff4c8';c.lineWidth=Math.max(1.1,7-age*.2);c.beginPath();c.arc(0,0,radius,-.84,pi+.52);c.stroke();
-  c.strokeStyle='#ffad45';c.lineWidth=Math.max(.8,3.8-age*.11);c.beginPath();c.arc(0,0,radius*.74,-2.65,.64);c.stroke();
-  for(let j=0;j<(reduceMotion?3:8);j++){
-   const a=-1.72+j*.43,v=53+age*(3.8+seed(j+41)*2.6);
-   glint(Math.cos(a)*v,Math.sin(a)*v,Math.cos(a)*(23+age*2.4),Math.sin(a)*(23+age*2.4),1.2+seed(j+8)*2.1,j%3?'#fff5d0':'#ff9d3d')
+ if(h.ko&&age<22){
+  // The finish vents outwards from the actual hit, rather than putting
+  // a uniform ring over the fighters. The white core dies before release.
+  const life=1-smooth(age/22),open=1-(1-sat((age+1)/15))**3;
+  const force=h.superMove?1.12:1;
+  c.save();c.rotate(h.angle);c.globalCompositeOperation='screen';
+  if(age<6){
+   c.globalAlpha=(1-smooth(age/6))*(reduceMotion?.24:.78);
+   c.save();c.scale(1,.14);glow(7,0,116*force,'#fff5b8e6');c.restore()
+  }
+  // Offset the trailing fragments along the force direction. Each shard
+  // burns down and tapers into a thin ember, never extends below the floor.
+  for(let j=0;j<(reduceMotion?4:14);j++){
+   const v=seed(h.at+j*29),side=j%2?1:-1;
+   const angle=side*(.16+seed(j+44)*1.31)-(j%7===0?pi:0);
+   const reach=(42+v*115)*force*(.29+.71*open);
+   const dx=Math.cos(angle)*reach,dy=Math.sin(angle)*reach;
+   if(Math.sin(h.angle)*dx+Math.cos(h.angle)*dy>575-h.y)continue;
+   const lead=.16+open*.69,tail=lead*.68;
+   c.globalAlpha=life*(reduceMotion?.42:.76)*(.65+.35*v);
+   sweepStroke(dx*tail,dy*tail,dx*lead,dy*lead,dx,dy,
+     (2.4+v*4.4)*(1-open*.73),j%3?'#ffb04c':'#fff6d2');
+   if(!reduceMotion&&j%3===0){
+    c.globalAlpha*=.68;glint(dx*1.06,dy*1.06,dx*.067,dy*.067,1.2+v,'#ffe8a0')
+   }
   }
   c.restore()
  }
@@ -4754,8 +4771,8 @@ function fight(delta=1000/60){
   c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=halo;c.fillRect(0,0,1280,720);c.restore()
  }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
- if(matte<.86||ko){
-   c.save();c.globalAlpha=ko?Math.max(.76,1-smooth(matte/.86)):1-smooth(matte/.86);hud();
+ if(matte<.86&&!ko){
+   c.save();c.globalAlpha=1-smooth(matte/.86);hud();
    if(hero===rival&&!cut&&phase!=='end')mirrorTags(sceneCam,sceneY,lens);
    c.restore()
  }
@@ -4763,10 +4780,26 @@ function fight(delta=1000/60){
   fill('#060712',0,0,1280,35*matte);fill('#060712',0,720-44*matte,1280,44*matte);
   if(!ko&&h?.combo>1&&matte>.55){c.save();c.globalAlpha=smooth((matte-.55)/.45);const x=h.owner?1238:42;word(h.combo+' HITS',x,107,46,'#ffdf75',h.owner?'right':'left',true,6);c.restore()}
  }
+ // On a KO the zero life bar and round result have priority over the
+ // cinematic matte. They stay fully legible even on the freeze frame.
+ if(ko)hud();
  // Spread cold flame texture generation across live frames of the move.
  if(!reduceMotion&&warmTile<24&&actors.some(f=>f.act?.ember))fireTile(Math.ceil(warmTile++/.68));
  const banner=roundBanner();announce(banner);
- if(banner){
+ if(banner&&ko){
+   // Put the KO announcement in the empty space between the power meters,
+   // not across the last contact, launched body or face. The result and
+   // existing announcer timing still use the authoritative round clock.
+   const age=banner.age,appear=reduceMotion?1:smooth((age+1)/5);
+   const size=reduceMotion?1:1+.19*(1-smooth(age/14));
+   c.save();c.translate(640,646);c.scale(size,size);c.globalAlpha=appear;
+   const w=148;
+   poly(grad(-w,0,w,0,'#090b1700','#080b19d9','#080b19f5','#080b19d9','#090b1700'),
+     -w,-32,w,-38,w,30,-w,36);
+   word('K.O.',0,-2,64,grad(0,-29,0,26,'#fff9db','#ffd574','#e7882b'),'center',true,6);
+   plate(-81,31,162,3,6,'#ffda83');
+   c.restore()
+ }else if(banner){
    const {text:txt,age,span}=banner,done=phase==='end',go=phase==='play';
    const v=reduceMotion?1:smooth(age/(go?4:8)+.16);
    const out=done?1:1-smooth((age-span+10)/10);

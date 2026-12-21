@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.5</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.6</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2596,7 +2596,7 @@ function poseIndex(a){
    if(m.finishing)return m.count===m.limit?(m.t-m.pre-m.active<11?5:19):emberBeats[m.count-1][0];
    if(m.lock){
      if(!m.count){
-       if(!m.pace)return m.t<m.pre+7?18:19;
+       if(!m.pace)return flickAge(m)<flickFollow?18:19;
        return m.pace<m.approach-1&&abs(m.from-m.goal)>33?9:14
      }
      const left=m.next-m.pace;
@@ -2606,7 +2606,7 @@ function poseIndex(a){
      if(left===1&&[5,8,13,18].includes(m.count))return 20;
      return emberBeats[m.count-1][0]
    }
-   return flickAge(m)<7?18:19
+   return flickAge(m)<flickFollow?18:19
  }
  if(cut?.i===a.i&&m?.superMove){
    const t=castProgress();
@@ -2743,26 +2743,47 @@ function actorFrame(id,n,view){
  return n===0&&view!==null?restFrames[id][view]:actionFrames[id][n]
 }
 // The far arm is drawn separately for this pose, including in the rim-light mask.
-const smokingFrame=actionFrames[2][18].slice();
+const smokingFrame=actionFrames[2][18].slice(),pocketFrame=smokingFrame.slice();
+// Keep the wide planted stance. Use the pocket portrait only above the belt,
+// with its glasses hand masked out, for the chin-up draw before the throw.
+function pocketCoat(ctx){
+ const [key,x,y,r,b,axis,h]=actionFrames[2][17],scale=h/(b-y);
+ ctx.save();ctx.translate(-2,10);
+ ctx.beginPath();ctx.moveTo(-86,-325);ctx.lineTo(10,-325);
+ ctx.lineTo(16,-290);ctx.lineTo(13,-280);ctx.lineTo(14,-264);
+ ctx.lineTo(30,-254);ctx.lineTo(34,-214);ctx.lineTo(45,-152);
+ ctx.lineTo(62,-113);ctx.lineTo(35,-128);ctx.lineTo(28,-145);
+ ctx.lineTo(12,-153);ctx.lineTo(-19,-150);ctx.lineTo(-40,-120);
+ ctx.lineTo(-64,-101);ctx.lineTo(-56,-145);ctx.lineTo(-85,-155);
+ ctx.closePath();ctx.clip();
+ ctx.drawImage(art[key],x,y,r-x,b-y,(x-axis)*scale,-h,(r-x)*scale,h);
+ ctx.restore()
+}
 function paintFrame(ctx,fr,rotation){
  const [key,x,y,right,baseY,axis,h]=fr;
  const im=art[key];if(!ok(im))return;
  if(fr[7]&&ok(art.heads)&&ok(art.tangCollar))return drawClassic(ctx,im,fr,rotation);
  const w=right-x,span=baseY-y,scale=h/span;
- if(fr===smokingFrame){
+ if(fr===pocketFrame){
+   ctx.save();ctx.beginPath();ctx.moveTo(-146,2);ctx.lineTo(-146,-80);
+   ctx.lineTo(-48,-165);ctx.lineTo(30,-162);ctx.lineTo(69,-109);
+   ctx.lineTo(155,-107);ctx.lineTo(155,2);ctx.closePath();ctx.clip()
+ }else if(fr===smokingFrame){
    ctx.save();ctx.beginPath();ctx.moveTo(-145,-315);ctx.lineTo(36,-315);
-   ctx.lineTo(36,-216);ctx.lineTo(31,-192);ctx.lineTo(38,-168);ctx.lineTo(155,-149);
+   ctx.lineTo(36,-222);ctx.lineTo(30,-196);ctx.lineTo(38,-168);ctx.lineTo(155,-149);
    ctx.lineTo(155,1);ctx.lineTo(-145,1);ctx.closePath();ctx.clip()
  }
  ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h);
- if(fr===smokingFrame)ctx.restore()
+ if(fr===pocketFrame){ctx.restore();pocketCoat(ctx)}
+ else if(fr===smokingFrame)ctx.restore()
 }
 function spriteView(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
  const still=!m&&!a.walk&&(n===0||n===18),breath=still?Math.sin(clock*.004+a.i*1.5):0;
  const walking=a.walk&&!a.block&&!(a.contact?.perfect&&tick-a.contact.at<=9)&&!m&&!a.y&&!a.stun&&!a.roll&&!a.fall&&!a.back&&!a.crouch;
  let fr=actionFrames[id][n];
- if(m?.ember&&n===18&&!m.count)fr=smokingFrame;
+ const flick=m?.ember&&n===18&&!m.count?flickTime(m):null;
+ if(flick!==null)fr=flick<17&&ok(art.yang)?pocketFrame:smokingFrame;
  if(still&&(n===0||id!==2))fr=id?restFrames[id][readyView(a)]:restFrames[0][0];
  if(id===1&&walking){
    const step=Math.floor(tick/(a.run?4:7))%4;
@@ -2782,7 +2803,9 @@ function spriteView(a){
  }
  const height=fr[6];
  const u=m?m.t-m.pre:0;
- const flick=fr===smokingFrame?flickTime(m):null;
+ // Fold the arm on point-blank blocks. In open space the empty hand can
+ // finish the sweep without covering the opponent after the butt is gone.
+ const room=flick!==null&&flick>=20?smooth((abs(actors[1-a.i].x-a.x)-158)/92):1;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
  // Free jumps can cross over the rival. Turn the artwork immediately,
@@ -2790,7 +2813,7 @@ function spriteView(a){
  const rising=a.roll>0&&a.roll<4&&n===3;
  const carry=a.caught&&throwView(a);
  const face=carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
- return {m,k,id,n,still,breath,fr,rotation,height,u,flick,advance,carry,face}
+ return {m,k,id,n,still,breath,fr,rotation,height,u,flick,room,advance,carry,face}
 }
 function placeSprite(a,v){
  const {m,id,n,still,breath,height,u,flick,carry,face}=v;
@@ -2814,11 +2837,11 @@ function placeSprite(a,v){
    c.translate(advance,0);if(still)c.rotate(.008*breath);
    followThrough(a,n,m,u,height);
    if(flick!==null&&!reduceMotion){
-     // Draw the shoulder back on the inhale; lead the snap with the elbow.
-     // Feet stay planted and the hand is back in world alignment on release.
-     const coil=smooth(flick/8)*(1-smooth((flick-14)/5));
-     const shift=smooth((flick-19)/2)*(1-smooth((flick-21)/6));
-     c.transform(1,0,.028*coil-.035*shift,1,0,0)
+     // Wind away, then drive over the front foot. Both soles stay planted.
+     // The transform is neutral on the exact transfer to the live projectile.
+     const coil=smooth(flick/10)*(1-smooth((flick-15)/4));
+     const drive=smooth((flick-19)/6)*(1-smooth((flick-28)/6));
+     c.transform(1,0,.051*coil-.068*drive*v.room,1,0,0)
    }
    if(a.knock&&a.y&&n!==16){c.translate(0,-height*.49);c.rotate(-.24-clamp((13-a.vy)*.025,0,.7));c.translate(0,height*.49)}
    if(a.y&&m?.air&&n!==27&&!m.flare){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
@@ -2826,7 +2849,7 @@ function placeSprite(a,v){
 }
 function spriteBody(v){
  paintFrame(c,v.fr,v.rotation);
- if(v.flick!==null&&ok(art['yang-motion']))emberGesture(v.flick)
+ if(v.flick!==null&&ok(art['yang-motion']))emberGesture(v.flick,v.room)
 }
 // Mirror across the world floor, NOT the leaning character's local axis.
 // All reflections are painted before either fighter, including in cross-ups.
@@ -3964,24 +3987,37 @@ function emberSmoke(x,y,size,t,alpha){
 const buttLength=32,flickAngle=-.23;
 const releaseX=(flickX-buttLength*.5*Math.cos(flickAngle))/modelScale[2];
 const releaseY=(-cinderHeight(0)-buttLength*.5*Math.sin(flickAngle))/modelScale[2];
+const flickFollow=15;
 function flickAge(m){return m.t-m.pre-(m.flickSkip||0)}
 function flickTime(m){
  const start=m.pre<=4?11:0;
- return m.t<m.pre?start+(19-start)*m.t/(m.pre-1):20+Math.min(6,flickAge(m))
+ return m.t<m.pre?start+(19-start)*m.t/(m.pre-1):20+clamp(flickAge(m),0,flickFollow-1)
 }
 const drawKeys=[
- // frame, filter x/y, paper angle, wrist angle, elbow x/y
- [0,43,-202,-.54,1.7,44,-151],
- [3,27,-239,-.18,1.31,61,-163],
- [5,17,-249,.08,1.07,64,-177],
- [11,17,-249,.13,1.02,65,-180],
- [14,35,-244,.31,1.54,67,-180],
- [16,32,-234,.58,1.91,62,-173],
- [18,42,-228,.16,2.14,61,-173],
- [19,releaseX,releaseY,flickAngle,2.38,66,-176],
- [21,82,-242,-.32,2.85,77,-187],
- [23,87,-237,-.16,2.89,77,-185],
- [26,68,-211,.31,2.45,62,-165]
+ // Frame, filter or extended knuckle, paper pitch, wrist bearing, elbow.
+ // Inhale with the other hand in the pocket. Lift the elbow to load the
+ // wrist at the temple, then lead with the shoulder, opening the fingers last.
+ [0,44,-213,-.69,1.64,48,-167],
+ [3,21,-253,-.34,1.19,63,-188],
+ [5,6,-268,-.1,1.04,62,-196],
+ [11,6,-268,-.05,1.08,63,-198],
+ [14,23,-275,-.49,1.31,70,-210],
+ [16,24,-277,-.65,1.41,71,-218],
+ [17,32,-256,-.44,1.63,69,-196],
+ [18,39,-235,-.12,1.97,62,-182],
+ [19,releaseX,releaseY,flickAngle,2.38,55,-171],
+ [20,60,-225,-.27,2.56,51,-168],
+ [21,69,-225,-.22,2.72,47,-169],
+ [22,79,-224,-.15,2.89,46,-176],
+ [23,90,-222,-.08,3.06,48,-184],
+ [24,102,-222,-.04,3.28,55,-193],
+ [25,114,-222,-.02,3.46,62,-203],
+ [26,125,-220,0,3.63,71,-213],
+ [27,134,-216,0,3.71,78,-219],
+ [29,136,-212,0,3.67,79,-217],
+ [31,107,-201,.04,3.01,72,-183],
+ [33,68,-208,-.09,2.09,60,-166],
+ [34,55,-220,-.23,1.62,52,-166]
 ];
 function coatSegment(x,y,ex,ey,r,cuff){
  const len=Math.hypot(ex-x,ey-y);
@@ -3995,6 +4031,10 @@ function coatSegment(x,y,ex,ey,r,cuff){
  c.translate(len,0);c.scale((len+r)/61,r/17);c.rotate(.34);
  c.drawImage(art['yang-motion'],1034,913,93,114,-92,-44,93,114);
  c.restore();
+ // Wrap a warm key light around the sleeve so the shoulder blends into the lapel.
+ c.save();c.clip();
+ fill(grad(-r,0,len,0,cuff?'#ffbc6517':'#ffbc6533','#ffab4817','#ff943800'),-r,-r,len+r,r*2);
+ c.restore();
  for(let j=0;j<4;j++){
    const s=len*(.17+j*.18);
    c.beginPath();c.moveTo(s-6,-r*.72);c.quadraticCurveTo(s+9,-r*.4,s+6,r*.55);
@@ -4006,41 +4046,44 @@ function coatSegment(x,y,ex,ey,r,cuff){
  }
  c.restore()
 }
-function emberGesture(t){
+function emberGesture(t,room){
  const held=t<20;
  let i=1;while(t>drawKeys[i][0])i++;
  const p=drawKeys[i-1],q=drawKeys[i],s=smooth((t-p[0])/(q[0]-p[0]));
  const mix=j=>p[j]+s*(q[j]-p[j]);
- const x=mix(1),y=mix(2),angle=mix(3),w=mix(4),ex=mix(5),ey=mix(6);
+ const tuck=(1-room)*smooth((t-19)/4)*(1-smooth((t-30)/4));
+ const bend=(j,target)=>mix(j)*(1-tuck)+target*tuck;
+ const x=bend(1,54),y=bend(2,-208),angle=mix(3),w=bend(4,2.55),ex=bend(5,51),ey=bend(6,-163);
  const gx=x+9*Math.cos(angle),gy=y+9*Math.sin(angle),wx=gx+24*Math.cos(w),wy=gy+24*Math.sin(w);
- const open=smooth((t-19)/1.6)*(1-smooth((t-23)/4));
+ const open=smooth((t-19)/1.5)*(1-smooth((t-29)/5))*(1-tuck*.8);
  const inhale=smooth((t-3)/5)*(1-smooth((t-11)/4)),heat=.32+.68*inhale;
  if(!reduceMotion&&inhale>0){
    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=inhale;
-   glow(20,-248,30,'#ff662a69');
-   const sx=12+9*smooth((t-5)/7);
-   glint(sx+2,-260,4,1,1.2,'#ffe0a4');glow(sx,-260,6,'#ff8d38c9');
+   glow(12,-267,30,'#ff662a69');
+   const sx=2+8*smooth((t-5)/7);
+   glint(sx+2,-278,4,1,1.2,'#ffe0a4');glow(sx,-278,6,'#ff8d38c9');
    c.restore()
  }
- coatSegment(21,-219,ex,ey,18,false);
+ const drive=smooth((t-17)/7)*(1-smooth((t-29)/5))*(1-tuck);
+ coatSegment(20+7*drive,t<17?-232:-219,ex,ey,18,false);
  coatSegment(ex,ey,wx,wy,16,true);
  c.save();c.translate(gx,gy);c.rotate(w);
- const skin=grad(0,-9,1,9,'#805245','#c6866a','#eab194','#f3bda0','#c68970','#623a30');
+ const skin=grad(0,-9,1,9,'#542f2b','#a56351','#d79c83','#eab295','#b2755c','#613a32');
  c.fillStyle=skin;c.beginPath();c.moveTo(25,-7);
  c.bezierCurveTo(19,-6,13,-12,8,-7);c.lineTo(5,3);
- c.quadraticCurveTo(9,11,17,8);c.lineTo(25,6);c.fill();
+ c.quadraticCurveTo(9,11,17,8);c.lineTo(25,6);c.quadraticCurveTo(28,1,25,-7);c.fill();
  function finger(sx,sy,kx,ky,tx,ty,r){
    c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(sx,sy);
    c.quadraticCurveTo(kx,ky,tx,ty);
    c.lineWidth=r+.75;c.strokeStyle='#613930b8';c.stroke();
-   c.lineWidth=r;c.strokeStyle=grad(sx,sy,tx,ty,'#c99071','#f7c6a6','#da9c80','#f8d0af');c.stroke();
-   c.lineWidth=r*.32;c.strokeStyle='#fff4cb58';c.stroke();
+   c.lineWidth=r;c.strokeStyle=grad(sx,sy,tx,ty,'#b17454','#eab28e','#cf9679','#ffd0a7');c.stroke();
+   c.lineWidth=r*.24;c.strokeStyle='#fff4cb40';c.stroke();
    oval('#ffd5bd91',tx,ty,r*.34,r*.26)
  }
  // Ring and little fingers stay curled while the index snaps past the thumb.
  finger(14,-5,6,-10,9-open,-4,4.1);
  finger(12,-2,3,-8,6-open*2,-1,4.6);
- finger(13,0,3-open*4,-4,-1-open*5,-2+open*2,4.9);
+ finger(13,0,3-open*5,-3,-1-open*3,-2-open*4,4.9);
  c.restore();
  if(held){
    const len=buttLength/modelScale[2];
@@ -4048,21 +4091,22 @@ function emberGesture(t){
    if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.24+.09*heat,t*.048,.72)
  }
  c.save();c.translate(gx,gy);c.rotate(w);
- finger(12,4,4-open*5,6,-2-open*9,1+open*6,4.7);
- finger(18,5,12,9+open*3,5+open*4,3+open*8,5.6);
+ finger(12,4,4-open*5,6,-2-open*8,1+open*1.7,4.7);
+ finger(18,5,12,9+open,5+open,3+open*5,5.6);
  c.restore();
  if(reduceMotion)return;
- if(t>11){
+ if(t>11&&t<27){
    const u=(t-11)/16;
-   c.save();c.translate(20+u*25,-249-4*u);c.rotate(.96-u*.48);
+   c.save();c.translate(13+u*45,-268-10*u);c.rotate(.96-u*.48);
    emberSmoke(0,0,.12+u*.38,t*.038,.56*Math.sin(pi*u));c.restore()
  }
- if(t>=18&&t<24){
-   const k=1-Math.abs(t-20)/4;
+ if(t>=17&&t<25){
+   // A thin ember traces the wrist sweep and dies as the hand opens.
+   const k=smooth((t-16)/4)*(1-smooth((t-20)/5));
    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=k;
-   const x1=gx+13,y1=gy-3;
-   sweepStroke(31,-217,63,-211,x1,y1,k*3,grad(31,-217,x1,y1,'#ff540000','#ff8e4166','#ffe5b1d4'));
-   if(t>=19)glow(x1,y1,17,'#ff8e3969');
+   const x1=gx-10*Math.cos(w),y1=gy-10*Math.sin(w);
+   sweepStroke(25,-260,36,-213,x1,y1,k*3,grad(25,-260,x1,y1,'#ff540000','#ff8e4166','#ffe5b1d4'));
+   if(t>=19)glow(x1,y1,13,'#ff8e3969');
    c.restore()
  }
 }
@@ -4078,7 +4122,8 @@ function drawCinder(o){
  // The quadratic control point makes the ribbon run through the actual
  // midpoint of the previous flight segment, even across the apex.
  // Keep the ribbon beyond the fingertips until the hand retracts.
- const span=Math.min(Math.max(0,t-1.6),reduceMotion?3:17),dx=o.speed*span;
+ const tail=1.6+4.8*smooth((t-1)/6)*(1-smooth((t-10)/7));
+ const span=Math.min(Math.max(0,t-tail),reduceMotion?3:17),dx=o.speed*span;
  const dy=o.h-cinderHeight(t-span),by=2*(o.h-cinderHeight(t-span*.5))-.5*dy;
  sweepStroke(0,0,-dx*.5,by,-dx,dy,7,grad(0,0,-dx,0,'#ff590dae','#ff48096b','#ff380000'));
  sweepStroke(0,0,-dx*.5,by,-dx,dy,2.3,grad(0,0,-dx,0,'#ffe09af5','#ffab37a8','#ff682411'));
@@ -4626,7 +4671,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.5 相容）。';
+ $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.6 相容）。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4813,7 +4858,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.5）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.6）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

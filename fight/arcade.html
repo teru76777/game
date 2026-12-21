@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.16</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.17</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -1450,17 +1450,19 @@ function emberContact(o,b){
    return
  }
  const gap=(b.x-a.x)*f;
- const approach=clamp(Math.ceil((gap-105)/39),4,14);
+ // One hit-confirm beat at any range. The clock advances through hitstop,
+ // then three live steps close the gap. A block never enters this sequence.
+ const hold=11,approach=3;
  m.extension=!!(b.stun&&a.ct&&a.combo);
  if(!m.extension)a.combo=a.ct=0;
  Object.assign(m,{lock:true,from:a.x,goal:clamp(b.x-f*Math.min(gap,emberReach[23]),93,1187),
-   approach,pace:0,next:approach,lift:b.y});
+   hold,approach,pace:0,next:approach,lift:b.y});
  a.inv=approach+2;a.vx=0;a.parried=0;
  b.act=null;b.vx=b.vy=b.jt=b.back=b.block=b.roll=0;b.f=-f;
  b.run=b.guard=b.crouch=b.airUsed=false;b.stun=approach+5;
  clearThrowPad(b.i);
  burst(x,y,'#ff7924',15,1.15,f);dust(a);beep('ignite',x,f);
- stop=5;shake=2.4
+ stop=hold;shake=2.4
 }
 // The lock is authored in live frames. The camera and the returning ember
 // also see frozen frames, but never advance a hit or move either hitbox.
@@ -1468,7 +1470,7 @@ function emberFootwork(a,b,m,p){
  if(!m.count){
    const u=smooth(p/m.approach);
    a.x=m.from+(m.goal-m.from)*u;b.y=m.lift*(1-u);b.vy=0;
-   if(p%4===1)dust(a);
+   if(p===1){dust(a);if(abs(m.goal-m.from)>33)beep('swing',a.x,a.f)}
    return
  }
  const {ax,bx,dir,tx,targetX}=m.stride;
@@ -2606,6 +2608,7 @@ function throwHeight(a){
 // new movement curve. Sampling live pace also keeps freeze/reconnect stable.
 function emberRushPose(m,p){
  const travel=abs(m.goal-m.from);
+ if(m.hold)return travel>33&&p<m.approach?9:14;
  return travel>33&&p>1&&p<m.approach-1?9:14
 }
 function emberRushX(m,p){return m.from+(m.goal-m.from)*smooth(p/m.approach)}
@@ -2872,8 +2875,10 @@ function spriteView(a){
  const rising=a.roll>0&&a.roll<4&&n===3;
  const carry=a.caught&&throwView(a);
  const face=carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
- const wall=flick!==null?smooth((177-(face>0?a.x:1280-a.x))/84):0;
- return {m,k,id,n,still,breath,fr,rotation,height,u,flick,wall,advance,carry,face}
+ // Fold the elbow at point blank so an extended hand never passes through
+ // the target. Only the cosmetic follow-through depends on spacing.
+ const reach=flick>=20?clamp((actors[1-a.i].x-a.x)*face/modelScale[id]-57,45,107):107;
+ return {m,k,id,n,still,breath,fr,rotation,height,u,flick,reach,advance,carry,face}
 }
 function placeSprite(a,v){
  const {m,id,n,still,breath,height,u,flick,carry,face}=v;
@@ -2909,7 +2914,7 @@ function placeSprite(a,v){
 }
 function spriteBody(v){
  paintFrame(c,v.fr,v.rotation);
- if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.wall,v.m)
+ if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.reach,v.m)
 }
 // Mirror across the world floor, NOT the leaning character's local axis.
 // All reflections are painted before either fighter, including in cross-ups.
@@ -2919,10 +2924,31 @@ function floorReflection(a,v){
  c.globalAlpha=.16;c.translate(0,575);c.scale(1,-.33);c.translate(0,-575);
  placeSprite(a,v);spriteBody(v);c.restore()
 }
+// Composite the actual coat and articulated hand together, without darkening
+// the opponent, the airborne ember or the HUD. Reuse one small canvas.
+let emberMatte;
+function emberSilhouette(v,amount){
+ if(!emberMatte){
+   const layer=document.createElement('canvas');layer.width=496;layer.height=680;
+   emberMatte=layer.getContext('2d')
+ }
+ const main=c;
+ try{
+   c=emberMatte;c.save();c.setTransform(2,0,0,2,192,664);
+   c.clearRect(-96,-332,248,340);
+   spriteBody(v);
+   c.globalCompositeOperation='source-atop';c.globalAlpha=amount;
+   fill('#0a060e',-96,-332,248,340)
+ }finally{c.restore();c=main}
+ c.drawImage(emberMatte.canvas,-96,-332,248,340)
+}
 function sprite(a,v){
  const {m,k,id,n,fr,rotation,flick,u}=v;
- c.save();placeSprite(a,v);spriteBody(v);
- if(!a.roll&&!a.fall)edgeLight(a,fr,rotation);
+ c.save();placeSprite(a,v);
+ const shade=!reduceMotion&&m?.hold&&m.lock&&!m.pace&&fr===smokingFrame?
+   smooth((tick-m.contactFrame-4)/4):0;
+ if(shade)emberSilhouette(v,shade);
+ else{spriteBody(v);if(!a.roll&&!a.fall)edgeLight(a,fr,rotation)}
  if(id===2){
    if((!m?.ember||m.count)&&(m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)
  }
@@ -4100,6 +4126,8 @@ function flickTime(m){
  // Stay upright while the butt is live. On contact the existing rush
  // takes over. On block or miss, ease back into guard on the recovery clock.
  const age=m.t-m.pre-(m.flickSkip||0);
+ // At point blank let the wrist complete its follow-through during hitstop.
+ if(m.lock&&m.hold&&!m.count)return 20+Math.min(9,age+tick-m.contactFrame);
  const recover=m.spent&&!m.lock?Math.max(0,m.t-m.pre-m.active):0;
  return 20+Math.min(age,9+recover)
 }
@@ -4116,17 +4144,17 @@ const drawKeys=[
  [17,24,-249,-.55,2.81,-24,-218],
  [18,35,-235,-.32,2.93,-18,-215],
  [19,releaseX,releaseY,flickAngle,3.17,-12,-210],
- [20,41,-224,0,3.50,-12,-210],
- [21,19,-219,0,3.99,-32,-208],
- [22,-36,-209,0,4.97,-60,-210],
- [23,-88,-195,0,5.70,-79,-212],
- [24,-117,-186,0,6.04,-84,-213],
- [25,-125,-183,0,6.22,-84,-213],
- [27,-123,-177,0,6.02,-83,-210],
- [29,-118,-171,0,5.91,-82,-207],
- [31,-97,-155,0,5.68,-74,-194],
- [32,-67,-153,0,5.08,-62,-185],
- [33,-34,-178,0,2.69,-53,-177],
+ [20,46,-224,0,3.15,-7,-208],
+ [21,61,-228,0,3.10,6,-207],
+ [22,79,-233,0,3.08,16,-210],
+ [23,94,-237,0,3.11,25,-218],
+ [24,104,-239,0,3.16,32,-226],
+ [25,107,-238,0,3.20,35,-229],
+ [27,105,-235,0,3.26,34,-227],
+ [29,102,-232,0,3.31,32,-224],
+ [31,78,-224,0,3.40,11,-202],
+ [32,50,-213,0,3.27,-16,-190],
+ [33,15,-207,0,2.83,-36,-179],
  [34,-11,-210,0,2.43,-44,-177]
 ];
 function coatSegment(x,y,ex,ey,r,cuff){
@@ -4171,6 +4199,22 @@ function emberAura(a){
  c.translate(12+wind*21,-168-wind*69);
  c.globalAlpha=light*(reduceMotion?.34:.8);
  glow(0,0,209-wind*54,heat+'ab');
+ if(!reduceMotion){
+   // A red crescent opens into two arcs as the ember reaches the lips.
+   c.save();
+   const r=68+91*smooth(p/.36)-78*smooth((p-.36)/.45);
+   c.globalAlpha=light*(1-smooth((p-.54)/.36));
+   c.lineCap='round';c.rotate(-.19);
+   for(let i=0;i<2;i++){
+     c.rotate(pi);
+     for(const [width,col] of [[15,'#ff291b4d'],[6,'#f73423'],[2,'#fff2ce']]){
+       c.beginPath();c.arc(0,0,r,.07,pi-.18);c.strokeStyle=col;c.lineWidth=width;c.stroke()
+     }
+   }
+   const w=245+126*(1-wind);
+   sweepStroke(-w,0,0,0,w,0,3,grad(-w,0,w,0,'#ff431200','#ff9961','#fffce2','#ff9961','#ff431200'));
+   c.scale(1,.057);glow(0,0,w,'#ffdf8ad9');c.restore()
+ }
  c.rotate(-.5+(reduceMotion?0:p*2.1));
  const radius=reduceMotion?122:178-99*wind+56*smooth((p-.69)/.31);
  for(let j=0;j<(reduceMotion?3:7);j++){
@@ -4189,12 +4233,13 @@ function emberAura(a){
  }
  c.restore()
 }
-function emberGesture(t,wall=0,m=null){
+function emberGesture(t,reach=107,m=null){
  const held=t<20;
  let i=1;while(t>drawKeys[i][0])i++;
  const p=drawKeys[i-1],q=drawKeys[i],s=smooth((t-p[0])/(q[0]-p[0]));
  const mix=j=>p[j]+s*(q[j]-p[j]);
- const x=mix(1),y=mix(2),angle=mix(3),w=mix(4),ex=mix(5),ey=mix(6);
+ const fold=held?0:Math.max(0,mix(1)-reach);
+ const x=mix(1)-fold,y=mix(2),angle=mix(3),w=mix(4),ex=mix(5)-fold*.64,ey=mix(6)+fold*.52;
  const gx=x+8*Math.cos(angle),gy=y+8*Math.sin(angle);
  // Normalize the grip to the hand drawn on Yang's own standing sprite.
  // Keep the fingertips at the original filter coordinate and shorten only
@@ -4211,26 +4256,16 @@ function emberGesture(t,wall=0,m=null){
  }
  const load=smooth((t-12)/8)*(1-smooth((t-20)/4));
  const shoulder=-33+4*load-2*smooth((t-21)/4)*(1-smooth((t-30)/4));
- // At the stage edge the free arm finishes down by the hip. Pivot
- // only after release so neither the grip nor the launch can move.
- const drop=wall*smooth((t-21)/3)*(1-smooth((t-29)/4));
- if(drop){
-   c.save();c.translate(shoulder,-234+load);c.rotate(-.86*drop);
-   c.translate(-shoulder,234-load)
- }
  coatSegment(shoulder,-234+load,ex,ey,19,false);
  coatSegment(ex,ey,wx,wy,14.5,true);
  if(!held){
    // Use the fighter's own open and relaxed hands, anchored at the cuff.
    c.save();c.translate(wx,wy);c.rotate(w-pi);
-   if(t<=22){
+   if(t<=31){
      c.rotate(.15);c.scale(.73,.67);
      c.drawImage(art.yang,1151,702,36,29,-3,-19,36,29)
-   }else if(t>=33){
-     c.scale(.86,.86);c.drawImage(art.yang,278,371,26,18,-3,-9,26,18)
    }else{
-     c.rotate(-2.27);c.scale(.83,.83);
-     c.drawImage(art.yang,405,737,33,32,-23,-8,33,32)
+     c.scale(.86,.86);c.drawImage(art.yang,278,371,26,18,-3,-9,26,18)
    }
    c.restore()
  }else{
@@ -4267,7 +4302,6 @@ function emberGesture(t,wall=0,m=null){
    c.drawImage(art.yang,1104,957,28,25,-3,-4,28,25);c.restore();
    if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.24+.09*heat,t*.048,.72);
  }
- if(drop)c.restore();
  if(reduceMotion)return;
  if(t>11&&t<27){
    const u=(t-11)/16;
@@ -4275,8 +4309,7 @@ function emberGesture(t,wall=0,m=null){
    emberSmoke(0,0,.12+u*.38,t*.038,.56*Math.sin(pi*u));c.restore()
  }
  if(t>=17&&t<23){
-   // Only the departing ember leaves a hot streak. The retreating hand
-   // stays dark so there cannot be a second, backwards projectile.
+   // End the hot streak at release. Only the airborne ember stays lit.
    const k=smooth((t-16)/3)*(1-smooth((t-19)/3));
    const tx=held?gx:releaseX+8,ty=held?gy:releaseY;
    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=k;
@@ -4295,8 +4328,8 @@ function drawCinder(o){
  c.save();c.globalCompositeOperation='screen';
  // The quadratic control point makes the ribbon run through the actual
  // midpoint of the previous flight segment, even across the apex.
- // Keep the ribbon beyond the fingertips until the hand retracts.
- const tail=1.6+4.8*smooth((t-1)/6)*(1-smooth((t-10)/7));
+ // Leave a gap between the extended fingers and the ribbon.
+ const tail=1.6+4.8*smooth((t-1)/6);
  const span=Math.min(Math.max(0,t-tail),reduceMotion?3:17),dx=o.speed*span;
  const dy=o.h-cinderHeight(t-span,o.speed),by=2*(o.h-cinderHeight(t-span*.5,o.speed))-.5*dy;
  sweepStroke(0,0,-dx*.5,by,-dx,dy,7,grad(0,0,-dx,0,'#ff590dae','#ff48096b','#ff380000'));
@@ -4313,10 +4346,22 @@ function drawCinder(o){
 function cinderImpact(a,m){
  if(m.blocked)return; // The guard crescent already lights the contact.
  const age=tick-m.contactFrame;
+ if(m.hold&&!m.count&&m.lock&&age>=0&&age<9&&!reduceMotion){
+   const u=age/9;
+   c.save();c.translate(m.catchX,m.catchY);c.scale(a.f,1);
+   c.globalAlpha=1-smooth(u);c.globalCompositeOperation='screen';
+   glow(0,0,80+52*u,'#ff5615c4');glow(0,0,41,'#ffca70e7');
+   for(let i=0;i<8;i++){
+     c.rotate(pi/4);
+     const d=17+u*36,len=i%2?21:43;
+     glint(d,0,len*(1-u),0,i%2?2:4,'#ffe6a1')
+   }
+   c.restore()
+ }
  // The butt arcs back off the opponent while Yang dashes into the elbow.
  // The palm catches the falling spark on the brief stop before hit two.
  if(m.lock&&m.count<2&&!reduceMotion){
-   const u=sat(age/(5+m.approach+12)),dir=a.f;
+   const u=sat(age/((m.hold||5)+m.approach+12)),dir=a.f;
    const end=(m.count?a.x:m.goal)+dir*130;
    const x=m.catchX+(end-m.catchX)*u-dir*66*Math.sin(pi*u);
    const y=m.catchY+(322-m.catchY)*u-87*Math.sin(pi*u);
@@ -4335,6 +4380,23 @@ function cinderImpact(a,m){
  c.save();c.translate(m.catchX,m.catchY);c.globalAlpha=1-smooth((age-3)/6);
  glow(0,0,54,'#ff5b16c9');
  c.restore()
+}
+// The exposure peaks on the last frozen frame. Use the synchronized contact
+// clock so restored guests see the correct phase without a local animation.
+function emberBreak(m){
+ const t=tick-m.contactFrame-m.hold;
+ if(t< -7||t>=m.approach)return;
+ const flare=smooth((t+2)/2)*(1-smooth(t/m.approach));
+ const warm=smooth((t+7)/4)*(1-smooth(t/m.approach));
+ const mid=(m.from+m.catchX)*.5;
+ c.save();c.globalAlpha=warm;
+ fill('#22051665',-160,-180,1600,1050);
+ glow(m.from,368,303,'#ff5119c9');
+ c.globalAlpha=flare;
+ fill('#fff1d6ba',-160,-180,1600,1050);
+ c.translate(mid,m.catchY);c.rotate(-.042);c.scale(1,.31);
+ glow(0,0,644,'#fffdf0ff');
+ c.scale(1,.16);glow(0,0,731,'#fffdf3ff');c.restore()
 }
 function emberTrail(a,m){
  if(!m.lock)return;
@@ -4798,7 +4860,7 @@ function fight(delta=1000/60){
  // Share a single exposure change in mirror matches. Each aura tracks its own caster.
  const cueA=emberWindup(a.act),cueB=emberWindup(b.act);
  if(cueA||cueB){
-   c.save();c.globalAlpha=Math.max(cueA?emberPulse(a.act):0,cueB?emberPulse(b.act):0)*(reduceMotion?.16:.48);
+   c.save();c.globalAlpha=Math.max(cueA?emberPulse(a.act):0,cueB?emberPulse(b.act):0)*(reduceMotion?.16:.82);
    fill('#070619',-140,-120,1600,960);c.restore();
    if(cueA)emberAura(a);
    if(cueB)emberAura(b)
@@ -4806,6 +4868,7 @@ function fight(delta=1000/60){
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
  if(caster)fill('#13071b48',-140,-170,1650,1050);
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}
+ if(m?.hold&&!m.count&&!reduceMotion)emberBreak(m);
  if(finish)emberBlast(h,age);
  for(const f of actors)floorReflection(f,views[f.i]);
  for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}

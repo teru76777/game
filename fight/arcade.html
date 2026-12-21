@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.4</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.5</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2757,7 +2757,7 @@ function paintFrame(ctx,fr,rotation){
  ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h);
  if(fr===smokingFrame)ctx.restore()
 }
-function sprite(a){
+function spriteView(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
  const still=!m&&!a.walk&&(n===0||n===18),breath=still?Math.sin(clock*.004+a.i*1.5):0;
  const walking=a.walk&&!a.block&&!(a.contact?.perfect&&tick-a.contact.at<=9)&&!m&&!a.y&&!a.stun&&!a.roll&&!a.fall&&!a.back&&!a.crouch;
@@ -2785,16 +2785,17 @@ function sprite(a){
  const flick=fr===smokingFrame?flickTime(m):null;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
- const draw=()=>{
-   paintFrame(c,fr,rotation);
-   if(flick!==null&&ok(art['yang-motion']))emberGesture(flick)
- };
  // Free jumps can cross over the rival. Turn the artwork immediately,
  // without reversing attack direction, velocity, inputs or hit detection.
  const rising=a.roll>0&&a.roll<4&&n===3;
  const carry=a.caught&&throwView(a);
  const face=carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
- c.save();c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
+ return {m,k,id,n,still,breath,fr,rotation,height,u,flick,advance,carry,face}
+}
+function placeSprite(a,v){
+ const {m,id,n,still,breath,height,u,flick,carry,face}=v;
+ let {advance}=v;
+ c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
  if(m?.pass&&n===9&&!reduceMotion){
    const depth=Math.sin(pi*(m.next-m.pace)/emberBeats[11][2]);
    c.translate(0,-24*depth);c.scale(1-depth*.12,1-depth*.12)
@@ -2822,10 +2823,22 @@ function sprite(a){
    if(a.knock&&a.y&&n!==16){c.translate(0,-height*.49);c.rotate(-.24-clamp((13-a.vy)*.025,0,.7));c.translate(0,height*.49)}
    if(a.y&&m?.air&&n!==27&&!m.flare){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
  }
- if(!a.caught&&a.y<1&&!a.roll){
-  c.save();c.globalAlpha=.16;c.scale(1,-.33);draw();c.restore()
- }
- draw();
+}
+function spriteBody(v){
+ paintFrame(c,v.fr,v.rotation);
+ if(v.flick!==null&&ok(art['yang-motion']))emberGesture(v.flick)
+}
+// Mirror across the world floor, NOT the leaning character's local axis.
+// All reflections are painted before either fighter, including in cross-ups.
+function floorReflection(a,v){
+ if(a.caught||a.y>=1||a.roll)return;
+ c.save();c.beginPath();c.rect(-200,575,1680,142);c.clip();
+ c.globalAlpha=.16;c.translate(0,575);c.scale(1,-.33);c.translate(0,-575);
+ placeSprite(a,v);spriteBody(v);c.restore()
+}
+function sprite(a,v){
+ const {m,k,id,n,fr,rotation,flick,u}=v;
+ c.save();placeSprite(a,v);spriteBody(v);
  if(!a.roll&&!a.fall)edgeLight(a,fr,rotation);
  if(id===2){
    if((!m?.ember||m.count)&&(m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)
@@ -3488,15 +3501,54 @@ function drawFx(){
  c.restore()
 }
 
-function shadow(a){
+// Ground contact intervals measured from the owned atlas alpha masks.
+// Numbers are sole centre and half-width in arena units, not hitboxes.
+// Single-support kicks, crouches and shifts no longer cast two idle-foot blobs.
+const footingRows=[
+ [[-77,11,73,22],[55,25],[-66,14,68,25],[-32,14],[-69,13,92,25],[-101,8,97,18],[0,23],[8,13],[-50,18,65,23],[-93,8,102,8],null,[-94,14,98,29],[-41,7,17,27],[-63,19,1,12],[-91,16,99,24],[-95,13],null,[-50,13,41,25],[-42,15,51,24],[-51,16,53,25],[-60,4,38,25],[-62,15,71,24],[-55,17,70,21],[-55,14,65,26],[-4,24]],
+ [[-66,20,76,29],[-57,22],[-60,23,72,30],[-5,38],[-71,15,97,24],[-81,16,109,27],[2,14],[-8,11],[-73,14,89,28],[-115,15,83,32],null,[-128,14,107,33],[-60,18],[-62,19,0,13],[-112,15,111,27],[-101,12,99,29],null,[-66,11,60,25],[-37,11,40,21],[-64,11,69,23],[-86,15,97,29],[-99,12,89,10],[-85,13,91,26],[-81,16,99,29],[9,28]],
+ [[-78,13,71,25],[-55,20,82,10],[-77,13,79,25],[-70,11,61,42],[-102,14,113,27],[-127,13,116,32],[8,22],[-5,20],[-82,13,65,32],null,null,null,[-83,26,44,14],[-101,18],[-116,13,130,18],[-85,14,131,26],null,[-53,13,53,27],[-97,15,101,31],[-78,13,71,25],[-59,26,74,13],[-116,13,130,18],[-102,14,113,27],[-94,15,100,29],[-5,20],null,[-70,11,61,42],null,[-89,13,103,27]]
+];
+function soleProfile(v){
+ const {id,fr,n}=v;
+ if(id===1){
+  if(fr===footFrames[0])return footingRows[1][0];
+  if(fr===footFrames[1])return footingRows[1][1];
+  if(fr===footFrames[2])return [-46,9,46,29];
+  if(fr===footFrames[3])return footingRows[1][2];
+  if(fr===sprint)return footingRows[1][9];
+  if(fr===evenCrouch)return [-3,39];
+  const look=restFrames[1].indexOf(fr);
+  if(look>=0&&look<3)return [-61,17,70,27];
+ }
+ return footingRows[id][n]||null
+}
+function soleContacts(a,v){
+ if(a.y>=1||a.caught||a.roll||a.fall||a.knock||v.m?.pass)return [];
+ const soles=soleProfile(v);
+ if(!soles||!c.getTransform)return [];
+ // Sample the exact same affine transform as the body, independent of camera,
+ // facing, model scale or raster density. No simulation state is written.
+ c.save();c.setTransform(1,0,0,1,0,0);placeSprite(a,v);
+ const t=c.getTransform();c.restore();
+ if(!t)return [];
+ const result=[],z=modelScale[v.id],soleY=(v.id===2?-4:-1)/z;
+ for(let i=0;i<soles.length;i+=2){
+  const x=soles[i]/z,w=soles[i+1];
+  result.push({x:t.a*x+t.c*soleY+t.e,y:t.b*x+t.d*soleY+t.f,w})
+ }
+ return result
+}
+function shadow(a,v){
  const down=a.fall||a.knock&&a.contact?.kind==='grab';
  const w=(down?170:134)-throwHeight(a)*.22;
  c.save();c.translate(a.x,576);c.scale(1,.14);
  glow(0,0,w,'#050511cf');c.restore();
- if(a.y<3&&!down&&!a.caught){
-  c.save();c.translate(a.x,574);c.scale(a.f,.17);
-  for(let i of [-72,68])glow(i,0,46,'#090816c5');
-  c.restore()
+ for(const sole of soleContacts(a,v)){
+  const lift=Math.max(0,575-sole.y);
+  c.save();c.translate(sole.x,575.5);c.scale(1,.21);
+  c.globalAlpha=.92*Math.max(.35,1-lift/17);
+  glow(0,0,sole.w+12,'#080610e6');c.restore()
  }
 }
 
@@ -4422,7 +4474,9 @@ function fight(delta=1000/60){
  if(caster)fill('#13071b48',-140,-170,1650,1050);
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}
  if(finish)emberBlast(h,age);
- for(let f of actors){shadow(f);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
+ const views=actors.map(spriteView);
+ for(const f of actors)floorReflection(f,views[f.i]);
+ for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
  for(const scene of storms)stormLayer(scene,false);
  for(const hit of contacts)shock(hit,false);
@@ -4430,18 +4484,19 @@ function fight(delta=1000/60){
  // prop with its own caster, keeping a connecting truck between fighters.
  const supers=actors.filter(f=>f.act?.k==='ultra'&&!f.act.blocked);
  const car=supers.find(f=>f.id===0&&(f.act.lock||f.act.finishing));
+ const drawFighter=f=>sprite(f,views[f.i]);
  if(shot){
-   sprite(actors[1-shot.a.i]);casting(shot,false);sprite(shot.a);casting(shot,true)
+   drawFighter(actors[1-shot.a.i]);casting(shot,false);drawFighter(shot.a);casting(shot,true)
  }else{
    for(const f of supers)if(f.id===0&&f!==car)freight(f,actors[1-f.i]);
-   if(car){sprite(car);freight(car,actors[1-car.i]);sprite(actors[1-car.i])}
-   else if(m?.pass&&m.next-m.pace<emberBeats[11][2]){sprite(caster);sprite(actors[1-caster.i])}
-   else if(a.caught||b.caught){sprite(a.caught?a:b);sprite(a.caught?b:a)}
+   if(car){drawFighter(car);freight(car,actors[1-car.i]);drawFighter(actors[1-car.i])}
+   else if(m?.pass&&m.next-m.pace<emberBeats[11][2]){drawFighter(caster);drawFighter(actors[1-caster.i])}
+   else if(a.caught||b.caught){drawFighter(a.caught?a:b);drawFighter(a.caught?b:a)}
    else if(h?.guard&&age<=(h.perfect?9:4)){
      // During guard freeze the braced limb occludes the attacking hand.
-     sprite(actors[h.owner]);sprite(actors[1-h.owner])
+     drawFighter(actors[h.owner]);drawFighter(actors[1-h.owner])
    }
-   else for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f)
+   else for(const f of b.act&&!a.act?[a,b]:[b,a])drawFighter(f)
  }
  for(const f of actors)if(f.cancel)cancelCue(f);
  for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
@@ -4571,7 +4626,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.4 相容）。';
+ $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.5 相容）。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4758,7 +4813,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.4）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.5）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

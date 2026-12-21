@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.12</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.13</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -3020,37 +3020,44 @@ function title(){
 // Screen-space light is clipped to the photographed fighter, including the live collar joint.
 // Render only the soft rim-light mask at a lower sampling density on
 // phones. Keep the source photo, contact coordinate and main canvas intact.
-let maskCanvas=null;
-const flickRims=new Map();
+// One reusable light surface per player. During hitstop and held poses the
+// atlas, head angle and light source often remain exactly the same. Keep the
+// mask then; the main sprite, camera and per-frame opacity stay live.
+const rimMasks=[null,null];
 const lightScale=touchMode?clamp((globalThis.devicePixelRatio||1)*.5,.5,.75):1,lightW=Math.round(536*lightScale),lightH=Math.round(460*lightScale);
+for(const im of Object.values(art))im.addEventListener('load',()=>{
+ for(const rim of rimMasks)if(rim)rim.valid=false
+});
 function edgeLight(a,fr,rot){
  const h=guardPoint(a),age=h?tick-h.at:90,inLight=age<10;
  const m=a.act,charged=m?.signature||m?.finalKick||m?.superMove||a.max;
  if(!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp)return;
- if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=lightW;maskCanvas.height=lightH}
- // These poses have a fixed light source unless a new hit lights the coat.
- const fixed=!inLight&&(fr===pocketFrame||fr===smokingFrame);
- let mask=fixed?flickRims.get(fr):null;
- if(!mask){
-   mask=maskCanvas;
-   if(fixed){
-     mask=document.createElement('canvas');mask.width=lightW;mask.height=lightH;
-     flickRims.set(fr,mask)
-   }
-   const g=mask.getContext('2d');
-   const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
-     m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
+ let rim=rimMasks[a.i];
+ if(!rim){
+   const mask=document.createElement('canvas');mask.width=lightW;mask.height=lightH;
+   rim=rimMasks[a.i]={mask,g:mask.getContext('2d'),valid:false}
+ }
+ const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
+   m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
+ const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
+ // Only classic Tang frames use a live head rotation, and fixed views
+ // ignore it. Never quantize the contact point or a genuinely moving head.
+ const angle=fr[7]&&!fr[7][6]?rot:0;
+ const ready=ok(art[fr[0]])&&(!fr[7]||(ok(art.heads)&&ok(art.tangCollar)&&ok(art.tang1)))&&
+   (!(fr===pocketFrame||fr===smokingFrame)||(ok(art.yang)&&ok(art['yang-motion'])));
+ if(!rim.valid||!ready||rim.fr!==fr||rim.angle!==angle||rim.col!==col||rim.px!==px||rim.py!==py||rim.hit!==inLight){
+   const g=rim.g;
    g.save();g.clearRect(0,0,lightW,lightH);g.scale(lightW/536,lightH/460);g.translate(223,426);
    paintFrame(g,fr,rot);
    g.globalCompositeOperation='source-in';
-   const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
    const pool=g.createRadialGradient(px,py,8,px,py,212);
    pool.addColorStop(0,col);pool.addColorStop(1,col+'00');g.fillStyle=pool;g.fillRect(-223,-426,536,460);
    g.globalCompositeOperation='destination-out';g.globalAlpha=.64;
    g.translate(inLight?-3:3,3);paintFrame(g,fr,rot);g.restore();
+   rim.valid=ready;rim.fr=fr;rim.angle=angle;rim.col=col;rim.px=px;rim.py=py;rim.hit=inLight;
  }
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=inLight?.54*(1-age/10):charged?.25:.15;
- c.drawImage(mask,-223,-426,536,460);c.restore()
+ c.drawImage(rim.mask,-223,-426,536,460);c.restore()
 }
 function followThrough(a,n,m,u,height){
  const h=a.contact,age=h?tick-h.at:70;

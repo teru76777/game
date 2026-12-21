@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.9</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.10</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -4085,11 +4085,12 @@ const drawKeys=[
  [34,-11,-210,0,2.43,-44,-177]
 ];
 function coatSegment(x,y,ex,ey,r,cuff){
+ const taper=cuff?.63:.76;
  const len=Math.hypot(ex-x,ey-y);
  c.save();c.translate(x,y);c.rotate(Math.atan2(ey-y,ex-x));
  const cloth=grad(0,-r,0,r,'#5a5961','#292b34','#14151c','#191921','#0c0c13','#090911');
  c.fillStyle=cloth;c.beginPath();c.arc(0,0,r,pi/2,pi*1.5);
- c.quadraticCurveTo(len*.55,-r*1.03,len,-r*.76);c.quadraticCurveTo(len+4,0,len,r*.8);
+ c.quadraticCurveTo(len*.55,-r*1.03,len,-r*taper);c.quadraticCurveTo(len+4,0,len,r*(taper+.04));
  c.quadraticCurveTo(len*.5,r*1.13,0,r);c.closePath();c.fill();
  // Carry the same dark, photographed folds across shoulder and forearm.
  c.save();c.clip();c.translate(-r,0);c.scale((len+r+3)/65,r/17);
@@ -4100,8 +4101,8 @@ function coatSegment(x,y,ex,ey,r,cuff){
  fill(grad(-r,0,len,0,'#edc49d17','#f6c5940f','#eaa6760b'),-r,-r,len+r+4,r*2);
  c.restore();
  if(cuff){
-   fill(cloth,len-6,-r*.8,6,r*1.6);
-   oval('#060711',len,0,3,r*.78)
+   fill(cloth,len-5,-r*taper,5,r*(2*taper+.04));
+   oval('#060711',len,0,2.2,r*taper)
  }
  c.restore()
 }
@@ -4112,7 +4113,11 @@ function emberGesture(t,wall=0){
  const mix=j=>p[j]+s*(q[j]-p[j]);
  const x=mix(1),y=mix(2),angle=mix(3),w=mix(4),ex=mix(5),ey=mix(6);
  const gx=x+8*Math.cos(angle),gy=y+8*Math.sin(angle);
- const wx=held?gx+24*Math.cos(w):x,wy=held?gy+24*Math.sin(w):y;
+ // Normalize the grip to the hand drawn on Yang's own standing sprite.
+ // Keep the fingertips at the original filter coordinate and shorten only
+ // the wrist-to-fingertip distance; the cigarette trajectory is unchanged.
+ const gripScale=.82;
+ const wx=held?gx+24*gripScale*Math.cos(w):x,wy=held?gy+24*gripScale*Math.sin(w):y;
  const inhale=smooth((t-3)/5)*(1-smooth((t-11)/4)),heat=.32+.68*inhale;
  if(!reduceMotion&&inhale>0){
    c.save();c.globalCompositeOperation='screen';c.globalAlpha*=inhale;
@@ -4131,24 +4136,24 @@ function emberGesture(t,wall=0){
    c.translate(-shoulder,234-load)
  }
  coatSegment(shoulder,-234+load,ex,ey,19,false);
- coatSegment(ex,ey,wx,wy,16,true);
+ coatSegment(ex,ey,wx,wy,14.5,true);
  if(!held){
    // Use the fighter's own open and relaxed hands, anchored at the cuff.
    c.save();c.translate(wx,wy);c.rotate(w-pi);
    if(t<=22){
-     c.rotate(.15);c.scale(.88,.75);
+     c.rotate(.15);c.scale(.73,.67);
      c.drawImage(art.yang,1151,702,36,29,-3,-19,36,29)
    }else if(t>=33){
-     c.drawImage(art.yang,278,371,26,18,-3,-9,26,18)
+     c.scale(.86,.86);c.drawImage(art.yang,278,371,26,18,-3,-9,26,18)
    }else{
-     c.rotate(-2.27);
+     c.rotate(-2.27);c.scale(.83,.83);
      c.drawImage(art.yang,405,737,33,32,-23,-8,33,32)
    }
    c.restore()
  }else{
    // Pinch taken from Yang's own portrait, rotated about the fingertips.
    const len=buttLength/modelScale[2];
-   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(1,-1);
+   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(gripScale,-gripScale);
    c.beginPath();c.moveTo(-3,-3);c.lineTo(6,-3);c.lineTo(15,4);
    c.lineTo(24,15);c.lineTo(19,23);c.lineTo(3,14);c.lineTo(2,7);
    c.closePath();c.clip();
@@ -4156,7 +4161,7 @@ function emberGesture(t,wall=0){
    c.restore();
    cigarette(x,y,len,angle,heat);
    // Front finger sits over the filter.
-   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(1,-1);
+   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(gripScale,-gripScale);
    c.beginPath();c.moveTo(-2,-2);c.lineTo(5,-1);c.lineTo(9,4);c.lineTo(4,5);
    c.lineTo(-2,1);c.closePath();c.clip();
    c.drawImage(art.yang,1104,957,28,25,-3,-4,28,25);c.restore();

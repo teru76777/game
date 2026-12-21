@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.17.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.18</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -550,7 +550,7 @@ function toggleSpeed(){
 }
 $('speed').onclick=toggleSpeed;
 function playBeat(){
- // Pause the script, not the fight. Wait for the actual cross-up and landing
+ // Pause the script, not the fight. Wait for the combo and landing
  // so the next command never reaches a player who is still knocked down.
  const [a,b]=actors;
  if(showcase.n===300&&b.id===2&&(b.act?.ember||a.stun||a.knock||a.fall))return false;
@@ -628,8 +628,8 @@ function hitPoint(a,b,m,height){
 function recordContact(a,b,m,dir,x,y,fin,heavy,guard){
  const special=!guard&&(m.finalKick||(fin&&m.superMove)||(b.hp<=0&&mode!==2));
  const low=m.low||m.k==='lowjab';
- b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,superMove:m.superMove,ko:b.hp<=0&&mode!==2,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,ember:m.ember,combo:a.combo,
-   angle:m.ember?(fin?-.23:m.count===12?-.94:[-.16,.22,-.49,.07,-.08][m.count%5]):low?-.04:m.finalKick&&!m.classic||m.k==='rise'||m.k==='upper'?-.93:m.k==='high'?-.39:m.k==='kick'?.04:m.k==='cross'?-.14:-.07};
+ b.contact={x,y,dir,at:tick,kind:m.k,hero:a.id,owner:a.i,signature:m.signature,heavy,guard,special,superMove:m.superMove,ko:b.hp<=0&&mode!==2,low,fire:a.id===2&&(m.sp||m.signature||m.k==='grab'),flare:m.flare,ember:m.ember,lastEmber:m.ember&&fin,combo:a.combo,
+   angle:m.ember?(fin?-.98:m.count===12?-.94:[-.16,.22,-.49,.07,-.08][m.count%5]):low?-.04:m.finalKick&&!m.classic||m.k==='rise'||m.k==='upper'?-.93:m.k==='high'?-.39:m.k==='kick'?.04:m.k==='cross'?-.14:-.07};
  if(special){dust(a);dust(b)}
 }
 
@@ -1270,7 +1270,7 @@ function impact(a,b,m,dir,px,py){
  let low=m.low,over=m.over,def=b.guard&&!b.stun&&!b.y&&!b.act&&(!low||b.crouch)&&(!over||!b.crouch)&&m.k!=='grab';
  const multi=m.k==='ultra'||m.k==='spin'&&a.id!==2||m.k==='storm'||isTwin(m);
  const fin=multi&&m.count+1>=(m.k==='ultra'?ultraHits(m):isTwin(m)?2:m.k==='spin'?(a.id===1?2:3):stormHits(m));
- let heavy=fin||m.heavy||m.dmg>=10,launch=fin?(m.ember?14.6:m.flare?15+2*m.charge/chargeFrames:13):m.launch;
+ let heavy=fin||m.heavy||m.dmg>=10,launch=fin?(m.ember?19.6:m.flare?15+2*m.charge/chargeFrames:13):m.launch;
  m.hit=true;m.count++;m.hitAt=m.t;
  if(mode===0&&a.i===1&&!net.active){
    // Match the standalone CPU clock. Every contact, including each projectile
@@ -1410,14 +1410,14 @@ function carryThrow(a,b,m){
 // Pose, contact height, then the number of unfrozen frames before the next
 // strike. The flick only confirms the rush. All 25 beats use real contacts.
 const emberBeats=[
- [23,177,8],[4,234,3],[5,222,3],[23,172,3],[6,163,4],
- [4,232,2],[5,223,3],[7,215,3],[13,43,3],[12,124,3],
- [23,175,3],[28,259,11],[5,220,4],[4,234,2],[6,164,3],
- [23,175,3],[4,234,3],[7,216,3],[5,221,2],[4,234,3],
- [23,176,2],[6,164,2],[4,235,3],[15,207,14],[5,224,0]
+ [23,177,8],[4,232,6],[5,222,5],[23,178,6],[4,230,5],
+ [12,124,6],[5,222,6],[23,180,6],[6,163,6],[4,234,6],
+ [5,220,6],[28,256,10],[6,165,6],[23,181,6],[5,220,6],
+ [4,234,5],[23,178,6],[6,163,7],[7,215,6],[5,221,6],
+ [4,234,5],[23,176,6],[5,222,6],[15,205,17],[28,252,0]
 ];
-// Distances from the planted foot to the target's centre at full extension.
-const emberReach={4:161,5:181,6:100,7:212,12:153,13:202,15:153,23:122,28:110};
+// The short exchanges step forward. Reserve the longer stance for the kick.
+const emberReach={4:156,5:166,6:131,7:170,12:150,15:145,23:122,28:108};
 function emberDamage(m,fin){
  if(fin)return m.extension?3:6;
  return 1+Number(m.enhanced&&m.count%(m.extension?8:4)===0)
@@ -1475,24 +1475,21 @@ function emberFootwork(a,b,m,p){
  }
  const {ax,bx,dir,tx,targetX}=m.stride;
  const left=m.next-p,u=1-left/emberBeats[m.count-1][2];
- if(m.pass){
-   // Lift the defender clear, duck under, then pivot on the far foot.
-   // At the wall the airborne fighter travels inwards to leave landing room.
+ // Stagger the target in the original direction. Plant the rear foot,
+ // then follow the falling weight with the other shoulder still in front.
+ if(m.count===12){
    const v=smooth(u);
-   b.y=left?Math.sin(pi*u)*84:0;b.x=bx+(targetX-bx)*v;
-   a.x=ax+(tx-ax)*v;
-   // Keep the victim facing the original threat until the blind-side hit.
-   if(left<=2)a.f=-dir;
-   if(left===8||left===2)dust(a);
-   if(left===8)beep('swing',a.x,dir);
-   if(!left)m.pass=false;
+   b.x=bx+(targetX-bx)*v;
+   b.y=left?48*4*u*(1-u):0;
+   a.x=ax+(tx-ax)*smooth((u-.18)/.82);
+   if(left===3){dust(a);beep('swing',a.x,dir)}
    return
  }
  if(m.count===24){
    // Let the palm strike make space, draw the rear fist back and drive in.
    b.x=bx+(targetX-bx)*smooth(u*1.55);
-   const recoil=clamp(ax-dir*76,93,1187);
-   a.x=ax+(recoil-ax)*smooth(u*2.3)+(tx-recoil)*smooth(1-left/4);
+   const recoil=clamp(ax-dir*26,93,1187);
+   a.x=ax+(recoil-ax)*smooth(u*2.3)+(tx-recoil)*smooth(1-left/8);
    if(left===4){dust(a);beep('release',a.x,dir)}
    return
  }
@@ -1509,27 +1506,32 @@ function emberAttack(a,b,m){
    a.inv=2;
    if(p<m.next)return;
    const f=a.f,[pose,h,gap]=emberBeats[m.count],last=m.count+1===m.limit;
-   const x=b.x-f*(pose===6?34:pose===28?43:pose===7?0:15),y=575-Math.min(h,b.id?255:235);
+   const x=b.x-f*(pose===6?34:pose===28?43:pose===7?0:15),y=575-b.y-Math.min(h,b.id?255:235);
    if(!impact(a,b,m,f,x,y)){
      m.lock=false;m.t=m.pre+m.active;a.inv=0;return
    }
    m.next=p+gap;
    if(last||phase!=='play'){
      m.lock=false;m.finishing=true;m.ended=tick;m.t=m.pre+m.active;a.inv=0;
-     if(last){a.vx=f*3.2;dust(a);beep('fire',x,f)}
+     if(last){
+       a.vx=f*1.6;b.vx=f*11.5;dust(a);beep('fire',x,f);
+       heatTrail(a.x,575,f,'rise')
+     }
    }else{
-     const n=m.count,accent=n===1||n===12||n===24||pose===7;
-     stop=n===1?7:n===24?6:n===12?4:accent?3:1;
+     const n=m.count,accent=n===1||n===8||n===12||n===19||n===24;
+     stop=n===1?7:n===24?16:n===12?5:accent?4:n%3===0||n===10?2:3;
      shake=accent?4.3:1.4;
-     if(accent){beep('fire',x,f);dust(b)}
-     m.pass=n===12;
-     const reach=emberReach[emberBeats[n][0]],side=m.pass?-f:f;
-     const push=m.pass?18:n===24?72:accent?21:n<12?7:10;
-     const towards=b.x+f*push;
-     // Constrain the target first. This keeps the next strike in reach at
-     // either wall without allowing either actor to leave the stage.
-     const targetX=clamp(towards,93+(side>0?reach:0),1187-(side<0?reach:0));
-     m.stride={ax:a.x,bx:b.x,dir:f,tx:targetX-side*reach,targetX}
+     if(accent){beep(n===24?'fire':'ignite',x,f);dust(b)}
+     if(n===24)heatTrail(x,y,f,'brand');
+     const reach=emberReach[emberBeats[n][0]];
+     // Never pull the victim out of a corner to make room for a longer
+     // punch. Shorten the advance instead. The attacker stays on entry side.
+     const push=n===12?44:n===24?60:accent?23:n<12?10:12;
+     const targetX=clamp(b.x+f*push,93,1187);
+     const space=(targetX-(f>0?93:1187))*f;
+     const previous=(b.x-a.x)*f;
+     const nextReach=Math.min(space,n===24?reach:clamp(reach,previous-24,previous+push+16));
+     m.stride={ax:a.x,bx:b.x,dir:f,tx:targetX-f*nextReach,targetX}
    }
    return
  }
@@ -1572,15 +1574,18 @@ function attack(a,b){
    balls.push({...m,a,origin:a.x,x:a.x+a.f*119,h:180,targetH:153,f:a.f,speed:k==='storm'?10.5:m.heavy?14:12.64,ttl:130,r:k==='storm'?77:32,cd:0});
    burst(a.x+a.f*134,a.id?364:388,a.id?'#acddbf':'#ffdda0',9,.64,a.f);beep('swing')
  }
- if(a.id===2&&k==='spin'&&t===3){a.y=2;a.vy=16.4;a.airUsed=true;dust(a)}
+ if(a.id===2&&u===0&&['rise','wave','chain'].includes(k)){
+   heatTrail(a.x,575-a.y,a.f,k==='rise'||k==='chain'&&a.chain===3?'rise':'fist')
+ }
+ if(a.id===2&&k==='spin'&&t===3){a.y=2;a.vy=17.45;a.airUsed=true;dust(a)}
  if(a.id===2&&k==='spin'&&t>=3&&u<active&&!m.hit){
    // Preserve a readable descending arc. Stop advancing before the rival's
    // axis, including the frames where airborne fighters can cross over.
    const gap=(b.x-a.x)*a.f;
-   a.x+=a.f*clamp(gap-122,0,(m.heavy?12.6:10.6)*(u<0?1:.72))
+   a.x+=a.f*clamp(gap-174,0,(m.heavy?14.2:12)*(u<0?1:.72))
  }
  if(u===0&&m.superMove)beep(m.flare?'fire':'release',a.x,a.f);
- if(k==='rise'&&u===0){a.vy=a.id===2?19.2:17;a.y=3;a.airUsed=true;dust(a)}
+ if(k==='rise'&&u===0){a.vy=a.id===2?20.75:17;a.y=3;a.airUsed=true;dust(a)}
  if(k==='grab'){if(u===0)catchThrow(a,b,m);if(m.t>=pre+active+post)a.act=null;return}
  if((u>=-3||k==='accent')&&u<active&&!m.lock){
   let speed=({chain:5,rush:19,spin:7,ultra:26,rise:4,cross:3,high:2,blow:5})[k]||0;
@@ -1606,13 +1611,16 @@ function attack(a,b){
   if(m.lock||dx>=-22&&dx<=m.reach&&py+span>=b.y+8&&py-span<=b.y+(isSliding(b)?101:b.crouch?145:254)){
     if(!m.hit||isTwin(m)&&m.count===1&&t-m.hitAt>=7||k==='spin'&&a.id!==2&&m.count<(a.id===1?2:3)&&t-m.hitAt>=(a.id===1?9:6)||m.lock&&t-m.hitAt>=beatGap(a.id,m)){
      if(k==='ultra'&&(m.lock||!b.inv))m.y=beatHeight(a.id,m)
-     const contact=a.id===1&&k==='spin'?(m.count?203:173)/modelScale[1]:a.id===2&&k==='item'?(m.count?211:150):a.id===2&&k==='spin'?74:({jab:236,cross:228,chain:226,lowjab:132,sweep:58,low:58,kick:152,high:217,spin:180,rise:248,upper:216,rush:204,blow:213})[k]||m.y;
+     const contact=a.id===1&&k==='spin'?(m.count?203:173)/modelScale[1]:a.id===2&&k==='item'?(m.count?211:150):a.id===2&&k==='spin'?112-67*smooth((u+1)/7):({jab:236,cross:228,chain:226,lowjab:132,sweep:58,low:58,kick:152,high:217,spin:180,rise:248,upper:216,rush:204,blow:213})[k]||m.y;
      const height=clamp(a.y+(m.poses?strikeHeight(a,m):m.air?m.y:contact*modelScale[a.id]),b.y+23,b.y+(b.crouch?158:246)*modelScale[b.id]);
      const [hx,hy]=hitPoint(a,b,m,height);
      impact(a,b,m,a.f,hx,hy);
      if(m.lock){if(m.count<ultraHits(m)){m.t=m.hitAt=pre;shake=3}else{m.lock=false;m.finishing=true;m.endX=b.x;m.ended=tick;m.t=pre+active}}
      if(a.id===2&&k==='spin'&&m.hit)a.vy=Math.min(a.vy,-8);
-     if(k==='rush'&&m.hit)m.t=pre+active;
+     if(k==='rush'&&m.hit){
+       if(a.id===2&&!m.blocked)heatTrail(hx,hy,a.f,'rush');
+       m.t=pre+active
+     }
     }
   }
  }
@@ -1869,7 +1877,7 @@ function step(a,b){
 function separate(){
  let [a,b]=actors;
  for(let f of actors)f.x=clamp(f.x,93,1187);
- if(a.caught||b.caught||a.act?.pass||b.act?.pass)return;
+ if(a.caught||b.caught)return;
  if(a.roll||b.roll||abs(a.y-b.y)>116||a.fall||b.fall)return;
  let diff=b.x-a.x,v=sign(diff)||a.f;if(abs(diff)>=96)return;
  let mid=clamp((a.x+b.x)/2,141,1139);
@@ -2631,7 +2639,7 @@ function poseIndex(a){
  }
  if(phase==='end'&&win===a.i&&elapsed>28)return 17;
  if(m?.ember){
-   if(m.finishing)return m.count===m.limit?(m.t-m.pre-m.active<11?5:19):emberBeats[m.count-1][0];
+   if(m.finishing)return m.count===m.limit?(m.t-m.pre-m.active<9?28:m.t-m.pre-m.active<15?2:19):emberBeats[m.count-1][0];
    if(m.lock){
      if(!m.count){
        if(!m.pace)return 18;
@@ -2641,9 +2649,17 @@ function poseIndex(a){
      }
      const left=m.next-m.pace;
      if(m.count===1&&left<=6)return left>1?18:2;
-     if(m.pass&&left<emberBeats[11][2])return left>2?9:14;
-     if(m.count===24&&left<13)return left>3?14:9;
-     if(left===1&&[5,8,13,18].includes(m.count))return 20;
+     if(m.count===12&&left<emberBeats[11][2])return left>6?28:left>3?14:9;
+     if(m.count===24){
+       const age=tick-m.touch;
+       return age<7?15:age<16?18:left>7?14:left>3?3:9
+     }
+     if(left<=2){
+       const next=emberBeats[m.count][0];
+       if(next===7||next===6)return 6;
+       if(next===28||next===12)return 14;
+       return next===23?9:next===5?22:2
+     }
      return emberBeats[m.count-1][0]
    }
    return flickTime(m)<35?18:19
@@ -2663,6 +2679,7 @@ function poseIndex(a){
  if(m){
   const u=m.t-m.pre,end=u-m.active,wind=m.t/m.pre;
    if(m.poses){
+    if(a.id===2&&k==='rush')return u< -6?14:u<0?9:end<5?23:end<10?14:19;
     const [ready,load,hit,returning]=m.poses;
     if(k==='accent'&&a.id===2&&u<0)return m.t<5?14:3;
     if(u<0)return wind<(k==='accent'?.56:.45)?ready:load;
@@ -2670,11 +2687,12 @@ function poseIndex(a){
     return end<m.post*.47?returning:m.air?10:m.low?3:19
    }
   if(a.id===2){
-   if(m.flare)return u< -2?14:u<8?15:u<14?5:m.air?10:19;
-   if(k==='wave')return u<0?14:end<3?5:19;
+   if(m.flare)return u< -3?28:u< -1?14:u<8?15:u<14?5:m.air?10:19;
+   if(k==='wave')return u< -4?19:u< -1?14:u<0?23:end<2?5:end<7?23:19;
    if(k==='chain'&&a.chain===3)return u<0?14:end<4?28:19;
-   if(k==='spin')return m.t<3?3:u< -4?10:end<1?27:a.y?10:3;
-   if(k==='item')return u<0?3:u<6?6:end<2?7:19;
+   if(k==='spin')return m.t<3?3:u< -6?10:u< -1?6:a.y&&(m.hit?m.t-m.hitAt<=6:end<1)?27:a.y?10:end<4?3:19;
+   if(k==='rise')return u< -2?3:u<0?14:u<3?28:u<17?11:a.y?10:3;
+   if(k==='item')return u< -4?3:u<0?14:u<5?6:u<7?10:end<2?7:end<6?6:19;
    if(k==='rush')return u<0?9:end<5?23:19;
    if(k==='upper')return u<0?3:end<5?28:19;
   }
@@ -2884,10 +2902,6 @@ function placeSprite(a,v){
  const {m,id,n,still,breath,height,u,flick,carry,face}=v;
  let {advance}=v;
  c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
- if(m?.pass&&n===9&&!reduceMotion){
-   const depth=Math.sin(pi*(m.next-m.pace)/emberBeats[11][2]);
-   c.translate(0,-24*depth);c.scale(1-depth*.12,1-depth*.12)
- }
  if(carry){c.rotate(carry.tilt);c.translate(0,height*.5)}
  if(a.roll&&n===25){
    c.translate(0,-84);c.rotate(a.rollD*(24-a.roll)*pi*2/21);c.translate(0,80)
@@ -2912,8 +2926,24 @@ function placeSprite(a,v){
    if(a.y&&m?.air&&n!==27&&!m.flare){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
  }
 }
+// Separate the extended leg at the hip. Leave the torso, tucked leg and hem
+// on the jump trajectory while the heel swings out and cuts down.
+function hookKick(v){
+ const m=v.m,u=m.t-m.pre;
+ const kick=smooth((u+2)/2)*(1-smooth(u/7));
+ const [,sx,sy,right,bottom,axis,h]=v.fr,z=h/(bottom-sy);
+ const w=right-sx,d=bottom-sy;
+ c.save();c.scale(z,z);c.translate(sx-axis,-d);
+ const part=()=>c.drawImage(art['yang-motion'],sx,sy,w,d,0,0,w,d);
+ const seam=()=>{c.lineTo(234,148);c.lineTo(175,173);c.lineTo(182,208);c.lineTo(233,252);c.lineTo(240,348)};
+ c.save();c.beginPath();c.moveTo(0,0);c.lineTo(w,0);c.lineTo(w,148);seam();c.lineTo(0,d);c.closePath();c.clip();part();c.restore();
+ c.translate(193,182);c.rotate(-.62*kick);c.translate(-193,-182);
+ c.beginPath();c.moveTo(w,148);seam();c.lineTo(w,d);c.closePath();c.clip();part();
+ c.restore()
+}
 function spriteBody(v){
- paintFrame(c,v.fr,v.rotation);
+ if(v.id===2&&v.n===27&&v.k==='spin'&&ok(art['yang-motion']))hookKick(v);
+ else paintFrame(c,v.fr,v.rotation);
  if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.reach,v.m)
 }
 // Mirror across the world floor, NOT the leaning character's local axis.
@@ -2942,15 +2972,44 @@ function emberSilhouette(v,amount){
  }finally{c.restore();c=main}
  c.drawImage(emberMatte.canvas,-96,-332,248,340)
 }
+// A heat flash belongs to the moving defender. Clip to the actual pose so
+// only the struck fighter glows, with the fabric still visible underneath.
+const heatMasks=[null,null];
+function sear(a,v){
+ const h=a.contact;
+ if(!h?.fire||h.guard||h.hero!==2||a.fall||a.caught||reduceMotion)return;
+ const age=tick-h.at;
+ const brand=h.ember&&(h.lastEmber||actors[1-a.i].act?.count===24);
+ const duration=brand?35:h.flare?17:h.kind==='rise'||h.kind==='rush'?12:0;
+ if(age>=duration||age<0||!duration)return;
+ const strength=(brand?.75:.49)*(1-smooth((age/duration-.49)*1.96));
+ let layer=heatMasks[a.i];
+ if(!layer){
+   const mask=document.createElement('canvas');mask.width=500;mask.height=432;
+   layer=heatMasks[a.i]={mask,g:mask.getContext('2d')}
+ }
+ const {mask,g}=layer;
+ if(layer.frame!==v.fr||layer.rotation!==v.rotation){
+   g.save();g.clearRect(0,0,500,432);g.translate(224,404);paintFrame(g,v.fr,v.rotation);
+   g.globalCompositeOperation='source-in';
+   const amber=g.createLinearGradient(0,-311,0,0);
+   amber.addColorStop(0,'#ffed94');amber.addColorStop(.47,'#ff5312');amber.addColorStop(1,'#de2309');
+   g.fillStyle=amber;g.fillRect(-224,-404,500,432);g.restore();
+   layer.frame=v.fr;layer.rotation=v.rotation
+ }
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=strength;
+ c.drawImage(mask,-224,-404);c.restore()
+}
+
 function sprite(a,v){
  const {m,k,id,n,fr,rotation,flick,u}=v;
  c.save();placeSprite(a,v);
  const shade=!reduceMotion&&m?.hold&&m.lock&&!m.pace&&fr===smokingFrame?
    smooth((tick-m.contactFrame-4)/4):0;
  if(shade)emberSilhouette(v,shade);
- else{spriteBody(v);if(!a.roll&&!a.fall)edgeLight(a,fr,rotation)}
+ else{spriteBody(v);sear(a,v);if(!a.roll&&!a.fall&&!(id===2&&k==='spin'&&n===27))edgeLight(a,fr,rotation)}
  if(id===2){
-   if((!m?.ember||m.count)&&(m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)
+   if(k!=='spin'&&k!=='item'&&(!m?.ember||m.count)&&(m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)
  }
  else if(m?.sp){
   const key=propKeys[id][specials.indexOf(k)],active=u>=-3&&u<m.active+3;
@@ -3108,12 +3167,17 @@ function followThrough(a,n,m,u,height){
  if(m?.ember&&m.lock&&!reduceMotion){
   // The approach uses a planted-foot shear. Once connected the existing
   // per-strike weight transfer resumes with its original contact clock.
+  if(m.count&&n===7)c.scale(.84,1);
   if(!m.count&&m.pace>0)c.transform(1,0,emberRushLean(m,m.pace,n),1,0,0);
   const hit=m.count?1-smooth((tick-m.touch)/6):0;
-  const load=m.count===24?smooth((tick-m.touch-5)/7)*smooth((m.next-m.pace)/4):0;
+  const load=m.count===24?smooth((tick-m.touch-8)/10)*smooth((m.next-m.pace)/6):0;
+  if(m.count&&m.count<24){
+    const push=(1-hit)*smooth((m.next-m.pace)/4);
+    c.transform(1,0,.039*push,1,0,0)
+  }
   if(m.count)c.rotate((n===9?.07:hit*(n===28?-.12:n===7?-.043:.043))-load*.095)
  }
- if(a.stun&&a.y&&h?.ember&&actors[1-a.i].act?.pass&&!reduceMotion){
+ if(a.stun&&a.y&&h?.ember&&actors[1-a.i].act?.count===12&&!reduceMotion){
   c.translate(0,-height*.47);c.rotate(-.42*a.y/84);c.translate(0,height*.47)
  }
  if(a.stun&&!a.y&&h&&!h.guard&&age<21&&n===8){
@@ -3414,6 +3478,14 @@ function shock(h,front){
  const age=tick-h.at;
  if(age<0||age>=32)return;
  if(h.guard){guardFlare(h,age,front);return}
+ if(h.hero===2&&(h.kind==='spin'||h.kind==='item')){
+   if(front&&age<10)yangSpark(h,age,true);
+   return
+ }
+ if(h.ember&&!h.ko&&!h.lastEmber){
+   if(front&&age<9)yangSpark(h,age,false);
+   return
+ }
  if(h.kind==='grab'&&front&&age<13){
    // A low, two-sided splash emanates from the instant the back lands.
    const life=1-age/13,r=20+age*9;
@@ -3656,7 +3728,7 @@ function debris(o){
 function drawFx(){
  c.save();c.globalCompositeOperation='lighter';
  for(let o of fx){
-  if(o.ash){drawAsh(o);continue}
+  if(o.ash){if(!o.plume)drawAsh(o);continue}
   if(o.clash){debris(o);continue}
   if(o.shatter){scatterStorm(o);continue}
   if(o.ripple){waterRing(o.x,o.y,tick-o.birth,.65);continue}
@@ -3695,7 +3767,7 @@ function soleProfile(v){
  return footingRows[id][n]||null
 }
 function soleContacts(a,v){
- if(a.y>=1||a.caught||a.roll||a.fall||a.knock||v.m?.pass)return [];
+ if(a.y>=1||a.caught||a.roll||a.fall||a.knock)return [];
  const soles=soleProfile(v);
  if(!soles||!c.getTransform)return [];
  // Sample the exact same affine transform as the body, independent of camera,
@@ -4418,23 +4490,6 @@ function emberBreak(m){
 function emberTrail(a,m){
  if(!m.lock)return;
  const left=m.next-m.pace;
- if(m.pass&&!reduceMotion){
-   const {ax,tx,dir}=m.stride;
-   const p=1-left/emberBeats[11][2],t=smooth(p),reach=(tx-ax)*dir;
-   c.save();c.translate(ax,575);c.scale(dir,1);
-   for(let j=1;j<=3&&p>.15;j++){
-     const v=smooth(p-j*.084),scale=modelScale[2]*(1-.12*Math.sin(pi*v));
-     c.save();c.globalAlpha=.24/j;
-     c.translate(reach*v,-24*Math.sin(pi*v));c.scale(scale,scale);
-     paintFrame(c,actionFrames[2][9]);c.restore()
-   }
-   c.globalCompositeOperation='screen';
-   for(let i=0;i<17;i++){
-     const h=23+seed(i)*143,start=reach*smooth(p-.47-seed(i+2)*.35);
-     sweepStroke(start-32,-h*.69,(start+t*reach)/2,-h-63,t*reach+34,-h*.83,1+seed(i+34)*6,i%3?'#ff581880':'#ffca608c')
-   }
-   c.scale(1,.11);glow(t*reach-12,6,213,'#ff7511de');c.restore()
- }
  c.save();c.translate(a.x,575);c.scale(a.f,1);
  const rush=!m.count,windup=m.count===24?smooth(1-left/11):0;
  if(rush&&m.pace>0&&!reduceMotion){
@@ -4533,7 +4588,7 @@ function flameLimb(a,m,n,u,fr){
  const fade=m.ember&&m.lock?(m.count?1:0):1-smooth((u-m.active-1)/9);
  const size=(m.ember&&m.lock?(m.count%5===0?1.06:.82):power?1.45:1)*(m.finishing?1.08:u<0?.47+smooth(m.t/m.pre)*.46:1.06)*fade;
  if(m.ember&&m.lock&&m.count){
-  if(n===18&&m.next-m.pace>3)return;
+  if(n===18&&m.count===1&&m.next-m.pace>3)return;
   // Short shearing tongues follow the direction of the actual striking limb.
   const ang=n===28?1.02:n===13?.28:n===18||n===14?-1.64:-.13;
   const heat=(n===14||n===9)&&m.count===24?smooth((tick-m.touch-6)/8):0;
@@ -4543,7 +4598,7 @@ function flameLimb(a,m,n,u,fr){
   c.drawImage(fireTile(tick),-length*.79,-length*.31,length,length*.62);
   glow(0,0,68+128*heat,'#ff4a1386');c.restore()
  }
- if(up&&u>=0&&!reduceMotion){
+ if(up&&u>=0&&!reduceMotion&&(!m.ember||m.count===12||m.finishing)){
   c.save();c.globalCompositeOperation='screen';
   for(let i=0;i<9;i++){
    const d=seed(i)*37;
@@ -4561,7 +4616,10 @@ function flameLimb(a,m,n,u,fr){
      c.globalAlpha=p;glint(dx,dy,-dx*.25,-dy*.25,1+j%3,j%2?'#ffc349':'#fff1ac')
    }
    c.restore();
-   flames(x,y,size+.72*q,-.19,tick,19);return
+   const power=(m.enhanced?1.14:1)*(.84+q*.55);
+   c.save();c.translate(x,y);c.scale(power,power);
+   coal(0,-12,70,0,tick);coal(-8,-39,38,.16,tick+4);
+   glow(0,-14,36,'#fffbd4f0');c.restore();return
  }
  flames(x,y,m.ember&&m.lock?size*(n===18?.57:.76):size,m.ember&&n===14?-.4:m.ember&&n===6?-2.22:n===13?-1.65:up?-2.87:n===27?-.91:n===18||n===14?-.14:-1.16,tick)
 }
@@ -4653,7 +4711,16 @@ function fireWave(o,front){
    }
  }else{
    c.globalAlpha=heat;
-   c.drawImage(fireTile(time),-width*.68,-height*.5,width,height);
+   // A compact white core drives a curved, dark-edged fan. The lower
+   // lobe skims the floor on grounded casts and trails an airborne cast.
+   const curl=smooth(t/7);
+   for(let i=0;i<7;i++){
+     const h=i/3-1;
+     const yy=h*r*.8;
+     const xx=width*(.065-.19*h*h+.087*h*curl);
+     coal(xx,yy,r*(.59+.14*q-.14*h*h),.04+.16*Math.abs(h),time+i*4);
+   }
+   c.drawImage(fireTile(time),-width*.76,-height*.46,width*.96,height*.92);
    c.globalCompositeOperation='screen';
    glow(-6,0,r*1.35,'#ff6012ab');
    const wind=reduceMotion?0:tick;
@@ -4683,7 +4750,7 @@ function emberBlast(h,age){
  glow(0,0,202+grow*312,'#ff4009ed');glow(31,0,125+grow*199,'#ffa623c3');c.restore();
  for(let j=0;j<(reduceMotion?4:11);j++){
    const v=seed(j+18),t=smooth((age+2-v*4)/12);
-   const a=(j-5)*.247-.19-.32*t;
+   const a=(j-5)*.187-.66-.47*t;
    const len=84+(reduceMotion?145:t*(206+218*v)),w=len*(.37+.22*seed(59+j));
    c.save();c.rotate(a);c.translate(15+len*age*.014,0);
    c.globalAlpha=(.52+.39*v)*power;
@@ -4709,6 +4776,79 @@ function emberBlast(h,age){
  }
  c.restore()
 }
+// Local turbulence, shared by all moves. No networked particle stream:
+// a single contact time and world-space point reconstruct the entire wake.
+const coalTiles=[];
+function coalTile(i){
+ if(coalTiles[i])return coalTiles[i];
+ const tile=document.createElement('canvas'),n=92;
+ tile.height=tile.width=n;
+ const g=tile.getContext('2d'),px=g.createImageData(n,n),data=px.data;
+ const sample=eddy,clip=fireSat,turn=(i%6)*pi/3,du=1.43*Math.cos(turn),dv=1.43*Math.sin(turn);
+ const cool=Math.floor(i/6)*.32;
+ for(let y=0,k=0;y<n;y++)for(let x=0;x<n;x++,k+=4){
+   const u=(x+.5)/n*2-1,v=(y+.5)/n*2-1,d=u*u+v*v;
+   if(d>1)continue;
+   const w=sample(3*u+du,3*v+dv),a=u*6+w*2+du,b=v*7+dv+w;
+   const f=w*.69+sample(a,b)*.45+sample(a*2.9,b*2.9)*.24+sample(a*6,b*6)*.18;
+   const depth=.53-d+f-.19*cool;
+   if(depth<=0)continue;
+   const hot=depth-cool;
+   data[k]=26+221*clip((hot-.10)*5.2)+8*clip(f*3);
+   data[k+1]=15+238*clip((hot-.23)*4.3)+12*clip(f*3);
+   data[k+2]=20+224*clip((hot-.37)*5.4)+12*clip(f*3);
+   data[k+3]=252*clip(depth*9)*clip((1-d)*5)
+ }
+ g.putImageData(px,0,0);return coalTiles[i]=tile
+}
+function coal(x,y,r,cooling,frame){
+ if(r<=0)return;
+ const t=(reduceMotion?0:Math.floor(frame*.36)%6)+6*Math.min(3,Math.floor(cooling*4));
+ c.drawImage(coalTile(t),x-r,y-r,r*2,r*2)
+}
+function heatTrail(x,y,dir,plume){
+ fx.unshift({ash:true,plume,x,y,dir,birth:tick,life:plume==='brand'?39:plume==='rise'?43:30})
+}
+function plumeBehind(o){
+ const t=tick-o.birth,kind=o.plume,up=kind==='rise',drive=kind==='rush',brand=kind==='brand';
+ const n=reduceMotion?4:up?18:brand?14:11;
+ c.save();c.translate(o.x,o.y);c.scale(o.dir,1);
+ const alpha=reduceMotion?.36:.94;
+ for(let j=0;j<n;j++){
+   const u=j/(n-1),z=seed(j+324),dt=t-u*(up?15:brand?18:6);
+   if(dt<0)continue;
+   const p=dt/(o.life*(.54+z*.18));
+   if(p>=1)continue;
+   const wobble=(seed(j+48)-.5)*(.3+p)*91;
+   const x=up?54+148*Math.sin(pi*u*.94)+wobble:drive?36*u+wobble:brand?u*84+wobble:20+148*u+wobble;
+   const y=up?-83-389*u:drive?110-242*u:brand?85-189*u:-190-73*Math.sin(pi*u);
+   const r=(up||drive?95:brand?86:62)*(.61+.51*z)*(.68+.56*smooth(p/.25));
+   c.globalAlpha=alpha*(1-smooth((p-.5)*2));
+   coal(x+17*p,y-105*p*p,r,p*.99,t+j*7);
+   if(!reduceMotion){
+     c.globalCompositeOperation='screen';
+     glint(x+wobble*.23,y-133*p,3+5*z,-6-13*z,1.5+z,p<.38?'#fff7ad':'#ff6134');
+     c.globalCompositeOperation='source-over'
+   }
+ }
+ c.restore()
+}
+function yangSpark(h,t,ice){
+ const u=t/10,p=smooth((t+1)/4),life=1-smooth(u),size=ice?1:.93;
+ c.save();c.translate(h.x,h.y);c.scale(size*h.dir,size);
+ c.rotate(ice?-.13:h.angle);c.globalCompositeOperation='screen';
+ c.globalAlpha=life*(reduceMotion?.48:.94);
+ glow(0,0,85,ice?'#3caeffc4':'#ff6014bf');
+ for(let j=0;j<(reduceMotion?4:11);j++){
+    const v=seed(j+5+h.at),s=(9+12*u)*(1-u);
+    const start=5+u*27,len=32+v*(ice?54:73)*p;
+    c.rotate(2.4);
+    c.fillStyle=grad(start,0,len,0,'#fffff4',ice?'#a3edff':'#ffda87',ice?'#489dff00':'#ff771300');
+    c.beginPath();c.moveTo(start,0);c.lineTo(len*.52,-s*.62);c.lineTo(len,0);c.lineTo(len*.41,s*.6);c.closePath();c.fill()
+ }
+ glow(0,0,ice?39:22,'#fffcedf8');c.restore()
+}
+
 function drawAsh(o){
  const age=tick-o.birth,p=sat(age/o.life);
  c.save();c.translate(o.x,o.y);c.scale(o.dir,1);
@@ -4734,7 +4874,7 @@ function drawAsh(o){
 }
 function burningHit(h){
  const t=tick-h.at;
- if(h.hero!==2||h.guard||!h.fire||t>30)return;
+ if(h.hero!==2||h.guard||!h.fire||t>30||h.kind==='spin'||h.kind==='item')return;
  c.save();c.globalAlpha=(1-smooth(t/30))*.9;
  const n=h.special?4:2;
  if(!reduceMotion){
@@ -4829,29 +4969,29 @@ function fight(delta=1000/60){
  let sceneCam=clamp(cam+weight*(focusX-cam),-limit,limit),sceneY=(sky?Math.max(ty,96+(324+high)*safeZoom):ty)*(1-weight)+weight*(694+(shot?.a.y||0)*lens);
  let dolly=0,roll=0,shade=0,matte=peak;
  if((caster||finish)&&!reduceMotion){
-   const dir=m?.pass?m.stride.dir:caster?.f||h.dir;
+   const dir=caster?.f||h.dir;
    const catchBeat=m?.count===1?smooth((tick-m.touch+1)/5)*smooth((m.next-m.pace)/4):0;
-   const cross=m?.pass?Math.sin(pi*(m.next-m.pace)/emberBeats[11][2]):0;
-   const wind=m?.count===24?smooth((tick-m.touch-2)/8):0;
+   const lift=m?.count===12?Math.sin(pi*(m.next-m.pace)/emberBeats[11][2]):0;
+   const wind=m?.count===24?smooth((tick-m.touch-1)/12):0;
    const blast=finish?1-smooth((age-15)/18):0;
-   const close=wind||blast,aim=wind?smooth((m.next-m.pace)/5):0;
+   const close=wind||blast,aim=wind?smooth((m.next-m.pace)/9):0;
    // Cut to the loading hand. As it drives forward, rack back towards
    // the contact, then widen to follow the escaping flame and knockback.
-   const shotZoom=wind?2.08+.83*aim:2.13-.78*smooth(age/14);
-   lens+=.32*catchBeat-.22*cross;
+   const shotZoom=wind?1.63+.12*aim:1.66-.35*smooth(age/14);
+   lens+=.14*catchBeat-.042*lift;
    lens+=(shotZoom-lens)*close;
    limit=695-640/lens;
    const mid=(a.x+b.x)/2;
-   const centre=wind?mid+(caster.x+dir*32-mid)*aim:finish?h.x+dir*(115*smooth(age/12)-64):mid;
+   const centre=wind?mid+(caster.x+dir*32-mid)*aim*.42:finish?h.x+dir*(36*smooth(age/12)-58):mid;
    // Hand the lens back to the normal follow camera as the blast clears.
-   const track=finish?0:(m.pass||m.count>=13)?1:.62;
+   const track=finish?0:.76;
    const blend=sat(track+close+catchBeat);
    sceneCam=clamp(sceneCam+(640-centre-sceneCam)*blend,-limit,limit);
-   sceneY+=74*catchBeat+25*cross;
+   sceneY+=31*catchBeat+13*lift;
    sceneY+=(369+(wind?195-27*aim:180)*lens-sceneY)*close;
-   dolly=dir*(catchBeat*19-cross*29+aim*54-(finish?33*blast:0));
-   shade=.31*catchBeat+.32*cross+.84*close;
-   roll=dir*(-.046*catchBeat+.048*cross-.106*aim+(finish?.057*blast:0));
+   dolly=dir*(catchBeat*9+aim*14-(finish?24*blast:0));
+   shade=.22*catchBeat+.14*lift+.72*close;
+   roll=dir*(-.022*catchBeat-.036*aim+(finish?.032*blast:0));
    matte=Math.max(peak,close)
  }
  const angle=tilt*(1-weight)+roll,shakeX=Math.sin(tick*2.03)*bounce,shakeY=Math.cos(tick*2.3)*bounce*.59;
@@ -4887,6 +5027,7 @@ function fight(delta=1000/60){
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}
  if(m?.hold&&!m.count&&!reduceMotion)emberBreak(m);
  if(finish)emberBlast(h,age);
+ for(const puff of fx)if(puff.plume)plumeBehind(puff);
  for(const f of actors)floorReflection(f,views[f.i]);
  for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
@@ -4902,7 +5043,6 @@ function fight(delta=1000/60){
  }else{
    for(const f of supers)if(f.id===0&&f!==car)freight(f,actors[1-f.i]);
    if(car){drawFighter(car);freight(car,actors[1-car.i]);drawFighter(actors[1-car.i])}
-   else if(m?.pass&&m.next-m.pace<emberBeats[11][2]){drawFighter(caster);drawFighter(actors[1-caster.i])}
    else if(a.caught||b.caught){drawFighter(a.caught?a:b);drawFighter(a.caught?b:a)}
    else if(h?.guard&&age<=(h.perfect?9:4)){
      // During guard freeze the braced limb occludes the attacking hand.

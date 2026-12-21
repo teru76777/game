@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.17</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.17.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -3081,7 +3081,9 @@ function edgeLight(a,fr,rot){
  }
  const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
    m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
- const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
+ // The rim mask already rotates with the fighter. Cache its light in
+ // pose space so recoil neither rotates it twice nor rebuilds the mask.
+ const px=inLight?(h.rimX??(h.x-a.x)*a.f):60,py=inLight?(h.rimY??(h.y-575+a.y)):-178;
  // Only classic Tang frames use a live head rotation, and fixed views
  // ignore it. Never quantize the contact point or a genuinely moving head.
  const angle=fr[7]&&!fr[7][6]?rot:0;
@@ -3118,7 +3120,7 @@ function followThrough(a,n,m,u,height){
   const v=Math.sin(Math.min(1,age/(h.ember?6:21))*Math.PI)*Math.max(0,1-age/23);
   const torque=h.ember&&!reduceMotion?(h.combo%2?-.19:.094):h.heavy?-.105:h.kind==='kick'?.085:-.046;
   c.translate(-v*(h.ember&&!reduceMotion?11:h.heavy?8:3),0);c.rotate(torque*v)
- }else if(a.block&&h?.guard&&age<9)c.rotate(-.032*Math.sin(age/9*pi));
+ }else if(a.block&&h?.guard&&age<9)c.rotate(guardLean(a,age));
  if(m&&!m.air&&m.reach&&!m.lock&&!a.y){
   const set=m.t/m.pre,swing=clamp((m.t-m.pre+1)/(m.active+m.post*.44),0,1);
   const lean=u<0?-Math.sin(pi*set)*.031:Math.sin(pi*swing)*(m.k==='cross'?.045:.019);
@@ -3286,24 +3288,39 @@ function glint(x,y,dx,dy,w,color){
 }
 // Visual anchors in arena units for the three guard photographs. The
 // original collision, guard type and input window stay in simulation space.
+// Leading edge of each guard pose in stage pixels, from elbow to glove
+// or ankle to knee. Zhongping has a second crouch when facing level.
+const guardLimbs=[
+ {body:[126,31,149,19],arm:[198,64,242,59],duck:[106,63,140,67],shin:[36,48,66,66]},
+ {body:[125,54,161,29],arm:[227,69,263,72],duck:[109,56,152,73],shin:[37,23,69,51]},
+ {body:[125,74,206,42],arm:[222,47,246,57],duck:[110,79,148,76],shin:[37,87,68,90]},
+ {duck:[99,54,125,73],shin:[37,35,60,60]}
+];
+function guardLean(b,age){return b.block&&age<9?-.032*Math.sin(age/9*pi):0}
 function guardPoint(b){
  const h=b.contact;
  if(!h?.guard||tick-h.at>10)return h;
- // Catch a high flick on the braced forearm. Keep descending shots at
- // their actual lower contact point, even if the guard input changes later.
- const highFlick=h.ember&&575-h.y>=174;
- if(!highFlick&&!['jab','kick','cross','high','low','sweep','lowjab','upper','accent','blow','reversal'].includes(h.kind))return h;
- const age=tick-h.at,low=h.low&&h.kind!=='lowjab';
- // Let the light travel with the forearm during block pushback, then
- // extinguish it before another pose can take the hand away.
- const shin=[46,53,62],arm=[56,51,44],duck=[43,48,42];
- const crouching=b.crouch&&!highFlick;
- const offset=(low?shin:crouching?duck:arm)[b.id];
- const height=low?clamp(575-h.y,34,63):crouching?clamp(575-h.y,106,144):
-  clamp(575-h.y,[175,189,207][b.id],[230,247,259][b.id]);
- const attached=b.block||h.perfect&&age<=9;
- if(!attached&&age>4)return h;
- return {...h,x:b.x-h.dir*offset,y:575-height}
+ const age=tick-h.at;
+ // Preserve the actual flight path for projectiles, including the cinder's
+ // separate contact burst. No draw-time offset feeds back into combat.
+ if(h.ember){
+   if(575-h.y<174||!b.block&&age>4)return h;
+   return {...h,x:b.x-h.dir*[56,51,44][b.id],y:575-clamp(575-h.y,[175,189,207][b.id],[230,247,259][b.id])}
+ }
+ if(fires({id:h.hero},h.kind)||!b.block&&!h.perfect)return h;
+ const low=h.low&&h.kind!=='lowjab';
+ if(low&&!b.crouch||b.crouch&&575-h.y>175)return h;
+ const limb=guardLimbs[b.id===1&&b.crouch&&sight(b)<13?3:b.id];
+ // A standing guard against a body blow must not pull the flash
+ // all the way up to a raised glove. Follow the torso below the elbow.
+ const target=b.crouch?(low?limb.shin:limb.duck):575-h.y<limb.arm[0]-24?limb.body:limb.arm;
+ const [bottom,near,top,far]=target;
+ const y=target===limb.body?575-h.y:clamp(575-h.y,bottom,top);
+ const x=near+(far-near)*sat((y-bottom)/(top-bottom));
+ // The luminous core is drawn four pixels toward the attacker. Follow
+ // the same pivot as the defending sprite during block recoil.
+ const angle=guardLean(b,age),cs=Math.cos(angle),sn=Math.sin(angle);
+ return {...h,x:b.x-h.dir*(x*cs+y*sn-4),y:575-y*cs+x*sn,rimX:x/modelScale[b.id],rimY:-y/modelScale[b.id]}
 }
 function guardFlare(h,t,front){
  const perfect=h.perfect,low=h.low&&h.kind!=='lowjab',heavy=h.heavy||h.kind==='sweep'||h.kind==='blow';

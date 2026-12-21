@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.3</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.4</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -412,12 +412,43 @@ const touchNames=['↑','←','↓','→','輕拳','輕腳','重拳','重腳','�
  // phones a 1280×720 backing store wastes particle and lighting work
  // which is immediately downsampled. Use the actual displayed pixel size,
  // with a modest supersampling floor for small HUD text and spark edges.
+// Phone-only adaptive raster budget. Never resize the CSS arena or touch
+// layout here: all poses and hitboxes stay at 1280×720. Use consecutive
+// rendered-frame intervals, not simulation time or the network latency.
+let rasterFit=1,rasterCap=1.25,rasterSamples=0,rasterSlow=0,rasterMillis=0,rasterCool=0,rasterGood=0;
 function rasterSize(fit){
- const density=clamp(fit*(globalThis.devicePixelRatio||1),touchMode?.65:1,touchMode?1.25:1.8);
+ rasterFit=fit;
+ const native=clamp(fit*(globalThis.devicePixelRatio||1),touchMode?.65:1,touchMode?1.25:1.8);
+ const density=touchMode?Math.min(native,Math.max(Math.min(fit,1),.65,rasterCap)):native;
  const w=Math.round(1280*density),h=Math.round(720*density);
  if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
  c.setTransform(w/1280,0,0,h/720,0,0);
  c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium'
+}
+function adaptRaster(ms){
+ if(!touchMode)return;
+ if(document.hidden||ms<=0||ms>250||paused||book||net.hold||screen==='done'||!$('gallery').hidden||!$('viewer').hidden){
+   rasterSamples=rasterSlow=rasterMillis=rasterGood=0;return
+ }
+ // Keep a reduction for the fight instead of oscillating each combo. Restore
+ // a tier slowly in the menu, where changing resolution cannot interrupt a hit.
+ if(screen!=='fight'){
+   rasterSamples=rasterSlow=rasterMillis=0;
+   rasterGood=ms<20?rasterGood+1:0;
+   if(rasterGood>=180&&rasterCap<1.25){rasterCap=Math.min(1.25,rasterCap+.2);rasterGood=0;rasterSize(rasterFit)}
+   return
+ }
+ rasterGood=0;
+ if(rasterCool>0){rasterCool--;return}
+ rasterSamples++;rasterSlow+=ms>26?1:0;rasterMillis+=ms;
+ if(rasterSamples<8)return;
+ const oldCap=rasterCap,floor=Math.max(.65,Math.min(rasterFit,1));
+ if(rasterSlow>=6&&rasterMillis/rasterSamples>29&&cv.width/1280>floor+.025){
+   // Reduce only a tier at a time; allow a new observation after resizing.
+   rasterCap=Math.max(floor,cv.width/1280*.78);
+   if(rasterCap<oldCap){rasterSize(rasterFit);rasterCool=6}
+ }
+ rasterSamples=rasterSlow=rasterMillis=0
 }
 function resize(){
  const fit=Math.min(innerWidth/1280,innerHeight/720);
@@ -4540,7 +4571,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.3 相容）。';
+ $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.4 相容）。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4727,7 +4758,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.3）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.4）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;
@@ -5206,7 +5237,9 @@ function installTouch(){
 if(touchMode)touchUI=installTouch();
 let last=0,carry=0,packetAt=0;
 function frame(now){
- let delta=clamp(now-last,0,100);last=now;
+ const interval=now-last;
+ let delta=clamp(interval,0,100);last=now;
+ adaptRaster(interval);
  if(showcase?.half)delta*=.5;
  if(!book&&!paused&&!net.hold&&screen!=='done'){clock+=delta;if(screen==='fight'&&!net.guest){carry+=delta;
  while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}

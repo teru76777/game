@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.6</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.7</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2581,6 +2581,20 @@ function throwView(a){
 function throwHeight(a){
  return a.knock&&a.contact?.kind==='grab'?Math.min(13,a.y*.43):a.y
 }
+// These are presentation samples of the existing smooth approach, not a
+// new movement curve. Sampling live pace also keeps freeze/reconnect stable.
+function emberRushPose(m,p){
+ const travel=abs(m.goal-m.from);
+ return travel>33&&p>1&&p<m.approach-1?9:14
+}
+function emberRushX(m,p){return m.from+(m.goal-m.from)*smooth(p/m.approach)}
+function emberRushSpeed(m,p){return abs(emberRushX(m,p)-emberRushX(m,p-1))}
+function emberRushLean(m,p,n){
+ const speed=emberRushSpeed(m,p);
+ const run=smooth(speed/44);
+ // Shear above the sole, instead of rotating both feet off the pavement.
+ return n===9?-.086*run:n===14?-.036*run:0
+}
 function poseIndex(a){
  const m=a.act,k=m?.k;
  if(a.caught)return throwView(a).n;
@@ -2597,7 +2611,9 @@ function poseIndex(a){
    if(m.lock){
      if(!m.count){
        if(!m.pace)return flickAge(m)<flickFollow?18:19;
-       return m.pace<m.approach-1&&abs(m.from-m.goal)>33?9:14
+       // Compress onto a supporting leg before the moving stride, and
+       // brace again before the elbow. Short confirmations never sprint.
+       return emberRushPose(m,m.pace)
      }
      const left=m.next-m.pace;
      if(m.count===1&&left<=6)return left>1?18:2;
@@ -3000,10 +3016,12 @@ function edgeLight(a,fr,rot){
 function followThrough(a,n,m,u,height){
  const h=a.contact,age=h?tick-h.at:70;
  if(m?.ember&&m.lock&&!reduceMotion){
-  // Weight transfers from rear foot to lead shoulder through each impact.
+  // The approach uses a planted-foot shear. Once connected the existing
+  // per-strike weight transfer resumes with its original contact clock.
+  if(!m.count&&m.pace>0)c.transform(1,0,emberRushLean(m,m.pace,n),1,0,0);
   const hit=m.count?1-smooth((tick-m.touch)/6):0;
   const load=m.count===24?smooth((tick-m.touch-5)/7)*smooth((m.next-m.pace)/4):0;
-  c.rotate((n===9?.07:hit*(n===28?-.12:n===7?-.043:.043))-load*.095)
+  if(m.count)c.rotate((n===9?.07:hit*(n===28?-.12:n===7?-.043:.043))-load*.095)
  }
  if(a.stun&&a.y&&h?.ember&&actors[1-a.i].act?.pass&&!reduceMotion){
   c.translate(0,-height*.47);c.rotate(-.42*a.y/84);c.translate(0,height*.47)
@@ -3533,7 +3551,10 @@ const footingRows=[
  [[-78,13,71,25],[-55,20,82,10],[-77,13,79,25],[-70,11,61,42],[-102,14,113,27],[-127,13,116,32],[8,22],[-5,20],[-82,13,65,32],null,null,null,[-83,26,44,14],[-101,18],[-116,13,130,18],[-85,14,131,26],null,[-53,13,53,27],[-97,15,101,31],[-78,13,71,25],[-59,26,74,13],[-116,13,130,18],[-102,14,113,27],[-94,15,100,29],[-5,20],null,[-70,11,61,42],null,[-89,13,103,27]]
 ];
 function soleProfile(v){
- const {id,fr,n}=v;
+ const {id,fr,n,m}=v;
+ // During the confirmed rush, the atlas sprint has one planted rear shoe.
+ // Its lowest opaque pixels lie about 129 arena units behind the hip.
+ if(id===2&&n===9&&m?.ember&&m.lock&&!m.count)return [-129,9];
  if(id===1){
   if(fr===footFrames[0])return footingRows[1][0];
   if(fr===footFrames[1])return footingRows[1][1];
@@ -4184,13 +4205,38 @@ function emberTrail(a,m){
  }
  c.save();c.translate(a.x,575);c.scale(a.f,1);
  const rush=!m.count,windup=m.count===24?smooth(1-left/11):0;
- if(rush&&abs(m.from-a.x)>8&&!reduceMotion){
-   for(let i=3;i>=1;i--){
-     c.save();c.globalAlpha=.31/i;c.translate(-Math.min(abs(m.from-a.x),i*47),0);
-     c.scale(modelScale[2],modelScale[2]);paintFrame(c,actionFrames[2][9]);c.restore()
+ if(rush&&m.pace>0&&!reduceMotion){
+   // Reuse the original trajectory at earlier live frames. No stack of
+   // identical figures at the departure point or while standing still.
+   const p=m.pace,speed=emberRushSpeed(m,p),motion=smooth(speed/36);
+   const entered=abs(m.from-a.x);
+   let previous=0;
+   for(let lag=1;lag<=5;lag+=2){
+     const sample=p-lag;
+     if(sample<=0)continue;
+     const dx=abs(a.x-emberRushX(m,sample));
+     if(dx<24||dx-previous<26)continue;
+     const pose=emberRushPose(m,sample);
+     const energy=smooth(emberRushSpeed(m,sample)/42);
+     if(energy<.12)continue;
+     previous=dx;
+     c.save();c.globalAlpha=(.23-.028*lag)*energy;
+     c.translate(-dx,0);c.scale(modelScale[2],modelScale[2]);
+     c.transform(1,0,emberRushLean(m,sample,pose),1,0,0);
+     paintFrame(c,actionFrames[2][pose]);c.restore()
    }
-   for(let i=0;i<23;i++){
-     glint(seed(i+14)*115-36,-10-seed(i+48)*227,32+seed(i)*127,3,1+i%3,i%2?'#fe6a1285':'#ffc26dba')
+   // Embers stay in the space actually travelled, behind the moving coat.
+   // The current speed controls the length and brightness of the streaks.
+   if(entered>12&&motion>.05){
+     c.save();c.globalCompositeOperation='screen';
+     c.globalAlpha=motion*.86;
+     for(let i=0;i<17;i++){
+       const age=seed(i+48),d=Math.min(entered*.76,14+age*(38+speed*1.9));
+       const x=-d,y=-9-seed(i+31)*(i%3===0?129:44);
+       const length=Math.min(entered-d,9+seed(i+14)*speed*1.7);
+       if(length>2)glint(x,y,length,-3-seed(i+11)*4,.65+seed(i+4)*1.2,i%4?'#fa6935b5':'#ffe0a1d9')
+     }
+     c.restore()
    }
  }
  if(windup>0&&!reduceMotion){
@@ -4202,8 +4248,19 @@ function emberTrail(a,m){
    }
    c.restore()
  }
- glow(68,-132,125+152*windup,'#ff390858');
- c.scale(1,.19);glow(rush?-47:76,41,158+91*windup,'#ff4c0b96');glow(85,61,75,'#ffb1448f');c.restore()
+ if(rush){
+   const motion=reduceMotion?0:smooth(emberRushSpeed(m,m.pace)/44);
+   if(motion>.01){
+     c.save();c.globalAlpha=motion*.76;
+     glow(-22,-76,100,'#ff390847');
+     c.scale(1,.16);glow(-35,8,92+58*motion,'#ff4c0b9c');
+     glow(-13,14,45,'#ffb144a1');c.restore()
+   }
+ }else{
+   glow(68,-132,125+152*windup,'#ff390858');
+   c.scale(1,.19);glow(76,41,158+91*windup,'#ff4c0b96');glow(85,61,75,'#ffb1448f')
+ }
+ c.restore()
 }
 // Each tongue is attached to a moving joint, contact or wave. Independent
 // lifetimes keep the white core compact while the orange edge peels away.

@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.2</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.3</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2907,16 +2907,19 @@ function title(){
 }
 
 // Screen-space light is clipped to the photographed fighter, including the live collar joint.
+// Render only the soft rim-light mask at a lower sampling density on
+// phones. Keep the source photo, contact coordinate and main canvas intact.
 let maskCanvas=null;
+const lightScale=touchMode?clamp((globalThis.devicePixelRatio||1)*.5,.5,.75):1,lightW=Math.round(536*lightScale),lightH=Math.round(460*lightScale);
 function edgeLight(a,fr,rot){
  const h=guardPoint(a),age=h?tick-h.at:90,inLight=age<10;
  const m=a.act,charged=m?.signature||m?.finalKick||m?.superMove||a.max;
  if(!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp)return;
- if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=536;maskCanvas.height=460}
+ if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=lightW;maskCanvas.height=lightH}
  const g=maskCanvas.getContext('2d');
  const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
    m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
- g.save();g.clearRect(0,0,536,460);g.translate(223,426);
+ g.save();g.clearRect(0,0,lightW,lightH);g.scale(lightW/536,lightH/460);g.translate(223,426);
  paintFrame(g,fr,rot);
  g.globalCompositeOperation='source-in';
  const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
@@ -2925,7 +2928,7 @@ function edgeLight(a,fr,rot){
  g.globalCompositeOperation='destination-out';g.globalAlpha=.64;
  g.translate(inLight?-3:3,3);paintFrame(g,fr,rot);g.restore();
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=inLight?.54*(1-age/10):charged?.25:.15;
- c.drawImage(maskCanvas,-223,-426);c.restore()
+ c.drawImage(maskCanvas,-223,-426,536,460);c.restore()
 }
 function followThrough(a,n,m,u,height){
  const h=a.contact,age=h?tick-h.at:70;
@@ -4537,7 +4540,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.2 與 16.1 相容）。';
+ $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.3 相容）。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4724,7 +4727,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.2 或 16.1）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.3）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

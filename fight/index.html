@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.10</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -407,12 +407,55 @@ const touchMode=(()=>{
 })();
 let touchUI=null,touchMetersHigh=false;
 const touchNames=['↑','←','↓','→','輕拳','輕腳','重拳','重腳','反擊'];
+// Keep all hitboxes, poses, HUD coordinates and simulation at 1280×720.
+ // The mobile CSS fit is independent of the raster size. On lower-DPI
+ // phones a 1280×720 backing store wastes particle and lighting work
+ // which is immediately downsampled. Use the actual displayed pixel size,
+ // with a modest supersampling floor for small HUD text and spark edges.
+// Phone-only adaptive raster budget. Never resize the CSS arena or touch
+// layout here: all poses and hitboxes stay at 1280×720. Use consecutive
+// rendered-frame intervals, not simulation time or the network latency.
+let rasterFit=1,rasterCap=1.25,rasterSamples=0,rasterSlow=0,rasterMillis=0,rasterCool=0,rasterGood=0;
+function rasterSize(fit){
+ rasterFit=fit;
+ const native=clamp(fit*(globalThis.devicePixelRatio||1),touchMode?.65:1,touchMode?1.25:1.8);
+ const density=touchMode?Math.min(native,Math.max(Math.min(fit,1),.65,rasterCap)):native;
+ const w=Math.round(1280*density),h=Math.round(720*density);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ c.setTransform(w/1280,0,0,h/720,0,0);
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium'
+}
+function adaptRaster(ms){
+ if(!touchMode)return;
+ if(document.hidden||ms<=0||ms>250||paused||book||net.hold||screen==='done'||!$('gallery').hidden||!$('viewer').hidden){
+   rasterSamples=rasterSlow=rasterMillis=rasterGood=0;return
+ }
+ // Keep a reduction for the fight instead of oscillating each combo. Restore
+ // a tier slowly in the menu, where changing resolution cannot interrupt a hit.
+ if(screen!=='fight'){
+   rasterSamples=rasterSlow=rasterMillis=0;
+   rasterGood=ms<20?rasterGood+1:0;
+   if(rasterGood>=180&&rasterCap<1.25){rasterCap=Math.min(1.25,rasterCap+.2);rasterGood=0;rasterSize(rasterFit)}
+   return
+ }
+ rasterGood=0;
+ if(rasterCool>0){rasterCool--;return}
+ rasterSamples++;rasterSlow+=ms>26?1:0;rasterMillis+=ms;
+ if(rasterSamples<8)return;
+ const oldCap=rasterCap,floor=Math.max(.65,Math.min(rasterFit,1));
+ if(rasterSlow>=6&&rasterMillis/rasterSamples>29&&cv.width/1280>floor+.025){
+   // Reduce only a tier at a time; allow a new observation after resizing.
+   rasterCap=Math.max(floor,cv.width/1280*.78);
+   if(rasterCap<oldCap){rasterSize(rasterFit);rasterCool=6}
+ }
+ rasterSamples=rasterSlow=rasterMillis=0
+}
 function resize(){
- const density=clamp(Math.min(innerWidth/1280,innerHeight/720)*(globalThis.devicePixelRatio||1),1,touchMode?1.25:1.8);
- cv.width=Math.round(1280*density);cv.height=Math.round(720*density);
- c.setTransform(cv.width/1280,0,0,cv.height/720,0,0);
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
- if(!touchMode)$('cab').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')' }
+ const fit=Math.min(innerWidth/1280,innerHeight/720);
+ // Mobile layout recomputes the precise stage fit after safe-area insets,
+ // fullscreen, training controls and rotation are taken into account.
+ if(!touchMode||!touchUI)rasterSize(fit);
+ if(!touchMode)$('cab').style.transform='translate(-50%,-50%) scale('+fit+')' }
 addEventListener('resize',resize);resize();
 function options(){
  [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
@@ -995,7 +1038,7 @@ const flameMoves={
  wave:[10,6,17,177,11,21,7,0,146],rise:[6,13,24,149,14,26,8,17,181],
  chain:[7,5,17,174,7,20,4,0,138],spin:[21,10,15,195,13,21,8,8,63],
  rush:[11,14,23,143,14,23,8,9,135],item:[8,13,20,174,5,18,2,0,139],
- storm:[13,1,31,0,5,19,4,0,115],ultra:[20,27,21,0,1,18,0,0,125]
+ storm:[13,1,31,0,5,19,4,0,115],ultra:[20,33,21,0,1,18,0,0,238]
 };
 const ultraHits=m=>m.limit||(m.enhanced?12:9);
 const chargeFrames=48;
@@ -1369,9 +1412,16 @@ function emberDamage(m,fin){
  if(fin)return m.extension?3:6;
  return 1+Number(m.enhanced&&m.count%(m.extension?8:4)===0)
 }
-// Height above the floor at 60 Hz, shared by flight, collision and the wake.
-const flickX=74;
-function cinderHeight(t){return flameMoves.ultra[8]+t*(5.4-.245*t)}
+// One high arc for the pinch, projectile, swept collisions and wake. Apex
+// 255.85 at tick 7 stays inside standing reach. A crouch can slip under it.
+const flickX=74,flickTravel=559; // Preserve the original horizontal reach.
+function cinderHeight(t){return flameMoves.ultra[8]+t*(5-.35*t)}
+function flickRecovery(m){
+ // Physics enters recovery immediately. Keep the remaining wrist motion
+ // on its original live-frame clock when blocked or intercepted up close.
+ m.flickSkip=m.pre+m.active-m.t;
+ m.t=m.pre+m.active
+}
 function emberContact(o,b){
  const a=o.a,m=a.act,f=o.f;
  if(!m?.ember||m.birth!==o.birth||m.lock||m.spent||b.inv||b.wake||b.fall||b.knock||b.caught||b.hp<=0)return;
@@ -1379,10 +1429,11 @@ function emberContact(o,b){
  o.ttl=0;m.spent=true;
  m.contactFrame=tick;m.catchX=x;m.catchY=y;
  if(b.guard&&!b.stun&&!b.y&&!b.act){
-   m.blocked=true;m.t=m.pre+m.active;
+   m.blocked=true;flickRecovery(m);
    b.block=9;b.vx=f*3;energy(b,8);
    recordContact(a,b,m,f,x,y,false,false,true);
-   burst(x,y,'#8bdaff',9,.77,-f);beep('guard',x,f);stop=5;shake=2;
+   const point=guardPoint(b);
+   burst(point.x,point.y,'#8bdaff',9,.77,-f);beep('guard',x,f);stop=5;shake=2;
    return
  }
  const gap=(b.x-a.x)*f;
@@ -1473,7 +1524,7 @@ function emberAttack(a,b,m){
  if(++m.t===m.pre){
    const h=cinderHeight(0),origin=a.x;
    balls.push({a,k:'ultra',superMove:true,ember:true,birth:m.birth,origin,x:origin+f*flickX,
-     f,h,speed:21.5,ttl:m.active,r:16,cd:0,t:0});
+     f,h,speed:flickTravel/(m.active-1),ttl:m.active,r:16,cd:0,t:0});
    beep('swing',origin,f)
  }
  if(m.t>=m.pre+m.active+m.post)a.act=null
@@ -1581,6 +1632,20 @@ function collisionFlash(a,b,u){
    left:a.ttl?null:projectileKey(a),right:b.ttl?null:projectileKey(b)});
  shake=Math.max(shake,heavy?5:2.6);beep(heavy?'breakMetal':'clash',x);
 }
+// Only order contacts already accepted in this tick. Crossing at different
+// heights lets both shots reach a fighter, but a flick can lock or be
+// interrupted. Resolve the first entry into the same hurtbox used below.
+function shotEntry(o){
+ const b=actors[1-o.a.i],air=b.jt&&b.y>0;
+ const edge=o.flare?o.r+48:air?51:o.r+51;
+ const horizontal=((b.x-o.x0)*o.f-edge)/o.speed;
+ const top=b.y+(isSliding(b)?100:b.crouch?140:245);
+ const margin=o.flare?141+55*o.charge/chargeFrames:o.r;
+ const below=o.flare?flameSpan(o).top-o.h-9:air?(o.superMove?25:17):o.r;
+ const dh=o.h-o.h0;
+ const vertical=dh>0?(b.y-below-o.h0)/dh:dh<0?(top+margin-o.h0)/dh:0;
+ return clamp(Math.max(horizontal,vertical),0,1)
+}
 function projectiles(){
  if(!balls.length)return;
  for(const o of balls){
@@ -1605,13 +1670,22 @@ function projectiles(){
  for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
   const a=balls[i],b=balls[j];
   if(a.a.i===b.a.i||a.ttl<=0||b.ttl<=0)continue;
-  const u=firstTouch(a,b);
+  // At point blank, simultaneous flicks can cross between the two hands
+  // before the first free-flight step. Meet halfway instead of awarding
+  // the rush to whichever player was stepped first.
+  const crossed=a.ember&&b.ember&&a.t===1&&b.t===1&&a.f!==b.f&&
+    (b.origin-a.origin)*a.f>0&&(a.x0-b.x0)*a.f>0;
+  const u=crossed?0:firstTouch(a,b);
   if(u!==null)pairs.push(a.f>0?{a,b,u}:{a:b,b:a,u})
  }
  pairs.sort((l,r)=>l.u-r.u);
  for(const {a,b,u} of pairs)if(a.ttl>0&&b.ttl>0)collisionFlash(a,b,u);
- for(const o of balls){
+ // At an exact tie resolve an incoming strike before granting rush immunity.
+ const shots=balls.length>1&&balls.some(o=>o.ember&&o.ttl>0)
+   ?balls.slice().sort((a,b)=>shotEntry(a)-shotEntry(b)||Number(!!a.ember)-Number(!!b.ember)):balls;
+ for(const o of shots){
   if(o.ttl<=0||o.cd>0)continue;
+  if(o.ember&&o.a.act?.birth!==o.birth){o.ttl=0;continue}
   const b=actors[1-o.a.i];
   const lift=b.jt&&b.y>0;
    const span=o.flare?flameSpan(o):null;
@@ -1638,7 +1712,7 @@ function projectiles(){
  for(const o of balls)if(o.ember&&(o.ttl<=0||o.x< -80||o.x>1360)){
    const m=o.a.act;
    if(m?.ember&&m.birth===o.birth&&!m.spent){
-     m.spent=true;m.t=m.pre+m.active
+     m.spent=true;flickRecovery(m)
    }
  }
  balls=balls.filter(o=>o.ttl>0&&o.x>-80&&o.x<1360)
@@ -2507,6 +2581,20 @@ function throwView(a){
 function throwHeight(a){
  return a.knock&&a.contact?.kind==='grab'?Math.min(13,a.y*.43):a.y
 }
+// These are presentation samples of the existing smooth approach, not a
+// new movement curve. Sampling live pace also keeps freeze/reconnect stable.
+function emberRushPose(m,p){
+ const travel=abs(m.goal-m.from);
+ return travel>33&&p>1&&p<m.approach-1?9:14
+}
+function emberRushX(m,p){return m.from+(m.goal-m.from)*smooth(p/m.approach)}
+function emberRushSpeed(m,p){return abs(emberRushX(m,p)-emberRushX(m,p-1))}
+function emberRushLean(m,p,n){
+ const speed=emberRushSpeed(m,p);
+ const run=smooth(speed/44);
+ // Shear above the sole, instead of rotating both feet off the pavement.
+ return n===9?-.086*run:n===14?-.036*run:0
+}
 function poseIndex(a){
  const m=a.act,k=m?.k;
  if(a.caught)return throwView(a).n;
@@ -2522,8 +2610,10 @@ function poseIndex(a){
    if(m.finishing)return m.count===m.limit?(m.t-m.pre-m.active<11?5:19):emberBeats[m.count-1][0];
    if(m.lock){
      if(!m.count){
-       if(!m.pace)return m.t<m.pre+7?18:19;
-       return m.pace<m.approach-1&&abs(m.from-m.goal)>33?9:14
+       if(!m.pace)return 18;
+       // Compress onto a supporting leg before the moving stride, and
+       // brace again before the elbow. Short confirmations never sprint.
+       return emberRushPose(m,m.pace)
      }
      const left=m.next-m.pace;
      if(m.count===1&&left<=6)return left>1?18:2;
@@ -2532,7 +2622,7 @@ function poseIndex(a){
      if(left===1&&[5,8,13,18].includes(m.count))return 20;
      return emberBeats[m.count-1][0]
    }
-   return m.t<m.pre+7?18:19
+   return flickTime(m)<35?18:19
  }
  if(cut?.i===a.i&&m?.superMove){
    const t=castProgress();
@@ -2634,6 +2724,10 @@ function eyePoint(a){
  if(!a.act&&(n===0||n===18||a.walk&&!a.stun&&!a.fall&&!a.roll&&!a.y)){
    return [a.x+a.f*(id?22:7),a.y+statureCm[id]*1.78*(id?644/704:368/405)]
  }
+ if(id===2&&n===18&&a.act?.ember&&!a.act.count){
+   const raised=flickTime(a.act)<16;
+   return [a.x+(raised?3:9)*a.f,a.y+(raised?289:278)*modelScale[id]]
+ }
  const h=actionFrames[id][n][6]*modelScale[id];
  if(!id){
    const [,x,y,r,b,axis]=actionFrames[0][n], [cx,cy,size]=tangRig[n];
@@ -2668,27 +2762,69 @@ function readyView(a){
 function actorFrame(id,n,view){
  return n===0&&view!==null?restFrames[id][view]:actionFrames[id][n]
 }
-// The far arm is drawn separately for this pose, including in the rim-light mask.
-const smokingFrame=actionFrames[2][18].slice();
+// The ember throw uses Yang's upright, pocketed stance. Keep the same
+// planted shoes and coat hem through the draw, release and follow-through.
+const pocketFrame=actionFrames[2][17].slice(),smokingFrame=pocketFrame.slice();
+// Cache only the two stationary body poses at double resolution. The hand,
+// fire, smoke, prop and all gameplay state stay live and independent per player.
+const flickBodies=new Map();
+function flickCoat(ctx,fr){
+ let layer=flickBodies.get(fr);
+ if(!layer){
+   layer=document.createElement('canvas');layer.width=368;layer.height=656;
+   const g=layer.getContext('2d');
+   g.scale(2,2);g.translate(92,324);
+   composeFlickCoat(g,fr===pocketFrame);
+   flickBodies.set(fr,layer)
+ }
+ ctx.drawImage(layer,-92,-324,184,328)
+}
+function composeFlickCoat(ctx,chinUp){
+ const [key,x,y,r,b,axis,h]=pocketFrame,scale=h/(b-y);
+ function coat(){ctx.drawImage(art[key],x,y,r-x,b-y,(x-axis)*scale,-h,(r-x)*scale,h)}
+ // The near arm moves independently. Keep the other hand tucked away.
+ ctx.save();ctx.translate(-4,-4);ctx.scale(-.94,1);
+ ctx.beginPath();ctx.moveTo(-70,-258);ctx.lineTo(-16,-258);
+ ctx.lineTo(-18,-204);ctx.lineTo(-23,-145);ctx.lineTo(-54,-111);
+ ctx.lineTo(-72,-174);ctx.closePath();ctx.clip();coat();ctx.restore();
+ ctx.save();ctx.beginPath();ctx.moveTo(-89,2);ctx.lineTo(-89,-70);
+ ctx.lineTo(-50,-134);ctx.lineTo(-38,-164);ctx.lineTo(-42,-221);
+ ctx.lineTo(-44,-242);ctx.lineTo(-23,-256);
+ if(chinUp){
+   ctx.lineTo(-46,-302);ctx.lineTo(-27,-321);ctx.lineTo(9,-321);ctx.lineTo(10,-295);
+   ctx.lineTo(13,-290);ctx.lineTo(12,-283);ctx.lineTo(12,-280);ctx.lineTo(15,-264)
+ }else ctx.lineTo(12,-256);
+ ctx.lineTo(30,-254);ctx.lineTo(34,-213);ctx.lineTo(52,-150);
+ ctx.lineTo(87,-59);ctx.lineTo(87,2);ctx.closePath();ctx.clip();coat();
+ ctx.beginPath();ctx.moveTo(-40,-214);ctx.lineTo(-19,-185);
+ ctx.lineTo(-16,-153);ctx.lineTo(-43,-124);ctx.closePath();ctx.clip();
+ ctx.drawImage(art.yang,1073,1040,17,88,-43,-214,28,93);
+ ctx.restore();
+ if(!chinUp){
+   const [name,l,t,right,base,mid,height]=actionFrames[2][18],k=height/(base-t);
+   ctx.save();ctx.translate(-6,-18);
+   ctx.beginPath();ctx.moveTo(-40,-310);ctx.lineTo(34,-310);ctx.lineTo(34,-226);
+   ctx.lineTo(18,-209);ctx.lineTo(7,-177);ctx.lineTo(-8,-208);
+   ctx.lineTo(-29,-229);ctx.lineTo(-33,-242);ctx.closePath();ctx.clip();
+   ctx.drawImage(art[name],l,t,right-l,base-t,(l-mid)*k,-height,(right-l)*k,height);
+   ctx.restore()
+ }
+}
 function paintFrame(ctx,fr,rotation){
  const [key,x,y,right,baseY,axis,h]=fr;
  const im=art[key];if(!ok(im))return;
  if(fr[7]&&ok(art.heads)&&ok(art.tangCollar))return drawClassic(ctx,im,fr,rotation);
  const w=right-x,span=baseY-y,scale=h/span;
- if(fr===smokingFrame){
-   ctx.save();ctx.beginPath();ctx.moveTo(-145,-315);ctx.lineTo(36,-315);
-   ctx.lineTo(36,-216);ctx.lineTo(31,-192);ctx.lineTo(38,-168);ctx.lineTo(155,-149);
-   ctx.lineTo(155,1);ctx.lineTo(-145,1);ctx.closePath();ctx.clip()
- }
- ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h);
- if(fr===smokingFrame)ctx.restore()
+ if(fr===pocketFrame||fr===smokingFrame)return flickCoat(ctx,fr);
+ ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h)
 }
-function sprite(a){
+function spriteView(a){
  const m=a.act,k=m?.k,id=a.id,n=poseIndex(a);
  const still=!m&&!a.walk&&(n===0||n===18),breath=still?Math.sin(clock*.004+a.i*1.5):0;
  const walking=a.walk&&!a.block&&!(a.contact?.perfect&&tick-a.contact.at<=9)&&!m&&!a.y&&!a.stun&&!a.roll&&!a.fall&&!a.back&&!a.crouch;
  let fr=actionFrames[id][n];
- if(m?.ember&&n===18&&!m.count)fr=smokingFrame;
+ const flick=m?.ember&&n===18&&!m.count?flickTime(m):null;
+ if(flick!==null&&ok(art.yang)&&ok(art['yang-motion']))fr=flick<16?pocketFrame:smokingFrame;
  if(still&&(n===0||id!==2))fr=id?restFrames[id][readyView(a)]:restFrames[0][0];
  if(id===1&&walking){
    const step=Math.floor(tick/(a.run?4:7))%4;
@@ -2710,16 +2846,18 @@ function sprite(a){
  const u=m?m.t-m.pre:0;
  let advance=n===21?-8:n===5?14:n===4?7:n===7?12:n===23?16:0;
  if(m&&m.t>=m.pre+m.active)advance*=clamp(1-(u-m.active)/m.post,0,1);
- const draw=()=>{
-   paintFrame(c,fr,rotation);
-   if(fr===smokingFrame&&ok(art['yang-motion']))emberGesture(m)
- };
  // Free jumps can cross over the rival. Turn the artwork immediately,
  // without reversing attack direction, velocity, inputs or hit detection.
  const rising=a.roll>0&&a.roll<4&&n===3;
  const carry=a.caught&&throwView(a);
  const face=carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
- c.save();c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
+ const wall=flick!==null?smooth((177-(face>0?a.x:1280-a.x))/84):0;
+ return {m,k,id,n,still,breath,fr,rotation,height,u,flick,wall,advance,carry,face}
+}
+function placeSprite(a,v){
+ const {m,id,n,still,breath,height,u,flick,carry,face}=v;
+ let {advance}=v;
+ c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
  if(m?.pass&&n===9&&!reduceMotion){
    const depth=Math.sin(pi*(m.next-m.pace)/emberBeats[11][2]);
    c.translate(0,-24*depth);c.scale(1-depth*.12,1-depth*.12)
@@ -2737,13 +2875,32 @@ function sprite(a){
    }
    c.translate(advance,0);if(still)c.rotate(.008*breath);
    followThrough(a,n,m,u,height);
+   if(flick!==null&&!reduceMotion){
+     // Counterbalance the throwing arm over planted feet. The shift is
+     // neutral on the exact frame the filter transfers to the projectile.
+     const coil=smooth(flick/11)*(1-smooth((flick-14)/5));
+     const turn=smooth((flick-19)/5)*(1-smooth((flick-29)/5));
+     c.transform(1,0,.018*coil-.024*turn,1,0,0)
+   }
    if(a.knock&&a.y&&n!==16){c.translate(0,-height*.49);c.rotate(-.24-clamp((13-a.vy)*.025,0,.7));c.translate(0,height*.49)}
    if(a.y&&m?.air&&n!==27&&!m.flare){c.translate(0,-100);c.rotate(.23);c.translate(0,100)}
  }
- if(!a.caught&&a.y<1&&!a.roll){
-  c.save();c.globalAlpha=.16;c.scale(1,-.33);draw();c.restore()
- }
- draw();
+}
+function spriteBody(v){
+ paintFrame(c,v.fr,v.rotation);
+ if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.wall)
+}
+// Mirror across the world floor, NOT the leaning character's local axis.
+// All reflections are painted before either fighter, including in cross-ups.
+function floorReflection(a,v){
+ if(a.caught||a.y>=1||a.roll)return;
+ c.save();c.beginPath();c.rect(-200,575,1680,142);c.clip();
+ c.globalAlpha=.16;c.translate(0,575);c.scale(1,-.33);c.translate(0,-575);
+ placeSprite(a,v);spriteBody(v);c.restore()
+}
+function sprite(a,v){
+ const {m,k,id,n,fr,rotation,flick,u}=v;
+ c.save();placeSprite(a,v);spriteBody(v);
  if(!a.roll&&!a.fall)edgeLight(a,fr,rotation);
  if(id===2){
    if((!m?.ember||m.count)&&(m?.sp||m?.signature||m?.air&&n===27)&&k!=='heal')flameLimb(a,m,n,u,fr)
@@ -2856,33 +3013,49 @@ function title(){
 }
 
 // Screen-space light is clipped to the photographed fighter, including the live collar joint.
+// Render only the soft rim-light mask at a lower sampling density on
+// phones. Keep the source photo, contact coordinate and main canvas intact.
 let maskCanvas=null;
+const flickRims=new Map();
+const lightScale=touchMode?clamp((globalThis.devicePixelRatio||1)*.5,.5,.75):1,lightW=Math.round(536*lightScale),lightH=Math.round(460*lightScale);
 function edgeLight(a,fr,rot){
  const h=guardPoint(a),age=h?tick-h.at:90,inLight=age<10;
  const m=a.act,charged=m?.signature||m?.finalKick||m?.superMove||a.max;
  if(!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp)return;
- if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=536;maskCanvas.height=460}
- const g=maskCanvas.getContext('2d');
- const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
-   m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
- g.save();g.clearRect(0,0,536,460);g.translate(223,426);
- paintFrame(g,fr,rot);
- g.globalCompositeOperation='source-in';
- const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
- const pool=g.createRadialGradient(px,py,8,px,py,212);
- pool.addColorStop(0,col);pool.addColorStop(1,col+'00');g.fillStyle=pool;g.fillRect(-223,-426,536,460);
- g.globalCompositeOperation='destination-out';g.globalAlpha=.64;
- g.translate(inLight?-3:3,3);paintFrame(g,fr,rot);g.restore();
+ if(!maskCanvas){maskCanvas=document.createElement('canvas');maskCanvas.width=lightW;maskCanvas.height=lightH}
+ // These poses have a fixed light source unless a new hit lights the coat.
+ const fixed=!inLight&&(fr===pocketFrame||fr===smokingFrame);
+ let mask=fixed?flickRims.get(fr):null;
+ if(!mask){
+   mask=maskCanvas;
+   if(fixed){
+     mask=document.createElement('canvas');mask.width=lightW;mask.height=lightH;
+     flickRims.set(fr,mask)
+   }
+   const g=mask.getContext('2d');
+   const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
+     m?.k==='storm'?(a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
+   g.save();g.clearRect(0,0,lightW,lightH);g.scale(lightW/536,lightH/460);g.translate(223,426);
+   paintFrame(g,fr,rot);
+   g.globalCompositeOperation='source-in';
+   const px=inLight?(h.x-a.x)*a.f:60,py=inLight?h.y-575+a.y:-178;
+   const pool=g.createRadialGradient(px,py,8,px,py,212);
+   pool.addColorStop(0,col);pool.addColorStop(1,col+'00');g.fillStyle=pool;g.fillRect(-223,-426,536,460);
+   g.globalCompositeOperation='destination-out';g.globalAlpha=.64;
+   g.translate(inLight?-3:3,3);paintFrame(g,fr,rot);g.restore();
+ }
  c.save();c.globalCompositeOperation='screen';c.globalAlpha=inLight?.54*(1-age/10):charged?.25:.15;
- c.drawImage(maskCanvas,-223,-426);c.restore()
+ c.drawImage(mask,-223,-426,536,460);c.restore()
 }
 function followThrough(a,n,m,u,height){
  const h=a.contact,age=h?tick-h.at:70;
  if(m?.ember&&m.lock&&!reduceMotion){
-  // Weight transfers from rear foot to lead shoulder through each impact.
+  // The approach uses a planted-foot shear. Once connected the existing
+  // per-strike weight transfer resumes with its original contact clock.
+  if(!m.count&&m.pace>0)c.transform(1,0,emberRushLean(m,m.pace,n),1,0,0);
   const hit=m.count?1-smooth((tick-m.touch)/6):0;
   const load=m.count===24?smooth((tick-m.touch-5)/7)*smooth((m.next-m.pace)/4):0;
-  c.rotate((n===9?.07:hit*(n===28?-.12:n===7?-.043:.043))-load*.095)
+  if(m.count)c.rotate((n===9?.07:hit*(n===28?-.12:n===7?-.043:.043))-load*.095)
  }
  if(a.stun&&a.y&&h?.ember&&actors[1-a.i].act?.pass&&!reduceMotion){
   c.translate(0,-height*.47);c.rotate(-.42*a.y/84);c.translate(0,height*.47)
@@ -2997,7 +3170,7 @@ function orbital(s,front){
 }
 const sat=v=>clamp(v,0,1);
 const smooth=v=>(v=sat(v),v*v*(3-2*v));
-function stage(dolly=0){
+function stage(dolly=0,cover=1){
  // The shopfront lags the fighters, while wet pavement catches the moving lamps.
  const dx=cam*.18+dolly;
  if(actors.some(a=>a.act?.flare&&a.act.air)||balls.some(o=>o.flare&&o.air)){
@@ -3005,7 +3178,7 @@ function stage(dolly=0){
    c.save();c.translate(0,-84);c.scale(1,-1);c.drawImage(art.night,-75-dx,-42,1430,806);c.restore();
    fill(grad(0,-270,0,-42,'#030a189c','#0a112d5a'),-160,-510,1600,469)
  }
- c.drawImage(art.night,-75-dx,-42,1430,806);
+ c.drawImage(art.night,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
  fill(grad(0,0,0,740,'#040919cb','#0a112d49','#0d11313e','#060c1a91'),-160,-95,1600,940);
  const frontage=globalThis.NightModels?.draw('market',0,.035);
  if(frontage){
@@ -3062,14 +3235,17 @@ function glint(x,y,dx,dy,w,color){
 function guardPoint(b){
  const h=b.contact;
  if(!h?.guard||tick-h.at>10)return h;
- // Ranged hits and props retain their own trajectory and collision point.
- if(!['jab','kick','cross','high','low','sweep','lowjab','upper','accent','blow','reversal'].includes(h.kind))return h;
+ // Catch a high flick on the braced forearm. Keep descending shots at
+ // their actual lower contact point, even if the guard input changes later.
+ const highFlick=h.ember&&575-h.y>=174;
+ if(!highFlick&&!['jab','kick','cross','high','low','sweep','lowjab','upper','accent','blow','reversal'].includes(h.kind))return h;
  const age=tick-h.at,low=h.low&&h.kind!=='lowjab';
  // Let the light travel with the forearm during block pushback, then
  // extinguish it before another pose can take the hand away.
  const shin=[46,53,62],arm=[56,51,44],duck=[43,48,42];
- const offset=(low?shin:b.crouch?duck:arm)[b.id];
- const height=low?clamp(575-h.y,34,63):b.crouch?clamp(575-h.y,106,144):
+ const crouching=b.crouch&&!highFlick;
+ const offset=(low?shin:crouching?duck:arm)[b.id];
+ const height=low?clamp(575-h.y,34,63):crouching?clamp(575-h.y,106,144):
   clamp(575-h.y,[175,189,207][b.id],[230,247,259][b.id]);
  const attached=b.block||h.perfect&&age<=9;
  if(!attached&&age>4)return h;
@@ -3196,7 +3372,11 @@ function shock(h,front){
   c.globalCompositeOperation='lighter';
   c.globalAlpha=sat(1-age/14)*energy*.52;
   glow(0,0,128,hue+'bf');
-  c.translate(0,578-h.y);c.scale(1,.16);glow(0,0,155,hue+'8a');
+  const rise=Math.max(0,430-h.y);
+  // A high air hit still lights the contact. Its pavement reflection is
+  // wider and dimmer than a strike close to the ground.
+  c.globalAlpha/=1+(rise/172)**2;
+  c.translate(0,578-h.y);c.scale(1+rise/490,.16+rise*.00014);glow(0,0,155,hue+'8a');
   c.restore();return
  }
  const a=reduceMotion?age*.66:age,grow=(1-Math.exp(-a*.069))*energy;
@@ -3400,15 +3580,58 @@ function drawFx(){
  c.restore()
 }
 
-function shadow(a){
+// Ground contact intervals measured from the owned atlas alpha masks.
+// Numbers are sole centre and half-width in arena units, not hitboxes.
+// Single-support kicks, crouches and shifts no longer cast two idle-foot blobs.
+const footingRows=[
+ [[-77,11,73,22],[55,25],[-66,14,68,25],[-32,14],[-69,13,92,25],[-101,8,97,18],[0,23],[8,13],[-50,18,65,23],[-93,8,102,8],null,[-94,14,98,29],[-41,7,17,27],[-63,19,1,12],[-91,16,99,24],[-95,13],null,[-50,13,41,25],[-42,15,51,24],[-51,16,53,25],[-60,4,38,25],[-62,15,71,24],[-55,17,70,21],[-55,14,65,26],[-4,24]],
+ [[-66,20,76,29],[-57,22],[-60,23,72,30],[-5,38],[-71,15,97,24],[-81,16,109,27],[2,14],[-8,11],[-73,14,89,28],[-115,15,83,32],null,[-128,14,107,33],[-60,18],[-62,19,0,13],[-112,15,111,27],[-101,12,99,29],null,[-66,11,60,25],[-37,11,40,21],[-64,11,69,23],[-86,15,97,29],[-99,12,89,10],[-85,13,91,26],[-81,16,99,29],[9,28]],
+ [[-78,13,71,25],[-55,20,82,10],[-77,13,79,25],[-70,11,61,42],[-102,14,113,27],[-127,13,116,32],[8,22],[-5,20],[-82,13,65,32],null,null,null,[-83,26,44,14],[-101,18],[-116,13,130,18],[-85,14,131,26],null,[-53,13,53,27],[-97,15,101,31],[-78,13,71,25],[-59,26,74,13],[-116,13,130,18],[-102,14,113,27],[-94,15,100,29],[-5,20],null,[-70,11,61,42],null,[-89,13,103,27]]
+];
+function soleProfile(v){
+ const {id,fr,n,m}=v;
+ if(fr===pocketFrame||fr===smokingFrame)return footingRows[2][17];
+ // During the confirmed rush, the atlas sprint has one planted rear shoe.
+ // Its lowest opaque pixels lie about 129 arena units behind the hip.
+ if(id===2&&n===9&&m?.ember&&m.lock&&!m.count)return [-129,9];
+ if(id===1){
+  if(fr===footFrames[0])return footingRows[1][0];
+  if(fr===footFrames[1])return footingRows[1][1];
+  if(fr===footFrames[2])return [-46,9,46,29];
+  if(fr===footFrames[3])return footingRows[1][2];
+  if(fr===sprint)return footingRows[1][9];
+  if(fr===evenCrouch)return [-3,39];
+  const look=restFrames[1].indexOf(fr);
+  if(look>=0&&look<3)return [-61,17,70,27];
+ }
+ return footingRows[id][n]||null
+}
+function soleContacts(a,v){
+ if(a.y>=1||a.caught||a.roll||a.fall||a.knock||v.m?.pass)return [];
+ const soles=soleProfile(v);
+ if(!soles||!c.getTransform)return [];
+ // Sample the exact same affine transform as the body, independent of camera,
+ // facing, model scale or raster density. No simulation state is written.
+ c.save();c.setTransform(1,0,0,1,0,0);placeSprite(a,v);
+ const t=c.getTransform();c.restore();
+ if(!t)return [];
+ const result=[],z=modelScale[v.id],soleY=(v.id===2?-4:-1)/z;
+ for(let i=0;i<soles.length;i+=2){
+  const x=soles[i]/z,w=soles[i+1];
+  result.push({x:t.a*x+t.c*soleY+t.e,y:t.b*x+t.d*soleY+t.f,w})
+ }
+ return result
+}
+function shadow(a,v){
  const down=a.fall||a.knock&&a.contact?.kind==='grab';
  const w=(down?170:134)-throwHeight(a)*.22;
  c.save();c.translate(a.x,576);c.scale(1,.14);
  glow(0,0,w,'#050511cf');c.restore();
- if(a.y<3&&!down&&!a.caught){
-  c.save();c.translate(a.x,574);c.scale(a.f,.17);
-  for(let i of [-72,68])glow(i,0,46,'#090816c5');
-  c.restore()
+ for(const sole of soleContacts(a,v)){
+  const lift=Math.max(0,575-sole.y);
+  c.save();c.translate(sole.x,575.5);c.scale(1,.21);
+  c.globalAlpha=.92*Math.max(.35,1-lift/17);
+  glow(0,0,sole.w+12,'#080610e6');c.restore()
  }
 }
 
@@ -3820,82 +4043,149 @@ function emberSmoke(x,y,size,t,alpha){
  }
  c.restore()
 }
-// Local to the photographed shoulder. The filter, pinch, wrist and cuff
-// stay connected through the draw, underhand flick and open follow-through.
-const buttLength=32,releaseX=(flickX-buttLength/2)/modelScale[2],releaseY=-cinderHeight(0)/modelScale[2];
+// End the gesture exactly on the projectile's initial pose, including pitch.
+const buttLength=32,flickAngle=-.23;
+const releaseX=(flickX-buttLength*.5*Math.cos(flickAngle))/modelScale[2];
+const releaseY=(-cinderHeight(0)-buttLength*.5*Math.sin(flickAngle))/modelScale[2];
+function flickTime(m){
+ if(m.t<m.pre){
+   const start=m.pre<=4?11:0;
+   return start+(19-start)*m.t/(m.pre-1)
+ }
+ // Stay upright while the butt is live. On contact the existing rush
+ // takes over. On block or miss, ease back into guard on the recovery clock.
+ const age=m.t-m.pre-(m.flickSkip||0);
+ const recover=m.spent&&!m.lock?Math.max(0,m.t-m.pre-m.active):0;
+ return 20+Math.min(age,9+recover)
+}
+// Filter position, pitch, grip-to-wrist bearing and elbow before release. Once
+// empty, key the wrist itself so the fingers can trail the outward sweep.
 const drawKeys=[
- // frame, filter x/y, paper angle, wrist angle, elbow x/y
- [0,56,-199,-.42,1.83,50,-161],
- [3,32,-235,-.21,1.29,61,-170],
- [5,16,-249,.07,.93,57,-180],
- [11,16,-249,.07,.93,57,-180],
- [14,56,-217,.32,1.9,50,-161],
- [17,28,-142,.62,3.12,37,-174],
- [19,releaseX,releaseY,0,3.65,34,-174],
- [22,86,-148,-.48,3.39,46,-174],
- [26,73,-193,-.32,2.74,46,-164]
+ [0,17,-223,-.60,2.54,-48,-182],
+ [3,13,-257,-.31,2.34,-41,-194],
+ [5,8,-278,-.10,2.28,-36,-203],
+ [11,8,-278,-.05,2.33,-36,-204],
+ [14,16,-272,-.50,2.55,-33,-210],
+ [15,18,-268,-.66,2.65,-31,-215],
+ [16,20,-260,-.68,2.68,-28,-220],
+ [17,24,-249,-.55,2.81,-24,-218],
+ [18,35,-235,-.32,2.93,-18,-215],
+ [19,releaseX,releaseY,flickAngle,3.17,-12,-210],
+ [20,41,-224,0,3.50,-12,-210],
+ [21,19,-219,0,3.99,-32,-208],
+ [22,-36,-209,0,4.97,-60,-210],
+ [23,-88,-195,0,5.70,-79,-212],
+ [24,-117,-186,0,6.04,-84,-213],
+ [25,-125,-183,0,6.22,-84,-213],
+ [27,-123,-177,0,6.02,-83,-210],
+ [29,-118,-171,0,5.91,-82,-207],
+ [31,-97,-155,0,5.68,-74,-194],
+ [32,-67,-153,0,5.08,-62,-185],
+ [33,-34,-178,0,2.69,-53,-177],
+ [34,-11,-210,0,2.43,-44,-177]
 ];
 function coatSegment(x,y,ex,ey,r,cuff){
+ const taper=cuff?.63:.76;
  const len=Math.hypot(ex-x,ey-y);
  c.save();c.translate(x,y);c.rotate(Math.atan2(ey-y,ex-x));
  const cloth=grad(0,-r,0,r,'#5a5961','#292b34','#14151c','#191921','#0c0c13','#090911');
  c.fillStyle=cloth;c.beginPath();c.arc(0,0,r,pi/2,pi*1.5);
- c.lineTo(len,-r*.76);c.quadraticCurveTo(len+4,0,len,r*.8);
- c.lineTo(0,r);c.closePath();c.fill();
- // Sample the original coat along its sleeve axis to match the photographed weave.
- c.save();c.clip();c.globalAlpha*=.86;
- c.translate(len,0);c.scale((len+r)/61,r/17);c.rotate(.34);
- c.drawImage(art['yang-motion'],1034,913,93,114,-92,-44,93,114);
+ c.quadraticCurveTo(len*.55,-r*1.03,len,-r*taper);c.quadraticCurveTo(len+4,0,len,r*(taper+.04));
+ c.quadraticCurveTo(len*.5,r*1.13,0,r);c.closePath();c.fill();
+ // Carry the same dark, photographed folds across shoulder and forearm.
+ c.save();c.clip();c.translate(-r,0);c.scale((len+r+3)/65,r/17);
+ c.drawImage(art.yang,cuff?215:194,cuff?373:381,65,45,0,-21,65,45);
  c.restore();
- for(let j=0;j<4;j++){
-   const s=len*(.17+j*.18);
-   c.beginPath();c.moveTo(s-6,-r*.72);c.quadraticCurveTo(s+9,-r*.4,s+6,r*.55);
-   c.strokeStyle=j%2?'#9092a41c':'#0000084a';c.lineWidth=2.4;c.stroke()
- }
+ c.save();c.clip();
+ fill(grad(0,-r,0,r,'#85b6ff16','#10122105','#0e0d1800','#07061748'),-r,-r,len+r+4,r*2);
+ fill(grad(-r,0,len,0,'#edc49d17','#f6c5940f','#eaa6760b'),-r,-r,len+r+4,r*2);
+ c.restore();
  if(cuff){
-   fill(cloth,len-6,-r*.8,6,r*1.6);
-   oval('#060711',len,0,3,r*.78)
+   fill(cloth,len-5,-r*taper,5,r*(2*taper+.04));
+   oval('#060711',len,0,2.2,r*taper)
  }
  c.restore()
 }
-function emberGesture(m){
- const held=m.t<m.pre,quick=m.pre<=4;
- const t=held?(quick?11:0)+(quick?8:19)*m.t/(m.pre-1):20+Math.min(6,m.t-m.pre);
+function emberGesture(t,wall=0){
+ const held=t<20;
  let i=1;while(t>drawKeys[i][0])i++;
  const p=drawKeys[i-1],q=drawKeys[i],s=smooth((t-p[0])/(q[0]-p[0]));
  const mix=j=>p[j]+s*(q[j]-p[j]);
  const x=mix(1),y=mix(2),angle=mix(3),w=mix(4),ex=mix(5),ey=mix(6);
- const gx=x+9*Math.cos(angle),gy=y+9*Math.sin(angle),wx=gx+22*Math.cos(w),wy=gy+22*Math.sin(w);
- const open=smooth((t-19)/2),heat=.49+.51*Math.sin(pi*sat((t-3)/11));
- coatSegment(21,-219,ex,ey,18,false);
- coatSegment(ex,ey,wx,wy,16,true);
- c.save();c.translate(gx,gy);c.rotate(w);
- const skin=grad(0,-8,0,9,'#9c6551','#e4b398','#ffdbc1','#b97e65','#684034');
- oval(skin,15,0,11,8);
- function finger(sx,sy,tx,ty,r){
-   c.lineCap='round';c.beginPath();c.moveTo(sx,sy);
-   c.quadraticCurveTo((sx+tx)/2-2,sy,tx,ty);
-   c.lineWidth=r+1;c.strokeStyle='#66392dba';c.stroke();
-   c.lineWidth=r;c.strokeStyle='#d49d80';c.stroke();
-   c.lineWidth=r*.55;c.strokeStyle='#ffddbf9f';c.stroke()
+ const gx=x+8*Math.cos(angle),gy=y+8*Math.sin(angle);
+ // Normalize the grip to the hand drawn on Yang's own standing sprite.
+ // Keep the fingertips at the original filter coordinate and shorten only
+ // the wrist-to-fingertip distance; the cigarette trajectory is unchanged.
+ const gripScale=.82;
+ const wx=held?gx+24*gripScale*Math.cos(w):x,wy=held?gy+24*gripScale*Math.sin(w):y;
+ const inhale=smooth((t-3)/5)*(1-smooth((t-11)/4)),heat=.32+.68*inhale;
+ if(!reduceMotion&&inhale>0){
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha*=inhale;
+   glow(12,-277,30,'#ff662a69');
+   const sx=2+8*smooth((t-5)/7);
+   glint(sx+2,-288,4,1,1.2,'#ffe0a4');glow(sx,-288,6,'#ff8d38c9');
+   c.restore()
  }
- finger(14,-4,9-open*8,-7-open*3,4.3);
- finger(13,-1,6-open*10,-4-open*2,4.6);
- finger(12,1,-2-open*6,-2-open,4.8);
- c.restore();
- if(held){
+ const load=smooth((t-12)/8)*(1-smooth((t-20)/4));
+ const shoulder=-33+4*load-2*smooth((t-21)/4)*(1-smooth((t-30)/4));
+ // At the stage edge the free arm finishes down by the hip. Pivot
+ // only after release so neither the grip nor the launch can move.
+ const drop=wall*smooth((t-21)/3)*(1-smooth((t-29)/4));
+ if(drop){
+   c.save();c.translate(shoulder,-234+load);c.rotate(-.86*drop);
+   c.translate(-shoulder,234-load)
+ }
+ coatSegment(shoulder,-234+load,ex,ey,19,false);
+ coatSegment(ex,ey,wx,wy,14.5,true);
+ if(!held){
+   // Use the fighter's own open and relaxed hands, anchored at the cuff.
+   c.save();c.translate(wx,wy);c.rotate(w-pi);
+   if(t<=22){
+     c.rotate(.15);c.scale(.73,.67);
+     c.drawImage(art.yang,1151,702,36,29,-3,-19,36,29)
+   }else if(t>=33){
+     c.scale(.86,.86);c.drawImage(art.yang,278,371,26,18,-3,-9,26,18)
+   }else{
+     c.rotate(-2.27);c.scale(.83,.83);
+     c.drawImage(art.yang,405,737,33,32,-23,-8,33,32)
+   }
+   c.restore()
+ }else{
+   // Pinch taken from Yang's own portrait, rotated about the fingertips.
    const len=buttLength/modelScale[2];
+   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(gripScale,-gripScale);
+   c.beginPath();c.moveTo(-3,-3);c.lineTo(6,-3);c.lineTo(15,4);
+   c.lineTo(24,15);c.lineTo(19,23);c.lineTo(3,14);c.lineTo(2,7);
+   c.closePath();c.clip();
+   c.drawImage(art.yang,1104,957,28,25,-3,-4,28,25);
+   c.restore();
    cigarette(x,y,len,angle,heat);
-   if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.3,t*.06,.71)
+   // Front finger sits over the filter.
+   c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(gripScale,-gripScale);
+   c.beginPath();c.moveTo(-2,-2);c.lineTo(5,-1);c.lineTo(9,4);c.lineTo(4,5);
+   c.lineTo(-2,1);c.closePath();c.clip();
+   c.drawImage(art.yang,1104,957,28,25,-3,-4,28,25);c.restore();
+   if(!reduceMotion)emberSmoke(x+len*Math.cos(angle),y+len*Math.sin(angle),.24+.09*heat,t*.048,.72);
  }
- c.save();c.translate(gx,gy);c.rotate(w);
- finger(11,4,-1-open*9,2+open*5,4.6);
- finger(18,5,8,6+open*4,5.8);
- c.restore();
- if(!reduceMotion&&t>11&&t<23)emberSmoke(25+(t-11)*3,-249-(t-11)*1.2,.36,t*.033,.45*Math.sin(pi*(t-11)/12))
+ if(drop)c.restore();
+ if(reduceMotion)return;
+ if(t>11&&t<27){
+   const u=(t-11)/16;
+   c.save();c.translate(13+u*45,-278-10*u);c.rotate(.96-u*.48);
+   emberSmoke(0,0,.12+u*.38,t*.038,.56*Math.sin(pi*u));c.restore()
+ }
+ if(t>=17&&t<23){
+   // Only the departing ember leaves a hot streak. The retreating hand
+   // stays dark so there cannot be a second, backwards projectile.
+   const k=smooth((t-16)/3)*(1-smooth((t-19)/3));
+   const tx=held?gx:releaseX+8,ty=held?gy:releaseY;
+   c.save();c.globalCompositeOperation='screen';c.globalAlpha*=k;
+   sweepStroke(23,-258,32,-227,tx,ty,2.3*k,grad(23,-258,tx,ty,'#ff540000','#ff8e4166','#ffe5b1d4'));
+   c.restore()
+ }
 }
 function drawCinder(o){
- const t=o.t,rot=.49*t,yaw=.21*t;
+ const t=o.t,rot=flickAngle+.49*t,yaw=.21*t;
  c.save();c.globalAlpha*=sat(o.ttl/3);
  c.save();c.translate(o.x,575);c.scale(o.f,.14);
  c.globalAlpha*=sat(1.36-o.h/225);
@@ -3905,12 +4195,14 @@ function drawCinder(o){
  c.save();c.globalCompositeOperation='screen';
  // The quadratic control point makes the ribbon run through the actual
  // midpoint of the previous flight segment, even across the apex.
- const span=Math.min(t,reduceMotion?3:17),dx=o.speed*span;
+ // Keep the ribbon beyond the fingertips until the hand retracts.
+ const tail=1.6+4.8*smooth((t-1)/6)*(1-smooth((t-10)/7));
+ const span=Math.min(Math.max(0,t-tail),reduceMotion?3:17),dx=o.speed*span;
  const dy=o.h-cinderHeight(t-span),by=2*(o.h-cinderHeight(t-span*.5))-.5*dy;
  sweepStroke(0,0,-dx*.5,by,-dx,dy,7,grad(0,0,-dx,0,'#ff590dae','#ff48096b','#ff380000'));
  sweepStroke(0,0,-dx*.5,by,-dx,dy,2.3,grad(0,0,-dx,0,'#ffe09af5','#ffab37a8','#ff682411'));
- if(!reduceMotion)for(let i=0;i<13;i++){
-   const r=(seed(i)+t*.138)%1,age=span*r,w=3+seed(i+27)*14;
+ if(!reduceMotion&&span>0)for(let i=0;i<13;i++){
+   const r=(seed(i)+t*.138)%1,age=span*r,w=Math.min(3+seed(i+27)*14,dx-o.speed*age);
    glint(-o.speed*age,o.h-cinderHeight(t-age)+(seed(i+48)-.5)*r*24,
      w,w*(cinderHeight(t-age)-cinderHeight(t-age+1))/o.speed,1.6-r,i%2?'#ffdc71':'#ff5114')
  }
@@ -3919,6 +4211,7 @@ function drawCinder(o){
 }
 // A near throw can connect before its first rendered projectile frame.
 function cinderImpact(a,m){
+ if(m.blocked)return; // The guard crescent already lights the contact.
  const age=tick-m.contactFrame;
  // The butt arcs back off the opponent while Yang dashes into the elbow.
  // The palm catches the falling spark on the brief stop before hit two.
@@ -3940,7 +4233,7 @@ function cinderImpact(a,m){
  }
  if(!(age>=0&&age<9))return;
  c.save();c.translate(m.catchX,m.catchY);c.globalAlpha=1-smooth((age-3)/6);
- glow(0,0,54,m.blocked?'#85dfff9f':'#ff5b16c9');
+ glow(0,0,54,'#ff5b16c9');
  c.restore()
 }
 function emberTrail(a,m){
@@ -3965,13 +4258,38 @@ function emberTrail(a,m){
  }
  c.save();c.translate(a.x,575);c.scale(a.f,1);
  const rush=!m.count,windup=m.count===24?smooth(1-left/11):0;
- if(rush&&abs(m.from-a.x)>8&&!reduceMotion){
-   for(let i=3;i>=1;i--){
-     c.save();c.globalAlpha=.31/i;c.translate(-Math.min(abs(m.from-a.x),i*47),0);
-     c.scale(modelScale[2],modelScale[2]);paintFrame(c,actionFrames[2][9]);c.restore()
+ if(rush&&m.pace>0&&!reduceMotion){
+   // Reuse the original trajectory at earlier live frames. No stack of
+   // identical figures at the departure point or while standing still.
+   const p=m.pace,speed=emberRushSpeed(m,p),motion=smooth(speed/36);
+   const entered=abs(m.from-a.x);
+   let previous=0;
+   for(let lag=1;lag<=5;lag+=2){
+     const sample=p-lag;
+     if(sample<=0)continue;
+     const dx=abs(a.x-emberRushX(m,sample));
+     if(dx<24||dx-previous<26)continue;
+     const pose=emberRushPose(m,sample);
+     const energy=smooth(emberRushSpeed(m,sample)/42);
+     if(energy<.12)continue;
+     previous=dx;
+     c.save();c.globalAlpha=(.23-.028*lag)*energy;
+     c.translate(-dx,0);c.scale(modelScale[2],modelScale[2]);
+     c.transform(1,0,emberRushLean(m,sample,pose),1,0,0);
+     paintFrame(c,actionFrames[2][pose]);c.restore()
    }
-   for(let i=0;i<23;i++){
-     glint(seed(i+14)*115-36,-10-seed(i+48)*227,32+seed(i)*127,3,1+i%3,i%2?'#fe6a1285':'#ffc26dba')
+   // Embers stay in the space actually travelled, behind the moving coat.
+   // The current speed controls the length and brightness of the streaks.
+   if(entered>12&&motion>.05){
+     c.save();c.globalCompositeOperation='screen';
+     c.globalAlpha=motion*.86;
+     for(let i=0;i<17;i++){
+       const age=seed(i+48),d=Math.min(entered*.76,14+age*(38+speed*1.9));
+       const x=-d,y=-9-seed(i+31)*(i%3===0?129:44);
+       const length=Math.min(entered-d,9+seed(i+14)*speed*1.7);
+       if(length>2)glint(x,y,length,-3-seed(i+11)*4,.65+seed(i+4)*1.2,i%4?'#fa6935b5':'#ffe0a1d9')
+     }
+     c.restore()
    }
  }
  if(windup>0&&!reduceMotion){
@@ -3983,8 +4301,19 @@ function emberTrail(a,m){
    }
    c.restore()
  }
- glow(68,-132,125+152*windup,'#ff390858');
- c.scale(1,.19);glow(rush?-47:76,41,158+91*windup,'#ff4c0b96');glow(85,61,75,'#ffb1448f');c.restore()
+ if(rush){
+   const motion=reduceMotion?0:smooth(emberRushSpeed(m,m.pace)/44);
+   if(motion>.01){
+     c.save();c.globalAlpha=motion*.76;
+     glow(-22,-76,100,'#ff390847');
+     c.scale(1,.16);glow(-35,8,92+58*motion,'#ff4c0b9c');
+     glow(-13,14,45,'#ffb144a1');c.restore()
+   }
+ }else{
+   glow(68,-132,125+152*windup,'#ff390858');
+   c.scale(1,.19);glow(76,41,158+91*windup,'#ff4c0b96');glow(85,61,75,'#ffb1448f')
+ }
+ c.restore()
 }
 // Each tongue is attached to a moving joint, contact or wave. Independent
 // lifetimes keep the white core compact while the orange edge peels away.
@@ -4223,6 +4552,33 @@ function burningHit(h){
  }
  c.restore()
 }
+// Use the rendered silhouette, including the lean of a launched body,
+ // rather than assuming all three fighters have the same standing height.
+function airFrame(views,angle,h,age){
+ const s=Math.sin(angle),co=Math.cos(angle);
+ let top=0,bottom=0;
+ const add=(x,y,pad=0)=>{
+   const v=s*(x-640)+co*(y-575);
+   top=Math.min(top,v-pad);bottom=Math.max(bottom,v+pad)
+ };
+ for(const a of actors){
+   const v=views[a.i],fr=v.fr;
+   c.save();c.setTransform(1,0,0,1,0,0);placeSprite(a,v);
+   const t=c.getTransform?.();c.restore();
+   add(a.x,575,4);
+   if(t){
+     const k=v.height/(fr[4]-fr[2]);
+     for(const x of [(fr[1]-fr[5])*k,(fr[3]-fr[5])*k])for(const y of [-v.height,0]){
+       add(t.a*x+t.c*y+t.e,t.b*x+t.d*y+t.f,5)
+     }
+   }else{
+     add(a.x,575-throwHeight(a)-v.height*modelScale[a.id],5)
+   }
+ }
+ // Give the live collision spark a little room at the edge of the frame.
+ if(h&&age<12)add(h.x,h.y,h.guard?19:30);
+ return {top,bottom,fit:487/Math.max(1,bottom-top)}
+}
 function fight(delta=1000/60){
  const [a,b]=actors,dist=abs(a.x-b.x),high=Math.max(throwHeight(a),throwHeight(b));
  const contacts=actors.map(guardPoint).filter(h=>h&&tick-h.at>=0&&tick-h.at<38).sort((x,y)=>y.at-x.at);
@@ -4234,6 +4590,14 @@ function fight(delta=1000/60){
  const ripostePulse=!reduceMotion&&riposte?(1-smooth(age/21))*.62:0;
  const defensePulse=Math.max(parryPulse,ripostePulse);
  const peak=power?pulse:0;
+ const shot=cut?superShot():null;
+ const caster=actors.find(o=>o.act?.ember&&o.act.lock),m=caster?.act;
+ const finish=h?.ember&&h.special&&actors[h.owner].act?.count===emberBeats.length&&!h.guard&&age<34;
+ const views=actors.map(spriteView);
+ const followAir=(high>0||ko&&!cut)&&!shot&&!caster&&!finish;
+ const tiltTo=reduceMotion?0:(peak*-.043+parryPulse*.014-ripostePulse*.027)*(h?.dir||1);
+ tilt+=(tiltTo-tilt)*ease(.32);
+ const frame=followAir?airFrame(views,tilt,h,age):null;
  let z=clamp(1320/(dist+455),1.015,1.37)-.28*smooth((high-22)/138);
  if(phase==='intro')z+=.12*(1-smooth(elapsed/58));
  z=clamp(z,1.015,1.54);
@@ -4241,6 +4605,7 @@ function fight(delta=1000/60){
  if(dist<500)z+=pulse*.55+parryPulse*.17+ripostePulse*.24;
  const sky=actors.some(f=>f.act?.flare&&f.act.air)||balls.some(o=>o.flare&&o.air);
  if(sky)z=Math.min(z,Math.max(1.015,520/(332+high)));
+ if(frame)z=Math.min(z,frame.fit);
  zoom+=(z-zoom)*ease(power&&age<14?.36:defensePulse>.05?.29:high>60?.24:.118);
  const maxCam=Math.max(0,640-640/zoom);
  const target=clamp(640-(a.x+b.x)/2,-maxCam,maxCam);
@@ -4248,10 +4613,7 @@ function fight(delta=1000/60){
  const focus=h&&(power||defensePulse>.01)?clamp((a.x+b.x)*.5-h.x,-55,55)*Math.max(pulse,defensePulse):0;
  cam=clamp(cam+(target+(carrying?carrying.f*89:0)+focus-cam)*ease(.18),-maxCam,maxCam);
  const bounce=reduceMotion?0:shake*(stop>0?Math.max(.1,1-age*.088):.66);
- const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+clamp((high-56)*.32,0,65);
- const tiltTo=reduceMotion?0:(peak*-.043+parryPulse*.014-ripostePulse*.027)*(h?.dir||1);
- tilt+=(tiltTo-tilt)*ease(.32);
- const shot=cut?superShot():null;
+ const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+(followAir?0:clamp((high-56)*.32,0,65));
  const weight=shot&&!reduceMotion?shot.mix:0;
  // Leave headroom for the leading fist and the launched opponent, including
  // the frames where the cinematic matte gives way to the regular HUD.
@@ -4259,11 +4621,9 @@ function fight(delta=1000/60){
  const framing=launching?smooth((age+2)/6)*(1-smooth((age-29)/9)):0;
  const room=launching?Math.max(1.015,(ty-100+peak*27)/(345+high)):zoom;
  const safeZoom=sky?Math.min(zoom,Math.max(1.015,537/(324+high))):zoom-framing*Math.max(0,zoom-room);
- let lens=safeZoom+weight*((cut?.max?2.02:1.88)-safeZoom),limit=695-640/lens;
+ let lens=safeZoom+weight*((cut?.max?2.02:1.88)-safeZoom),limit=Math.max(0,695-640/lens);
  const focusX=shot?clamp(640-shot.x-shot.dir*41,-limit,limit):cam;
  let sceneCam=clamp(cam+weight*(focusX-cam),-limit,limit),sceneY=(sky?Math.max(ty,96+(324+high)*safeZoom):ty)*(1-weight)+weight*(694+(shot?.a.y||0)*lens);
- const caster=actors.find(o=>o.act?.ember&&o.act.lock),m=caster?.act;
- const finish=h?.ember&&h.special&&actors[h.owner].act?.count===emberBeats.length&&!h.guard&&age<34;
  let dolly=0,roll=0,shade=0,matte=peak;
  if((caster||finish)&&!reduceMotion){
    const dir=m?.pass?m.stride.dir:caster?.f||h.dir;
@@ -4291,16 +4651,32 @@ function fight(delta=1000/60){
    roll=dir*(-.046*catchBeat+.048*cross-.106*aim+(finish?.057*blast:0));
    matte=Math.max(peak,close)
  }
+ const angle=tilt*(1-weight)+roll,shakeX=Math.sin(tick*2.03)*bounce,shakeY=Math.cos(tick*2.3)*bounce*.59;
+ if(frame){
+   // Keep the floor and both silhouettes between the two HUDs. Retain
+   // ordinary hit zoom when there is room, but never crop a high follow-up.
+   lens=Math.min(lens,frame.fit);
+   limit=Math.max(0,695-640/lens);
+   sceneCam=clamp(sceneCam,-limit,limit);
+   const offset=lens*Math.sin(angle)*sceneCam+shakeY;
+   const hMin=109-frame.top*lens-offset,hMax=596-frame.bottom*lens-offset;
+   sceneY=clamp(sceneY,hMin,hMax);
+ }
  fill('#070b1b',0,0,1280,720);
- c.save();c.translate(640+Math.sin(tick*2.03)*bounce,sceneY+Math.cos(tick*2.3)*bounce*.59);
- c.rotate(tilt*(1-weight)+roll);c.scale(lens,lens);c.translate(-640+sceneCam,-575);
- stage(dolly);
+ c.save();c.translate(640+shakeX,sceneY+shakeY);
+ c.rotate(angle);c.scale(lens,lens);c.translate(-640+sceneCam,-575);
+ // At wide angles extend the photo itself, not the silhouette or floor
+ // collision coordinates. This preserves a continuous skyline and paving.
+ const cover=frame?Math.max(1,(640/lens+Math.abs(sceneCam-cam*.18)+20)/715,
+     ((sceneY+Math.abs(shakeY)+Math.abs(Math.sin(angle))*640)/lens+12)/617):1;
+ stage(dolly,cover);
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
  if(caster)fill('#13071b48',-140,-170,1650,1050);
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}
  if(finish)emberBlast(h,age);
- for(let f of actors){shadow(f);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
+ for(const f of actors)floorReflection(f,views[f.i]);
+ for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
  for(const scene of storms)stormLayer(scene,false);
  for(const hit of contacts)shock(hit,false);
@@ -4308,18 +4684,19 @@ function fight(delta=1000/60){
  // prop with its own caster, keeping a connecting truck between fighters.
  const supers=actors.filter(f=>f.act?.k==='ultra'&&!f.act.blocked);
  const car=supers.find(f=>f.id===0&&(f.act.lock||f.act.finishing));
+ const drawFighter=f=>sprite(f,views[f.i]);
  if(shot){
-   sprite(actors[1-shot.a.i]);casting(shot,false);sprite(shot.a);casting(shot,true)
+   drawFighter(actors[1-shot.a.i]);casting(shot,false);drawFighter(shot.a);casting(shot,true)
  }else{
    for(const f of supers)if(f.id===0&&f!==car)freight(f,actors[1-f.i]);
-   if(car){sprite(car);freight(car,actors[1-car.i]);sprite(actors[1-car.i])}
-   else if(m?.pass&&m.next-m.pace<emberBeats[11][2]){sprite(caster);sprite(actors[1-caster.i])}
-   else if(a.caught||b.caught){sprite(a.caught?a:b);sprite(a.caught?b:a)}
+   if(car){drawFighter(car);freight(car,actors[1-car.i]);drawFighter(actors[1-car.i])}
+   else if(m?.pass&&m.next-m.pace<emberBeats[11][2]){drawFighter(caster);drawFighter(actors[1-caster.i])}
+   else if(a.caught||b.caught){drawFighter(a.caught?a:b);drawFighter(a.caught?b:a)}
    else if(h?.guard&&age<=(h.perfect?9:4)){
      // During guard freeze the braced limb occludes the attacking hand.
-     sprite(actors[h.owner]);sprite(actors[1-h.owner])
+     drawFighter(actors[h.owner]);drawFighter(actors[1-h.owner])
    }
-   else for(const f of b.act&&!a.act?[a,b]:[b,a])sprite(f)
+   else for(const f of b.act&&!a.act?[a,b]:[b,a])drawFighter(f)
  }
  for(const f of actors)if(f.cancel)cancelCue(f);
  for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
@@ -4331,12 +4708,14 @@ function fight(delta=1000/60){
  if(defensePulse>.01){
   // Screen-space lensing makes the defensive turn readable without covering
   // either fighter or changing the underlying timing and damage rules.
-  const lensX=640+(h.x-640+cam)*zoom,lensY=ty+(h.y-575)*zoom;
-  const lens=c.createRadialGradient(lensX,lensY,22,lensX,lensY,parry?410:350);
-  lens.addColorStop(0,parry?'#eaffff00':'#fff0df00');
-  lens.addColorStop(.34,parry?'#9befff12':'#ffaf7220');
-  lens.addColorStop(1,parry?'#07172fa6':'#28100c91');
-  c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=lens;c.fillRect(0,0,1280,720);c.restore()
+  const dx=(h.x-640+sceneCam)*lens,dy=(h.y-575)*lens;
+  const lensX=640+shakeX+dx*Math.cos(angle)-dy*Math.sin(angle),
+        lensY=sceneY+shakeY+dx*Math.sin(angle)+dy*Math.cos(angle);
+  const halo=c.createRadialGradient(lensX,lensY,22,lensX,lensY,parry?410:350);
+  halo.addColorStop(0,parry?'#eaffff00':'#fff0df00');
+  halo.addColorStop(.34,parry?'#9befff12':'#ffaf7220');
+  halo.addColorStop(1,parry?'#07172fa6':'#28100c91');
+  c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=halo;c.fillRect(0,0,1280,720);c.restore()
  }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
  if(matte<.86||ko){
@@ -4449,7 +4828,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 16.0 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用第 16.10 版，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4476,7 +4855,7 @@ async function loadPeer(){
 }
 // Keep the authoritative match in memory. Signalling can reconnect without
 // replacing a healthy data channel, and only the original 2P redials.
-const roomId=()=> 'tp-night-circuit-v13-'+net.code;
+const roomId=()=> 'tp-night-circuit-v14-'+net.code;
 const localHold=()=>!!(book||paused||(!net.selecting&&document.hidden));
 const retryWindow=45000;
 function linkStatus(){
@@ -4636,7 +5015,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 16.0 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 16.10 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;
@@ -5081,7 +5460,7 @@ function installTouch(){
    hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>搖桿滑 <strong>↓ ↘ → ＋ 拳</strong>　面左時反向';
   }
   if(screen!=='fight'||aux)hintBox.hidden=true;
-  css('fit',String(fit));css('center',cy);
+  css('fit',String(fit));css('center',cy);rasterSize(fit);
  }
  function update(force=false){
   const active=screen==='fight',demo=!!showcase;
@@ -5115,7 +5494,9 @@ function installTouch(){
 if(touchMode)touchUI=installTouch();
 let last=0,carry=0,packetAt=0;
 function frame(now){
- let delta=clamp(now-last,0,100);last=now;
+ const interval=now-last;
+ let delta=clamp(interval,0,100);last=now;
+ adaptRaster(interval);
  if(showcase?.half)delta*=.5;
  if(!book&&!paused&&!net.hold&&screen!=='done'){clock+=delta;if(screen==='fight'&&!net.guest){carry+=delta;
  while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}

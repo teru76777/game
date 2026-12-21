@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -407,12 +407,24 @@ const touchMode=(()=>{
 })();
 let touchUI=null,touchMetersHigh=false;
 const touchNames=['↑','←','↓','→','輕拳','輕腳','重拳','重腳','反擊'];
+// Keep all hitboxes, poses, HUD coordinates and simulation at 1280×720.
+ // The mobile CSS fit is independent of the raster size. On lower-DPI
+ // phones a 1280×720 backing store wastes particle and lighting work
+ // which is immediately downsampled. Use the actual displayed pixel size,
+ // with a modest supersampling floor for small HUD text and spark edges.
+function rasterSize(fit){
+ const density=clamp(fit*(globalThis.devicePixelRatio||1),touchMode?.65:1,touchMode?1.25:1.8);
+ const w=Math.round(1280*density),h=Math.round(720*density);
+ if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ c.setTransform(w/1280,0,0,h/720,0,0);
+ c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium'
+}
 function resize(){
- const density=clamp(Math.min(innerWidth/1280,innerHeight/720)*(globalThis.devicePixelRatio||1),1,touchMode?1.25:1.8);
- cv.width=Math.round(1280*density);cv.height=Math.round(720*density);
- c.setTransform(cv.width/1280,0,0,cv.height/720,0,0);
- c.imageSmoothingEnabled=true;c.imageSmoothingQuality='medium';
- if(!touchMode)$('cab').style.transform='translate(-50%,-50%) scale('+Math.min(innerWidth/1280,innerHeight/720)+')' }
+ const fit=Math.min(innerWidth/1280,innerHeight/720);
+ // Mobile layout recomputes the precise stage fit after safe-area insets,
+ // fullscreen, training controls and rotation are taken into account.
+ if(!touchMode||!touchUI)rasterSize(fit);
+ if(!touchMode)$('cab').style.transform='translate(-50%,-50%) scale('+fit+')' }
 addEventListener('resize',resize);resize();
 function options(){
  [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
@@ -4525,7 +4537,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用第 16.1 版，確認角色後開戰。';
+ $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.2 與 16.1 相容）。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -4712,7 +4724,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用第 16.1 版。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.2 或 16.1）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;
@@ -5157,7 +5169,7 @@ function installTouch(){
    hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>搖桿滑 <strong>↓ ↘ → ＋ 拳</strong>　面左時反向';
   }
   if(screen!=='fight'||aux)hintBox.hidden=true;
-  css('fit',String(fit));css('center',cy);
+  css('fit',String(fit));css('center',cy);rasterSize(fit);
  }
  function update(force=false){
   const active=screen==='fight',demo=!!showcase;

@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.8</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.9</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -3170,7 +3170,7 @@ function orbital(s,front){
 }
 const sat=v=>clamp(v,0,1);
 const smooth=v=>(v=sat(v),v*v*(3-2*v));
-function stage(dolly=0){
+function stage(dolly=0,cover=1){
  // The shopfront lags the fighters, while wet pavement catches the moving lamps.
  const dx=cam*.18+dolly;
  if(actors.some(a=>a.act?.flare&&a.act.air)||balls.some(o=>o.flare&&o.air)){
@@ -3178,7 +3178,7 @@ function stage(dolly=0){
    c.save();c.translate(0,-84);c.scale(1,-1);c.drawImage(art.night,-75-dx,-42,1430,806);c.restore();
    fill(grad(0,-270,0,-42,'#030a189c','#0a112d5a'),-160,-510,1600,469)
  }
- c.drawImage(art.night,-75-dx,-42,1430,806);
+ c.drawImage(art.night,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
  fill(grad(0,0,0,740,'#040919cb','#0a112d49','#0d11313e','#060c1a91'),-160,-95,1600,940);
  const frontage=globalThis.NightModels?.draw('market',0,.035);
  if(frontage){
@@ -3372,7 +3372,11 @@ function shock(h,front){
   c.globalCompositeOperation='lighter';
   c.globalAlpha=sat(1-age/14)*energy*.52;
   glow(0,0,128,hue+'bf');
-  c.translate(0,578-h.y);c.scale(1,.16);glow(0,0,155,hue+'8a');
+  const rise=Math.max(0,430-h.y);
+  // A high air hit still lights the contact. Its pavement reflection is
+  // wider and dimmer than a strike close to the ground.
+  c.globalAlpha/=1+(rise/172)**2;
+  c.translate(0,578-h.y);c.scale(1+rise/490,.16+rise*.00014);glow(0,0,155,hue+'8a');
   c.restore();return
  }
  const a=reduceMotion?age*.66:age,grow=(1-Math.exp(-a*.069))*energy;
@@ -4543,6 +4547,33 @@ function burningHit(h){
  }
  c.restore()
 }
+// Use the rendered silhouette, including the lean of a launched body,
+ // rather than assuming all three fighters have the same standing height.
+function airFrame(views,angle,h,age){
+ const s=Math.sin(angle),co=Math.cos(angle);
+ let top=0,bottom=0;
+ const add=(x,y,pad=0)=>{
+   const v=s*(x-640)+co*(y-575);
+   top=Math.min(top,v-pad);bottom=Math.max(bottom,v+pad)
+ };
+ for(const a of actors){
+   const v=views[a.i],fr=v.fr;
+   c.save();c.setTransform(1,0,0,1,0,0);placeSprite(a,v);
+   const t=c.getTransform?.();c.restore();
+   add(a.x,575,4);
+   if(t){
+     const k=v.height/(fr[4]-fr[2]);
+     for(const x of [(fr[1]-fr[5])*k,(fr[3]-fr[5])*k])for(const y of [-v.height,0]){
+       add(t.a*x+t.c*y+t.e,t.b*x+t.d*y+t.f,5)
+     }
+   }else{
+     add(a.x,575-throwHeight(a)-v.height*modelScale[a.id],5)
+   }
+ }
+ // Give the live collision spark a little room at the edge of the frame.
+ if(h&&age<12)add(h.x,h.y,h.guard?19:30);
+ return {top,bottom,fit:487/Math.max(1,bottom-top)}
+}
 function fight(delta=1000/60){
  const [a,b]=actors,dist=abs(a.x-b.x),high=Math.max(throwHeight(a),throwHeight(b));
  const contacts=actors.map(guardPoint).filter(h=>h&&tick-h.at>=0&&tick-h.at<38).sort((x,y)=>y.at-x.at);
@@ -4554,6 +4585,14 @@ function fight(delta=1000/60){
  const ripostePulse=!reduceMotion&&riposte?(1-smooth(age/21))*.62:0;
  const defensePulse=Math.max(parryPulse,ripostePulse);
  const peak=power?pulse:0;
+ const shot=cut?superShot():null;
+ const caster=actors.find(o=>o.act?.ember&&o.act.lock),m=caster?.act;
+ const finish=h?.ember&&h.special&&actors[h.owner].act?.count===emberBeats.length&&!h.guard&&age<34;
+ const views=actors.map(spriteView);
+ const followAir=(high>0||ko&&!cut)&&!shot&&!caster&&!finish;
+ const tiltTo=reduceMotion?0:(peak*-.043+parryPulse*.014-ripostePulse*.027)*(h?.dir||1);
+ tilt+=(tiltTo-tilt)*ease(.32);
+ const frame=followAir?airFrame(views,tilt,h,age):null;
  let z=clamp(1320/(dist+455),1.015,1.37)-.28*smooth((high-22)/138);
  if(phase==='intro')z+=.12*(1-smooth(elapsed/58));
  z=clamp(z,1.015,1.54);
@@ -4561,6 +4600,7 @@ function fight(delta=1000/60){
  if(dist<500)z+=pulse*.55+parryPulse*.17+ripostePulse*.24;
  const sky=actors.some(f=>f.act?.flare&&f.act.air)||balls.some(o=>o.flare&&o.air);
  if(sky)z=Math.min(z,Math.max(1.015,520/(332+high)));
+ if(frame)z=Math.min(z,frame.fit);
  zoom+=(z-zoom)*ease(power&&age<14?.36:defensePulse>.05?.29:high>60?.24:.118);
  const maxCam=Math.max(0,640-640/zoom);
  const target=clamp(640-(a.x+b.x)/2,-maxCam,maxCam);
@@ -4568,10 +4608,7 @@ function fight(delta=1000/60){
  const focus=h&&(power||defensePulse>.01)?clamp((a.x+b.x)*.5-h.x,-55,55)*Math.max(pulse,defensePulse):0;
  cam=clamp(cam+(target+(carrying?carrying.f*89:0)+focus-cam)*ease(.18),-maxCam,maxCam);
  const bounce=reduceMotion?0:shake*(stop>0?Math.max(.1,1-age*.088):.66);
- const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+clamp((high-56)*.32,0,65);
- const tiltTo=reduceMotion?0:(peak*-.043+parryPulse*.014-ripostePulse*.027)*(h?.dir||1);
- tilt+=(tiltTo-tilt)*ease(.32);
- const shot=cut?superShot():null;
+ const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+(followAir?0:clamp((high-56)*.32,0,65));
  const weight=shot&&!reduceMotion?shot.mix:0;
  // Leave headroom for the leading fist and the launched opponent, including
  // the frames where the cinematic matte gives way to the regular HUD.
@@ -4579,11 +4616,9 @@ function fight(delta=1000/60){
  const framing=launching?smooth((age+2)/6)*(1-smooth((age-29)/9)):0;
  const room=launching?Math.max(1.015,(ty-100+peak*27)/(345+high)):zoom;
  const safeZoom=sky?Math.min(zoom,Math.max(1.015,537/(324+high))):zoom-framing*Math.max(0,zoom-room);
- let lens=safeZoom+weight*((cut?.max?2.02:1.88)-safeZoom),limit=695-640/lens;
+ let lens=safeZoom+weight*((cut?.max?2.02:1.88)-safeZoom),limit=Math.max(0,695-640/lens);
  const focusX=shot?clamp(640-shot.x-shot.dir*41,-limit,limit):cam;
  let sceneCam=clamp(cam+weight*(focusX-cam),-limit,limit),sceneY=(sky?Math.max(ty,96+(324+high)*safeZoom):ty)*(1-weight)+weight*(694+(shot?.a.y||0)*lens);
- const caster=actors.find(o=>o.act?.ember&&o.act.lock),m=caster?.act;
- const finish=h?.ember&&h.special&&actors[h.owner].act?.count===emberBeats.length&&!h.guard&&age<34;
  let dolly=0,roll=0,shade=0,matte=peak;
  if((caster||finish)&&!reduceMotion){
    const dir=m?.pass?m.stride.dir:caster?.f||h.dir;
@@ -4611,16 +4646,30 @@ function fight(delta=1000/60){
    roll=dir*(-.046*catchBeat+.048*cross-.106*aim+(finish?.057*blast:0));
    matte=Math.max(peak,close)
  }
+ const angle=tilt*(1-weight)+roll,shakeX=Math.sin(tick*2.03)*bounce,shakeY=Math.cos(tick*2.3)*bounce*.59;
+ if(frame){
+   // Keep the floor and both silhouettes between the two HUDs. Retain
+   // ordinary hit zoom when there is room, but never crop a high follow-up.
+   lens=Math.min(lens,frame.fit);
+   limit=Math.max(0,695-640/lens);
+   sceneCam=clamp(sceneCam,-limit,limit);
+   const offset=lens*Math.sin(angle)*sceneCam+shakeY;
+   const hMin=109-frame.top*lens-offset,hMax=596-frame.bottom*lens-offset;
+   sceneY=clamp(sceneY,hMin,hMax);
+ }
  fill('#070b1b',0,0,1280,720);
- c.save();c.translate(640+Math.sin(tick*2.03)*bounce,sceneY+Math.cos(tick*2.3)*bounce*.59);
- c.rotate(tilt*(1-weight)+roll);c.scale(lens,lens);c.translate(-640+sceneCam,-575);
- stage(dolly);
+ c.save();c.translate(640+shakeX,sceneY+shakeY);
+ c.rotate(angle);c.scale(lens,lens);c.translate(-640+sceneCam,-575);
+ // At wide angles extend the photo itself, not the silhouette or floor
+ // collision coordinates. This preserves a continuous skyline and paving.
+ const cover=frame?Math.max(1,(640/lens+Math.abs(sceneCam-cam*.18)+20)/715,
+     ((sceneY+Math.abs(shakeY)+Math.abs(Math.sin(angle))*640)/lens+12)/617):1;
+ stage(dolly,cover);
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
  if(caster)fill('#13071b48',-140,-170,1650,1050);
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}
  if(finish)emberBlast(h,age);
- const views=actors.map(spriteView);
  for(const f of actors)floorReflection(f,views[f.i]);
  for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  const storms=balls.filter(o=>o.k==='storm').map(stormScene);
@@ -4654,12 +4703,14 @@ function fight(delta=1000/60){
  if(defensePulse>.01){
   // Screen-space lensing makes the defensive turn readable without covering
   // either fighter or changing the underlying timing and damage rules.
-  const lensX=640+(h.x-640+cam)*zoom,lensY=ty+(h.y-575)*zoom;
-  const lens=c.createRadialGradient(lensX,lensY,22,lensX,lensY,parry?410:350);
-  lens.addColorStop(0,parry?'#eaffff00':'#fff0df00');
-  lens.addColorStop(.34,parry?'#9befff12':'#ffaf7220');
-  lens.addColorStop(1,parry?'#07172fa6':'#28100c91');
-  c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=lens;c.fillRect(0,0,1280,720);c.restore()
+  const dx=(h.x-640+sceneCam)*lens,dy=(h.y-575)*lens;
+  const lensX=640+shakeX+dx*Math.cos(angle)-dy*Math.sin(angle),
+        lensY=sceneY+shakeY+dx*Math.sin(angle)+dy*Math.cos(angle);
+  const halo=c.createRadialGradient(lensX,lensY,22,lensX,lensY,parry?410:350);
+  halo.addColorStop(0,parry?'#eaffff00':'#fff0df00');
+  halo.addColorStop(.34,parry?'#9befff12':'#ffaf7220');
+  halo.addColorStop(1,parry?'#07172fa6':'#28100c91');
+  c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=halo;c.fillRect(0,0,1280,720);c.restore()
  }
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
  if(matte<.86||ko){

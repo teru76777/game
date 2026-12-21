@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.15</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.16</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -684,11 +684,15 @@ function matches(p,seq,at){
  }return true;
 }
 function parse(p,a,mask,input){
- let punch=mask&5,heavy=!!(mask&12),m=(...patterns)=>patterns.some(s=>matches(p,s,input.t)),kind;
+ // Resolve the motion as it was when the attack button was pressed.
+ // Directions entered during chord collection, hitstop or recovery belong to
+ // the next input; they must neither complete nor erase this command.
+ const hist=input.hist??p.hist, motion={hist};
+ let punch=mask&5,heavy=!!(mask&12),m=(...patterns)=>patterns.some(s=>matches(motion,s,input.t)),kind;
  if((mask&7)===7)kind='max';
  else if((mask&3)===3)kind='roll';
  else if((mask&12)===12)kind='blow';
- else if((!a.y||a.id===2)&&punch&&doubleForward(p,input.t))kind='storm';
+ else if((!a.y||a.id===2)&&punch&&doubleForward(motion,input.t))kind='storm';
  else if(!a.y&&punch&&m('2363214','236214','2624','23624'))kind='ultra';
  else if(!a.y&&punch&&m('623','6223'))kind='rise';
  else if(!a.y&&!punch&&m('63214','624','6214','6324'))kind='rush';
@@ -699,7 +703,13 @@ function parse(p,a,mask,input){
  else if(!a.y&&input.low)kind=punch?heavy?'upper':'lowjab':heavy?'sweep':'low';
  else if(!a.y&&!heavy&&!punch&&input.dir>0)kind='accent';
  else kind=punch?heavy?'cross':'jab':heavy?'high':'kick';
- if(specials.includes(kind))p.hist=[];
+ if(specials.includes(kind)){
+   // Consume these exact directional events, once. Other buffered presses
+   // cannot reuse them, but a new motion after the button stays available.
+   const spent=new Set(hist);
+   p.hist=p.hist.filter(h=>!spent.has(h));
+   for(const q of p.press)if(q.hist)q.hist=q.hist.filter(h=>!spent.has(h))
+ }
  return {kind,key:input.key,heavy,running:input.running,until:tick+12,dir:input.dir};
 }
 function keyboard(e,down){
@@ -774,7 +784,7 @@ function keyboard(e,down){
 function attackButton(i,j,name,key){
    let p=pads[i];hint(p,name);
    let q=p.press.at(-1);if(q&&tick-q.t<=3&&!(q.mask&(1<<(j-4)))){q.mask|=1<<(j-4);if(j===4||j===6)q.key=key}
-   else p.press.push({key,mask:1<<(j-4),t:tick,sim:simTick,running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
+   else p.press.push({key,mask:1<<(j-4),t:tick,sim:simTick,hist:p.hist.slice(),running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
 }
 addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyboard(e,false));
 addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
@@ -1038,7 +1048,7 @@ const flameMoves={
  wave:[10,6,17,177,11,21,7,0,146],rise:[6,13,24,149,14,26,8,17,181],
  chain:[7,5,17,174,7,20,4,0,138],spin:[21,10,15,195,13,21,8,8,63],
  rush:[11,14,23,143,14,23,8,9,135],item:[8,13,20,174,5,18,2,0,139],
- storm:[13,1,31,0,5,19,4,0,115],ultra:[20,33,21,0,1,18,0,0,238]
+ storm:[13,1,31,0,5,19,4,0,115],ultra:[20,38,21,0,1,18,0,0,238]
 };
 const ultraHits=m=>m.limit||(m.enhanced?12:9);
 const chargeFrames=48;
@@ -1412,10 +1422,13 @@ function emberDamage(m,fin){
  if(fin)return m.extension?3:6;
  return 1+Number(m.enhanced&&m.count%(m.extension?8:4)===0)
 }
-// One high arc for the pinch, projectile, swept collisions and wake. Apex
-// 255.85 at tick 7 stays inside standing reach. A crouch can slip under it.
-const flickX=74,flickTravel=559; // Preserve the original horizontal reach.
-function cinderHeight(t){return flameMoves.ultra[8]+t*(5-.35*t)}
+// Preserve the original arc as a function of horizontal distance.
+// The longer flight gives the defender time to read the toss, while the
+// transmitted speed also lets a preview guest render an older host’s arc.
+const flickX=74,flickTravel=559,flickPathSpeed=flickTravel/32;
+function cinderHeight(t,speed=flickPathSpeed){
+ const u=t*speed/flickPathSpeed;return flameMoves.ultra[8]+u*(5-.35*u)
+}
 function flickRecovery(m){
  // Physics enters recovery immediately. Keep the remaining wrist motion
  // on its original live-frame clock when blocked or intercepted up close.
@@ -1654,7 +1667,10 @@ function projectiles(){
   if(o.ember){
     const m=o.a.act;
     if(!m?.ember||m.birth!==o.birth||m.spent){o.ttl=0;continue}
-    o.h=cinderHeight(o.t)
+    // Calculate from launch instead of accumulating fractional steps.
+    // This keeps the exact end-of-range boundary independent of speed.
+    o.x=o.origin+o.f*(flickX+o.t*o.speed);
+    o.h=cinderHeight(o.t,o.speed)
   }
    if(o.flare&&o.air&&!o.count)o.h=Math.max(145,o.h-4.6);
   if(o.k==='item'){
@@ -4269,7 +4285,7 @@ function emberGesture(t,wall=0,m=null){
  }
 }
 function drawCinder(o){
- const t=o.t,rot=flickAngle+.49*t,yaw=.21*t;
+ const t=o.t,u=t*o.speed/flickPathSpeed,rot=flickAngle+.49*u,yaw=.21*u;
  c.save();c.globalAlpha*=sat(o.ttl/3);
  c.save();c.translate(o.x,575);c.scale(o.f,.14);
  c.globalAlpha*=sat(1.36-o.h/225);
@@ -4282,13 +4298,13 @@ function drawCinder(o){
  // Keep the ribbon beyond the fingertips until the hand retracts.
  const tail=1.6+4.8*smooth((t-1)/6)*(1-smooth((t-10)/7));
  const span=Math.min(Math.max(0,t-tail),reduceMotion?3:17),dx=o.speed*span;
- const dy=o.h-cinderHeight(t-span),by=2*(o.h-cinderHeight(t-span*.5))-.5*dy;
+ const dy=o.h-cinderHeight(t-span,o.speed),by=2*(o.h-cinderHeight(t-span*.5,o.speed))-.5*dy;
  sweepStroke(0,0,-dx*.5,by,-dx,dy,7,grad(0,0,-dx,0,'#ff590dae','#ff48096b','#ff380000'));
  sweepStroke(0,0,-dx*.5,by,-dx,dy,2.3,grad(0,0,-dx,0,'#ffe09af5','#ffab37a8','#ff682411'));
  if(!reduceMotion&&span>0)for(let i=0;i<13;i++){
    const r=(seed(i)+t*.138)%1,age=span*r,w=Math.min(3+seed(i+27)*14,dx-o.speed*age);
-   glint(-o.speed*age,o.h-cinderHeight(t-age)+(seed(i+48)-.5)*r*24,
-     w,w*(cinderHeight(t-age)-cinderHeight(t-age+1))/o.speed,1.6-r,i%2?'#ffdc71':'#ff5114')
+   glint(-o.speed*age,o.h-cinderHeight(t-age,o.speed)+(seed(i+48)-.5)*r*24,
+     w,w*(cinderHeight(t-age,o.speed)-cinderHeight(t-age+1,o.speed))/o.speed,1.6-r,i%2?'#ffdc71':'#ff5114')
  }
  c.restore();c.rotate(rot);
  cigarette(-buttLength*.5*(.35+.65*Math.abs(Math.cos(yaw))),0,buttLength,0,1,yaw);c.restore()

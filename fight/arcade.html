@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.10</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.11</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -1864,13 +1864,20 @@ function end(i,str){
  const hit=i>=0?actors[1-i]?.contact:null;
  stop=Math.max(stop,str==='K.O.'?(hit?.superMove?27:22):14);shake=Math.max(shake,9);flash=5;beep('ko',actors[i]?.x);resetPads()
 }
+// Cosmetic debris runs on the same 60 Hz presentation clock as shock()
+// and the contact flash. Hitstop freezes fighters, inputs and projectiles,
+// while sparks keep their momentum and burn out even on the KO hold.
+// Advance only on the authoritative tick; guests render the received state.
+function advanceFx(){
+ fx=fx.filter(o=>{
+  if(o.ash||o.clash||o.ripple||o.shatter)return tick-o.birth<o.life;
+  o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;return --o.life>0&&(!o.water||o.y<579)});
+}
 function physics(){
  tick++;
  if(stop>0){
-  // Splashes follow the animation clock even through a frozen impact.
-  for(let i=fx.length-1;i>=0;i--){
-    const o=fx[i];if((o.ash||o.clash||o.ripple||o.shatter)&&tick-o.birth>=o.life)fx.splice(i,1)
-  }
+  advanceFx();
+  if(flash>0)flash--;
   stop--;if(!stop)cut=null;return
  }
  simTick++;
@@ -1883,9 +1890,7 @@ function physics(){
    if(drill.t>153)drill=null
  }
  elapsed++;shake*=.82;if(flash>0)flash--;
- fx=fx.filter(o=>{
-  if(o.ash||o.clash||o.ripple||o.shatter)return tick-o.birth<o.life;
-  o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;return --o.life>0&&(!o.water||o.y<579)});
+ advanceFx();
  if(phase==='intro'){
    if(elapsed===53&&!callBuffer)beep('start');
    if(elapsed>=82){phase='play';elapsed=0}
@@ -4828,7 +4833,7 @@ $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],tr
 function roomMenu(message=''){
  soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
- $('roomStatus').textContent=message||'雙方請使用試玩版，確認角色後開戰（16.1–16.6 相容）。';
+ $('roomStatus').textContent=message||'建議雙方使用相同版本，確認角色後開戰。';
  $('roomChoices').hidden=false;
  $('roomNumber').hidden=true;$('pin').value='';$('backRoom').textContent=touchMode?'返回選單':'返回選單　Esc'
 }
@@ -5015,7 +5020,7 @@ function openPeer(gen){
      return
    }
    if(net.localId&&['network','socket-error','socket-closed','disconnected'].includes(err.type))return;
-   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容的試玩版（16.1–16.6）。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
+   leaveRoom(({'peer-unavailable':'找不到房間，請確認房號、房主在線，且雙方使用相容版本。','unavailable-id':'房號重複，請再建立一次。','webrtc':'雙方網路無法直連，請更換網路後重試。'})[err.type]||'連線失敗，請檢查網路後重試。')
  });
  peer.on('disconnected',()=>{
    if(!current())return;

@@ -311,7 +311,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<div id="brand"> NIGHT CIRCUIT　/　16.14</div>
+<div id="brand"> NIGHT CIRCUIT　/　16.15</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2893,7 +2893,7 @@ function placeSprite(a,v){
 }
 function spriteBody(v){
  paintFrame(c,v.fr,v.rotation);
- if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.wall)
+ if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.wall,v.m)
 }
 // Mirror across the world floor, NOT the leaning character's local axis.
 // All reflections are painted before either fighter, including in cross-ups.
@@ -4135,7 +4135,45 @@ function coatSegment(x,y,ex,ey,r,cuff){
  }
  c.restore()
 }
-function emberGesture(t,wall=0){
+// No cut-in for this move. The same live startup clock drives both players,
+// including a four-frame cancel, a pause or a restored guest snapshot.
+function emberWindup(m){
+ return phase==='play'&&!cut&&m?.ember&&m.t<m.pre
+}
+function emberPulse(m){
+ const p=(m.t+.5)/m.pre;
+ return (.64+.36*smooth(p/.24))*(1-smooth((p-.72)/.3))
+}
+function emberAura(a){
+ const m=a.act,p=(m.t+.5)/m.pre,light=emberPulse(m);
+ const heat=m.enhanced?'#ff2451':'#ff5e13',gold=m.enhanced?'#ffafa4':'#ffd064';
+ c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);
+ // The ground reflection and broken sweeps sit behind both silhouettes.
+ c.save();c.globalAlpha=light*(reduceMotion?.38:.86);c.scale(1,.14);
+ glow(0,6,202,heat+'cd');glow(0,1,97,'#ffde89cb');c.restore();
+ const wind=reduceMotion?.48:smooth(p/.77);
+ c.translate(12+wind*21,-168-wind*69);
+ c.globalAlpha=light*(reduceMotion?.34:.8);
+ glow(0,0,209-wind*54,heat+'ab');
+ c.rotate(-.5+(reduceMotion?0:p*2.1));
+ const radius=reduceMotion?122:178-99*wind+56*smooth((p-.69)/.31);
+ for(let j=0;j<(reduceMotion?3:7);j++){
+   c.rotate(2.4);
+   const r=radius*(.8+.35*seed(j+17)),w=j%3?5:13;
+   c.globalAlpha=light*(reduceMotion?.42:.92);
+   sweepStroke(r,-r*.46,r*1.14,r*.68,-r*.45,r*1.03,w*1.7,'#1a0b19');
+   sweepStroke(r,-r*.49,r*1.12,r*.69,-r*.46,r*1.03,w,heat);
+   sweepStroke(r,-r*.42,r*1.11,r*.72,-r*.3,r*1.03,w*.28,'#fff4bd')
+ }
+ if(!reduceMotion)for(let j=0;j<28;j++){
+   const v=seed(j+72),angle=j*2.4,dx=Math.cos(angle),dy=Math.sin(angle);
+   const d=radius*(.42+.8*v),len=12+seed(j+8)*61;
+   c.globalAlpha=light*(.46+.52*v);
+   glint(dx*d,dy*d,-dx*len,-dy*len,j%4?1:2.2,j%3?gold:'#fff4d6')
+ }
+ c.restore()
+}
+function emberGesture(t,wall=0,m=null){
  const held=t<20;
  let i=1;while(t>drawKeys[i][0])i++;
  const p=drawKeys[i-1],q=drawKeys[i],s=smooth((t-p[0])/(q[0]-p[0]));
@@ -4189,6 +4227,23 @@ function emberGesture(t,wall=0){
    c.drawImage(art.yang,1104,957,28,25,-3,-4,28,25);
    c.restore();
    cigarette(x,y,len,angle,heat);
+   if(emberWindup(m)){
+     // Keep the focus on the burning end, even during the wrist turn.
+     // Inherit the floor reflection's opacity and leave the face readable.
+     const p=(m.t+.5)/m.pre,peak=smooth((p-.27)/.31)*(1-smooth((p-.6)/.36));
+     c.save();c.translate(x+len*Math.cos(angle),y+len*Math.sin(angle));
+     c.globalCompositeOperation='screen';
+     c.globalAlpha*=emberPulse(m)*(reduceMotion?.46:.72+.28*peak);
+     glow(0,0,32+(reduceMotion?0:peak*22),m.enhanced?'#ff2451ce':'#ff6a15ce');
+     if(!reduceMotion){
+       c.rotate(-.15);
+       const r=48+peak*100;
+       sweepStroke(-r*.32,0,0,0,r,0,2+peak*3,'#ffe7a5');
+       sweepStroke(-7,24,0,0,9,-30,2.8,'#fff3c1');
+       c.scale(1,.064);glow(0,0,r,'#ffe2a5d9')
+     }
+     c.restore()
+   }
    // Front finger sits over the filter.
    c.save();c.translate(gx,gy);c.rotate(w+.72);c.scale(gripScale,-gripScale);
    c.beginPath();c.moveTo(-2,-2);c.lineTo(5,-1);c.lineTo(9,4);c.lineTo(4,5);
@@ -4724,6 +4779,14 @@ function fight(delta=1000/60){
      ((sceneY+Math.abs(shakeY)+Math.abs(Math.sin(angle))*640)/lens+12)/617):1;
  stage(dolly,cover);
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
+ // Share a single exposure change in mirror matches. Each aura tracks its own caster.
+ const cueA=emberWindup(a.act),cueB=emberWindup(b.act);
+ if(cueA||cueB){
+   c.save();c.globalAlpha=Math.max(cueA?emberPulse(a.act):0,cueB?emberPulse(b.act):0)*(reduceMotion?.16:.48);
+   fill('#070619',-140,-120,1600,960);c.restore();
+   if(cueA)emberAura(a);
+   if(cueB)emberAura(b)
+ }
  if(pulse>.01){c.save();c.globalAlpha=pulse;fill('#060721a6',-130,-190,1570,1080);c.restore()}
  if(caster)fill('#13071b48',-140,-170,1650,1050);
  if(shade){c.save();c.globalAlpha=shade;fill('#090517',-180,-170,1700,1090);c.restore()}

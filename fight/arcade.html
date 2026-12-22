@@ -3481,14 +3481,18 @@ function catAngle(look,lift){
  }
  edge(315,551,337,478);
  edge(538,527,457,478);
- // Progressively reduce detail in premultiplied alpha. Do not reintroduce
- // high-frequency photographic grain when the camera zooms in.
- const levels=[];for(const size of [312,156,106]){
-  const t=document.createElement('canvas');t.width=t.height=size;
-  const r=t.getContext('2d');r.imageSmoothingQuality='high';
-  r.drawImage(levels[levels.length-1]||tile,0,0,size,size);levels.push(t)
- }
- const pair=[levels[1],levels[2]];catToneMap.set(key,pair);return pair
+ // Use a single prefiltered face master for every combat cell. Formerly
+ // the ready/step cells used a 156px source, but the instant the fan left
+ // the hand the action atlas switched to the 106px source. The facial
+ // landmarks stayed registered while the eyes, fringe and lips softened
+ // in a single frame. Keep the same sampling chain through both paths.
+ const mid=document.createElement('canvas');mid.width=mid.height=312;
+ const m=mid.getContext('2d');m.imageSmoothingQuality='high';
+ m.drawImage(tile,0,0,312,312);
+ const face=document.createElement('canvas');face.width=face.height=156;
+ const f=face.getContext('2d');f.imageSmoothingQuality='high';
+ f.drawImage(mid,0,0,156,156);
+ catToneMap.set(key,face);return face
 }
 
 // Stage-local eye basis is shared by the matte and the visible face. Only bake

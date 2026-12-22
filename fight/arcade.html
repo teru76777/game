@@ -339,7 +339,7 @@ button.cat-look:active{background:#422143}
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.2.14</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.2.17</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -392,8 +392,8 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
-const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user"];
-const imageSource=n=>n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
+const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect"];
+const imageSource=n=>n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 
 const ok=im=>!!im?.complete&&im.naturalWidth>0&&im.naturalHeight>0;
@@ -3593,9 +3593,96 @@ function catTrailingLock(ctx,fr){
  ctx.drawImage(tile,-34,-5,50,121);ctx.restore()
 }
 
+// Residual motion belongs to the back hair, not to the photographed face.
+// Reuse the preceding (30) recovery drawing, extracting only the loose
+// pink strand for each costume. It passes behind the next shoulder and
+// settles toward the collar over the existing four recovery beats.
+const catRecoverCells=[];
+function catRecoverLock(ctx,fr,end){
+ const l=fr.look;
+ if(reduceMotion||l<3||fr.slot!==19||end<14||end>=18)return;
+ let lock=catRecoverCells[l];
+ if(!lock){
+   const prev=catSkins[l][30],sheet=art[prev[0]];
+   if(!ok(sheet))return;
+   const [x,y]=catFit[l][30];
+   lock=document.createElement('canvas');lock.width=104;lock.height=112;
+   const g=lock.getContext('2d');
+   // Contours are in atlas pixels relative to the preceding eye landmark.
+   // Leave the sleeve, jewellery, cheek and hand outside the clipping mask.
+   const paths=[
+     [-43,11,-66,23,-68,33,-78,40,-87,51,-79,66,-60,76,-47,83,-32,72,-23,58,-19,45,-20,29,-29,19],
+     [-42,12,-59,25,-68,40,-77,51,-85,64,-73,76,-61,86,-48,91,-32,82,-25,68,-17,52,-21,34,-26,20],
+     [-44,10,-60,25,-72,38,-81,48,-86,63,-74,73,-61,80,-48,83,-39,71,-30,59,-22,45,-19,32,-27,20]
+   ],p=paths[l-3];
+   g.save();g.translate(96,12);g.beginPath();g.moveTo(p[0],p[1]);
+   for(let i=2;i<p.length;i+=6)g.bezierCurveTo(...p.slice(i,i+6));
+   g.closePath();g.clip();
+   g.drawImage(sheet,x-96,y-12,104,112,-96,-12,104,112);
+   g.restore();
+   // Feather the root and the inward edge, where the real hair and
+   // shoulder cover the donor; preserve the already tapered pink ends.
+   g.globalCompositeOperation='destination-in';
+   for(const [a,b,c,d] of [[48,8,43,30],[86,50,66,51],[3,62,18,64],[42,108,43,88]]){
+     const m=g.createLinearGradient(a,b,c,d);
+     m.addColorStop(0,'#fff0');m.addColorStop(.48,'#ffffffa0');m.addColorStop(1,'#fff');
+     g.fillStyle=m;g.fillRect(0,0,104,112)
+   }
+   // Soft chroma matte rejects the beige/embroidered fabric caught under
+   // the hair at the bottom of the source cell. This operates only on
+   // the extracted strand, never the original atlas or skin texture.
+   const pixels=g.getImageData(0,0,104,112),rgba=pixels.data;
+   for(let j=0;j<rgba.length;j+=4){
+     const R=rgba[j],G=rgba[j+1],B=rgba[j+2];
+     const red=(R-G)/Math.max(1,R),row=Math.floor(j/4/104)-12;
+     const col=(j/4)%104-96;
+     const chroma=smooth(clamp((red-[.27,.21,.23][l-3])/[.10,.12,.11][l-3],0,1));
+     const dark=smooth(clamp((R-65)/48,0,1));
+     const rim=l===3?1-smooth(clamp((row-55+Math.max(0,-col-45)*.45)/19,0,1)):
+       l===5?1-smooth(clamp((row-68+Math.max(0,-col-55)*.28)/20,0,1)):1;
+     rgba[j+3]*=chroma*dark*rim;
+   }
+   g.putImageData(pixels,0,0);
+   catRecoverCells[l]=lock
+ }
+ const t=smooth((end-14)/4),[ex,ey]=catViewEyes[l][19];
+ ctx.save();
+ ctx.globalAlpha*=1-smooth(clamp((t-.25)/.75,0,1));
+ // Attach the inner root to the nape; rotation and contraction move only
+ // the loose ends, never the head, neckline or the fighting hand.
+ ctx.translate(ex-[31,33,32][l-3],-ey+[25,23,24][l-3]);
+ ctx.rotate(.08-.87*t);ctx.scale([.98,.95,1.02][l-3]-.46*t,.98-.20*t);
+ ctx.drawImage(lock,-65,-37);ctx.restore()
+}
+
+// The first return from a thrown fan is a small head/neck follow-through.
+// The three subposes are baked from the existing composite plate, warping
+// hair, face and nape together. No per-pixel deformation in a fight.
+// Each sample has a zero-displacement collar and edge guard band.
+function catSettleHead(ctx,fr,end){
+ if(reduceMotion||fr.look<3||fr.slot!==30||end<10||end>=13||!ok(art['cat-settle17']))return false;
+ const step=end-10;if(!Number.isInteger(step))return false;
+ const row=fr.look===3?0:fr.look===5?3:fr[0].startsWith('cat-knit')?2:1;
+ const [ex,ey]=catViewEyes[fr.look][30];
+ const left=Math.floor(ex-130),top=Math.floor(-ey-75),bottom=Math.ceil(-ey+35),width=198,height=bottom-top;
+ const tile=art['cat-settle17'],draw=g=>g.drawImage(tile,step*404+4,row*232+4,width*2,height*2,left,top,width,height);
+ // The reflection is also pre-rendered as a single composite so it never
+ // doubles the alpha at a patch edge or allocates a plate during combat.
+ if(ctx.globalAlpha<.99){
+   const reflection=art['cat-settle17-reflect'];if(!ok(reflection))return false;
+   ctx.drawImage(reflection,step*251+4,row*304+4,243,296,-109,-293,243,296);return true
+ }
+ // Keep the original plate outside the patch, with a two-unit overlap
+ // strictly inside its stationary border. This avoids a clip-edge seam.
+ ctx.save();ctx.beginPath();ctx.rect(-600,-800,1200,1200);ctx.rect(left+2,top+2,width-4,height-4);ctx.clip('evenodd');
+ paintFrame(ctx,fr,0);ctx.restore();
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ draw(ctx);ctx.restore();return true
+}
+
 function catMatch(ctx,fr,im){
  const lift=fr.slot===8||fr.slot===16;
- const levels=catAngle(fr.look,lift);if(!levels)return false;
+ const master=catAngle(fr.look,lift);if(!master)return false;
  const l=fr.look,n=fr.slot;
  const [,x,y,r,b,axis,h]=fr,{z,sx,sy}=fr.figure;
  const [u,v,,tilt]=catFit[l][n];
@@ -3689,7 +3776,7 @@ function catMatch(ctx,fr,im){
    p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
    p.translate(80,80);p.scale(2,2);p.rotate(roll);
    p.translate(ox,oy);p.scale(w*size,.101*size);
-   p.drawImage(levels[fr.whole?0:1],-355,-288,624,624);
+   p.drawImage(master,-355,-288,624,624);
    tile={body:tile,face};
    if(catTurnCells.size>=14)catTurnCells.delete(catTurnCells.keys().next().value);
    catTurnCells.set(fr,tile)
@@ -3965,10 +4052,11 @@ function spriteBody(v){
    // Slot 19 is also a recovery and idle pose. Do not change those uses.
    const pre=v.u===-2&&v.n===14||v.u===-1&&v.n===19;
    const volley=v.k==='storm'&&v.u>=0&&v.u<v.m.active&&(v.n===15||v.n===29);
-   if(pre||volley)catSweepBehind(c,v.fr,undefined,v.u)
+   if(pre||volley)catSweepBehind(c,v.fr,undefined,v.u);
+   else if(v.n===19)catRecoverLock(c,v.fr,v.u-v.m.active)
  }
  if(v.id===2&&v.n===27&&v.k==='spin'&&ok(art['yang-motion']))hookKick(v);
- else paintFrame(c,v.fr,v.rotation);
+ else if(!(v.id===3&&(v.k==='wave'||v.k==='storm')&&catSettleHead(c,v.fr,v.u-v.m.active)))paintFrame(c,v.fr,v.rotation);
  if(v.fr===pocketFrame||v.fr===smokingFrame)emberGesture(v.flick,v.reach,v.m)
 }
 // Mirror across the world floor, NOT the leaning character's local axis.

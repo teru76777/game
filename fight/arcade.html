@@ -324,7 +324,7 @@ button.cat-look:active{background:#422143}
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
-<div id="brand"> NIGHT CIRCUIT　/　17.1.4</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.1.5</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -482,9 +482,9 @@ function refreshCatButtons(){
  viewer.hidden=$('viewer').hidden||seen!==3;
  const face=$('headType');face.hidden=viewer.hidden;
  if(!face.hidden){
-  face.textContent='選角照　'+catSourceNames[catSource];
-  face.setAttribute('aria-label','切換選角及勝利頭像，下一張為'+catSourceNames[(catSource+2)%3]);
-  face.title='切換選角及勝利照（H）'
+  face.textContent='對戰照　'+catSourceNames[catSource];
+  face.setAttribute('aria-label','切換血條頭像及勝利照，下一張為'+catSourceNames[(catSource+2)%3]);
+  face.title='切換血條頭像及勝利照（H）'
  }
  const look=catLooks[catChoice],next=catLooks[(catChoice+1)%catLooks.length];
  for(const button of [menu,viewer]){
@@ -2624,8 +2624,9 @@ function catPhotoPortrait(side){
  paintFrame(g,f);g.restore();
  return catBustMemo[key]=layer
 }
-function bust(id,x,y,h,side=0){
- if(id===3){
+// Character selection uses the original full portrait for each costume.
+function bust(id,x,y,h,side=0,hud=false){
+ if(hud&&id===3){
    const shot=catPhotoPortrait(side);
    if(shot){c.drawImage(shot,x-h*.5,y,h,h);return}
  }
@@ -2638,7 +2639,7 @@ function bust(id,x,y,h,side=0){
 }
 function portrait(id,x,y,h,side=0){
  c.save();c.beginPath();c.rect(x-h*.49,y-h*.49,h*.98,h*.98);c.clip();
- if(id===3)bust(id,x,y-h*.515,h*1.58,side);
+ if(id===3)bust(id,x,y-h*.515,h*1.58,side,true);
  else bust(id,x+(id?-.034:.016)*h,y-h*(id?.61:.55),h*(id?1.67:1.31));c.restore()
 }
 // Region, footing in source pixels, and visible height in world coordinates.
@@ -6459,7 +6460,7 @@ function openRoster(host,guest,layout){
   const g=$('face'+id).getContext('2d');
   g.clearRect(0,0,488,424);g.imageSmoothingQuality='high';
   if(id===0)classicBust(g,15,8,458);
-  else g.drawImage((id===3&&catPhotoPortrait(0))||portraitSheet(id),15,8,458,458)
+  else g.drawImage(portraitSheet(id),15,8,458,458)
  }
  renderPicks();$('pick'+net.picks[+net.guest]).focus()
 }
@@ -6917,7 +6918,7 @@ function inspectDraw(){
    g.font='bold 24px "Microsoft JhengHei", sans-serif';g.fillStyle='#ffdf98';
    const thumb=catPhotoPortrait(0);
    if(thumb)g.drawImage(thumb,118,26,408,408,21,573,54,54);
-   g.fillText('選角　／　'+catSourceNames[catSource],90,609);
+   g.fillText('對戰　／　'+catSourceNames[catSource],90,609);
    g.font='18px "Microsoft JhengHei", sans-serif';g.fillStyle='#fff9ef';
    g.fillText(f.slot===17?'勝利表情':'對戰時面向對手',337,607)
  }

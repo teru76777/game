@@ -64,7 +64,8 @@ globalThis.NightModels=(()=>{
    meshes.set(name,{parts,v:send(gl.ARRAY_BUFFER,start,bytes),e:send(gl.ELEMENT_ARRAY_BUFFER,start+bytes,buf.byteLength-start-bytes)})
  }
  function draw(name,yaw=0,pitch=0,roll=0,wheel=0,light=0){
-   const model=meshes.get(name);if(!model||gl.isContextLost())return null;
+   const model=meshes.get(name);if(!model){want([name]);return null}
+   if(gl.isContextLost())return null;
    if(model.still)return model.still;
    const [w,h,s,d,origin]=sizes[name];
    if(surface.width!==w){surface.width=w;surface.height=h}
@@ -88,6 +89,13 @@ globalThis.NightModels=(()=>{
    return model.still||surface
  }
  surface.addEventListener('webglcontextlost',()=>meshes.clear());
- const ready=Promise.allSettled(Object.keys(sizes).map(load));
- return {ready,draw}
+ // Each model downloads once, on first use or when a match is being prepared.
+ const wanted=new Map();
+ function want(names){
+   return Promise.allSettled(names.map(name=>{
+     if(!wanted.has(name))wanted.set(name,load(name));
+     return wanted.get(name)
+   }))
+ }
+ return {want,draw}
 })();

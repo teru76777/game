@@ -426,7 +426,7 @@ button.cat-look:active{background:#422143}
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.3.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.3.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -481,9 +481,57 @@ let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
 const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
 const imageSource=n=>n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
-for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
-
-const ok=im=>!!im?.complete&&im.naturalWidth>0&&im.naturalHeight>0;
+// Sheets download only when a selected fighter or outfit needs them.
+for(const n of photos){art[n]=new Image();art[n].sheet=n}
+const drawn=im=>im.complete&&im.naturalWidth>0&&im.naturalHeight>0;
+function fetchArt(names,priority='auto'){
+ for(const n of names){
+   const im=art[n];
+   if(im.src&&!(im.complete&&!drawn(im)))continue;
+   im.fetchPriority=priority;im.src=imageSource(n)
+ }
+}
+// Drawing code asks before it paints, so an unlisted sheet still arrives.
+const ok=im=>{if(!im)return false;if(!im.src&&im.sheet)fetchArt([im.sheet]);return drawn(im)};
+function waitArt(names,progress){
+ let done=0;fetchArt(names,'high');
+ return Promise.allSettled(names.map(n=>art[n].decode().finally(()=>progress?.(Math.round(100*++done/names.length)))))
+   .then(()=>names.every(n=>drawn(art[n])))
+}
+const plainSheets=[
+ ['heads','tangCollar','tang1','tang2','tang3'],
+ ['portrait','aimZ','footZ','levelFight','z1','z2','z3'],
+ ['yang','yang-face','yang-motion']
+];
+function outfitArt(look){
+ const list=[...catSkins[look].map(fr=>fr[0]),starPortrait[look][0],'cat-select-user','cat-focus26','cat-photo23','cat-front-win','cat-victory20',
+   ['cat-red-face','cat-face','cat-dress-face','cat-front-hime','cat-front-latte','cat-front-onyx'][look],
+   ['cat-front-red','cat-front-gold','cat-front-dress'][look],'cat-guard'+look+'-c'];
+ if(look>2)list.push('cat-settle17','cat-settle17-reflect');
+ if(look===4&&catBag)list.push(...list.filter(n=>n?.startsWith('cat-latte')).map(n=>n.replace('cat-latte','cat-knit')));
+ return list
+}
+const uniqueArt=list=>[...new Set(list.flat().filter(Boolean))];
+const fighterArt=(id,side=0)=>id===3?outfitArt(catOutfit(side)):plainSheets[id];
+const battleArt=()=>uniqueArt(['night',fighterArt(hero,0),fighterArt(rival,1)]);
+// Online picks happen after pairing. Outfits are local, and a mirror match
+// moves 2P to the next one.
+const roomArt=()=>uniqueArt(['night',...plainSheets,outfitArt(catChoice),outfitArt((catChoice+1)%catLooks.length)]);
+const battleModels=(ids=[hero,rival])=>['market',ids.includes(0)&&'express',ids.includes(1)&&'handset'].filter(Boolean);
+const loadModels=ids=>globalThis.NightModels?.want?.(battleModels(ids));
+// The menu portraits go first. The chosen pair follows once a choice settles.
+let warmTimer;
+function warmArt(){
+ clearTimeout(warmTimer);
+ warmTimer=setTimeout(async()=>{
+   if(screen!=='menu')return;
+   const cards=uniqueArt(['night',...[hero,rival].map(id=>id===3?'cat-select-user':id===2?'yang-face':id?'portrait':['heads','tangCollar'])]);
+   await waitArt(cards);
+   if(screen!=='menu')return;
+   fetchArt(battleArt(),'low');
+   loadModels()
+ },180)
+}
 const propKeys=[['cash','bird','wine','flag','case','cash','truck','shroom','steak'],['tea','wafer','keyboard','badge','exam','wafer','flash','pill','yogurt']];
 const moveNames=[['鈔票飛刃','青鳥升拳','紅酒三連','旗幟旋風腿','行李箱衝撞','萬鈔歸宗','郵務卡車','毒蘑菇','牛排補給'],['無糖茶波','晶圓升龍','鍵盤三連','識別證旋踢','突擊抽考','晶圓風暴','來電轟炸','排糖藥','優酪乳'],['焰步直拳','沖霄焰拳','燎原三式','飛弧落踵','燃肩突進','焚夜炎潮','菸滅燎原','雙挑腿','調息回春'],['櫻花飛扇','月牙挑扇','三疊扇','緋焰迴舞','流火疾襲','花雨千扇','天翔焰舞','飛燕俯擊','貓掌暖心']];
 // Match directional inputs in facing space. A sequence advances only on
@@ -608,18 +656,18 @@ function changeCatProp(){
  const inspecting=!$('viewer').hidden;
  if(inspecting?seen!==3:$('weapon').hidden)return;
  catBag=!catBag;
- if(inspecting)inspectDraw();else refreshCatButtons()
+ if(inspecting)inspectDraw();else{refreshCatButtons();warmArt()}
 }
 $('weapon').onclick=$('viewProp').onclick=changeCatProp;
 function changeCostume(){
  const inspecting=!$('viewer').hidden;
  if(inspecting?seen!==3:$('costume').hidden)return;
  catChoice=(catChoice+1)%catLooks.length;
- if(inspecting)inspectDraw();else refreshCatButtons()
+ if(inspecting)inspectDraw();else{refreshCatButtons();warmArt()}
 }
 $('costume').onclick=$('wardrobe').onclick=changeCostume;
 function options(){
- refreshCatButtons();
+ refreshCatButtons();warmArt();
  [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
  const label=id=>touchMode?'◀ '+names[id]+' ▶':'◀　'+names[id]+'　▶';
  $('pick').textContent=label(hero);$('level').textContent='◀　'+levels[level]+'　▶';
@@ -963,15 +1011,21 @@ function home(){showcase=null;wantReel=false;screen='menu';if(net.active)leaveRo
 function start(){
  if(net.selecting)return;
  if(mode===3&&!net.active){roomMenu();return}
- if(photos.some(n=>!ok(art[n]))){
-   let need=photos.filter(n=>!ok(art[n])).map(n=>{let im=art[n];if(im.complete)im.src=imageSource(n);return im});
-   if(need.length){
-    if($('play').disabled)return;
-    $('play').disabled=true;$('play').textContent='載入中…';
-    soundOn();Promise.allSettled(need.map(im=>im.decode())).then(()=>{$('play').disabled=false;$('play').innerHTML='開戰<small>ENTER　▶</small>';if(need.some(im=>!ok(im))){$('play').textContent=touchMode?'載入失敗，點此重試':'圖片載入失敗，按 Enter 重試';return}if(!book&&screen==='menu'&&$('lobby').hidden)start()});
-    return
-   }
+ const need=battleArt();
+ if(need.some(n=>!drawn(art[n]))){
+   if($('play').disabled)return;
+   $('play').disabled=true;$('play').textContent='載入中…';soundOn();
+   loadModels();
+   waitArt(need,n=>{$('play').textContent='載入中 '+n+'%'}).then(async done=>{
+     // Props have a drawn fallback, so a slow model holds the match only briefly.
+     if(done)await Promise.race([loadModels(),new Promise(r=>setTimeout(r,2500))]);
+     $('play').disabled=false;$('play').innerHTML='開戰<small>ENTER　▶</small>';
+     if(!done){$('play').textContent=touchMode?'載入失敗，點此重試':'圖片載入失敗，按 Enter 重試';return}
+     if(!book&&screen==='menu'&&$('lobby').hidden)start()
+   });
+   return
  }
+ loadModels();
  soundOn();if(mode===2)beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;
  newRound();keyset();syncMusic();if(wantReel&&mode===2)runReel();wantReel=false
@@ -4238,7 +4292,7 @@ const catLevel=[];
 function catHeadArt(t){
  const key=t<3?t:t+3*catSource;
  if(catLevel[key])return catLevel[key];
- const sheet=art['cat-photo23'];if(!ok(sheet))return null;
+ const sheet=art['cat-photo23'];if(!ok(sheet)||t===0&&!ok(art['cat-front-win']))return null;
  const levels=[512,192,96].map((size,i)=>{
    const layer=document.createElement('canvas');layer.width=layer.height=size;
    const g=layer.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
@@ -7585,7 +7639,7 @@ function checkPicks(){
 for(let i=0;i<names.length;i++)$('pick'+i).onclick=()=>chooseLocal(i,false);
 $('lockPick').onclick=()=>{if(net.selecting)chooseLocal(net.picks[+net.guest],true)};
 function roomMenu(message=''){
- soundOn();$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
+ soundOn();fetchArt(roomArt(),'low');$('lobby').hidden=false;setRosterVisible(false);$('home').inert=$('top').inert=true;
  $('localKeys').textContent=touchMode?'使用觸控手把，配對後各自選角':'本機鍵位　'+(arrowMode?'方向鍵 ＋ Z X A S':'WASD ＋ J K U I')+'　　 配對後各自選角';
  $('roomStatus').textContent=message||'建議雙方使用相同版本，確認角色後開戰。';
  $('roomChoices').hidden=false;
@@ -7732,10 +7786,12 @@ async function connectRoom(guest){
  net.guest=guest;net.pendingJoin=false;net.code=code;net.attempt=net.serial=0;
  net.sid=guest?Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join(''):'';
  $('roomChoices').hidden=true;$('roomStatus').textContent='準備對戰素材與連線…';$('backRoom').textContent=touchMode?'取消連線':'取消連線　Esc';
- windowForJoin(gen);
+ clearTimeout(net.timer);
  try{
-  await Promise.all([loadPeer(),...photos.map(n=>art[n].decode())]);
+  const [,done]=await Promise.all([loadPeer(),waitArt(roomArt(),n=>{if(net.gen===gen)$('roomStatus').textContent='準備對戰素材 '+n+'%'})]);
   if(net.gen!==gen)return;
+  if(!done)throw Error('art');
+  loadModels([0,1]);windowForJoin(gen);
   openPeer(gen);monitorRoom(gen)
  }catch(err){if(gen===net.gen)leaveRoom('無法載入連線元件或遊戲圖片，請檢查網路後重試。')}
 }
@@ -7990,6 +8046,7 @@ addEventListener('pagehide',()=>{if(net.peer)leaveRoom()});
 const viewPoses=['平視','抬頭','低頭','備戰','移步','格擋','蹲下','直拳','重拳','提膝','側踢','受擊','衝刺','跳躍','上勾拳','蹲輕拳','掃腿','蓄力','推掌','倒地','勝利','登場','收拳','踏步','轉肩','刺拳','勾拳','前踢','翻滾','起身'];
 const viewCount=id=>3+actionFrames[id].length;
 let seen=1,frameNo=0;
+let viewFailed='';
 function inspectDraw(){
  if($('viewer').hidden)return;
  refreshCatButtons();
@@ -8002,6 +8059,18 @@ function inspectDraw(){
  if(ok(art.night)){g.globalAlpha=.67;g.drawImage(art.night,0,0,1280,720);g.globalAlpha=1}
  const bg=g.createLinearGradient(0,0,640,150);bg.addColorStop(0,colors[id]+'bb');bg.addColorStop(1,'#080c1c');
  g.fillStyle=bg;g.beginPath();g.moveTo(0,0);g.lineTo(659,0);g.lineTo(508,720);g.lineTo(0,720);g.fill();
+ // Fetch only the inspected fighter. Never bake a pose from partial sheets.
+ const need=uniqueArt(['night',fighterArt(id)]);
+ if(need.some(n=>!drawn(art[n]))){
+   const key=need.join();
+   g.font='bold 30px "Microsoft JhengHei", sans-serif';g.fillStyle='#ffdf98';
+   g.fillText(viewFailed===key?'載入失敗，切換動作可重試':'載入中…',820,360);
+   if(viewFailed===key){viewFailed='';return}
+   waitArt(need).then(done=>{
+     if(id===seen&&key===uniqueArt(['night',fighterArt(id)]).join()){viewFailed=done?'':key;inspectDraw()}
+   });
+   return
+ }
  g.save();g.clip();
  const face=portraitSheet(id);
  if(id===3){
@@ -8037,10 +8106,9 @@ function nextCatSource(){
 }
 $('headType').onclick=nextCatSource;
 function moveView(n){const count=viewCount(seen);frameNo=(frameNo+n+count)%count;inspectDraw()}
-function exitView(){ $('viewer').hidden=true;refreshCatButtons();$('home').inert=$('top').inert=false;$('inspectOpen').focus() }
+function exitView(){ $('viewer').hidden=true;refreshCatButtons();warmArt();$('home').inert=$('top').inert=false;$('inspectOpen').focus() }
 $('inspectOpen').onclick=()=>{
- seen=hero;frameNo=0;$('viewer').hidden=false;$('home').inert=$('top').inert=true;$('leaveView').focus();inspectDraw();
- Promise.allSettled(photos.map(name=>art[name].decode())).then(inspectDraw)
+ seen=hero;frameNo=0;$('viewer').hidden=false;$('home').inert=$('top').inert=true;$('leaveView').focus();inspectDraw()
 };
 $('switchView').onclick=()=>{seen=(seen+1)%names.length;frameNo=0;inspectDraw()};
 $('leaveView').onclick=exitView;
@@ -8118,19 +8186,36 @@ function installTouch(){
  root.addEventListener('pointerdown',e=>{if(tools.classList.contains('trayOpen')&&!tools.contains(e.target))tray(false)},true);
  const landscape=()=>root.clientWidth>root.clientHeight;
  const standalone=()=>navigator.standalone||globalThis.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches;
- let tried=false,previousWide=landscape(),userExited=false,wasFull=false;
- function requestWide(){
-  if(!landscape()||tried||userExited||changing||nativeFull()||standalone()||document.hidden)return;
-  if(!docEl.requestFullscreen&&!docEl.webkitRequestFullscreen)return;
+ let tried=false,previousWide=landscape(),userExited=false,wasFull=false,refused=0,homeTip=false;
+ async function requestWide(turned=false){
+  if(!turned&&!landscape()||tried||userExited||changing||nativeFull()||standalone()||document.hidden)return;
+  if(!docEl.requestFullscreen&&!docEl.webkitRequestFullscreen){
+   // iPhone browsers can only hide their bars for a Home Screen app.
+   if(!homeTip&&/iPhone|iPod/.test(navigator.userAgent)){homeTip=true;setTimeout(()=>{if(landscape())fullHint('要全螢幕：點「分享」→「加入主畫面」，再從主畫面開啟')},450)}
+   return
+  }
   tried=true;
-  toggleFull(true)
+  await toggleFull(true);
+  // Leave the next tap available when the browser wanted a gesture first.
+  if(nativeFull())refused=0;else if(++refused<4)tried=false
  }
  function rotateFit(){
   const next=landscape();
   if(previousWide===next)return;
-  previousWide=next;tried=false;
-  if(next&&navigator.userActivation?.isActive)requestWide()
+  previousWide=next;tried=false;refused=0;
+  if(!next)userExited=false;
+  else if(navigator.userActivation?.isActive)requestWide()
  }
+ // Browsers that accept a device rotation as the gesture only do so while
+ // this event is being handled, before the page has been laid out again.
+ function turned(){
+  const type=orientation?.type||(Math.abs(globalThis.orientation)===90?'landscape':'portrait');
+  if(!type.startsWith('landscape')){userExited=false;tried=false;return}
+  if(changing||nativeFull())return;
+  tried=false;refused=0;requestWide(true)
+ }
+ if(orientation?.addEventListener)orientation.addEventListener('change',turned);
+ else addEventListener('orientationchange',turned);
  root.addEventListener('click',e=>{
   if(e.target.closest('#play,#tryNow,#seeCombo,#lockPick,#again,#modes button,#select button,#catKit button'))requestWide()
  },true);

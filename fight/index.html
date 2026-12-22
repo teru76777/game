@@ -339,7 +339,7 @@ button.cat-look:active{background:#422143}
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.2.2</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.2.6</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -392,7 +392,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
-const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win"];
+const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26"];
 const imageSource=n=>n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 
@@ -1453,7 +1453,17 @@ function impact(a,b,m,dir,px,py){
    ?Math.max(.72,1-.065*(a.combo-1))
    :Math.max(.38,1-.11*(a.combo-1));
  const amount=m.ember?emberDamage(m,fin):Math.max(1,Math.round((m.dmg+(fin?5:0))*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)*(pursuit?.72:1)));
- a.buff=false;b.hp=Math.max(0,b.hp-amount);b.wait=25;b.act=null;b.guard=false;b.crouch=false;b.block=0;b.run=false;b.jt=0;b.back=0;
+ // A clean cash hit on Kitty restores the scaled amount, once per hit.
+ // Contact timing, guard, hitstun, meter and the super finisher are unchanged.
+ const cash=a.id===0&&b.id===3&&(m.k==='wave'||m.k==='storm');
+ a.buff=false;
+ if(cash){
+   const restored=Math.min(100-b.hp,amount);
+   b.hp+=restored;b.trail=Math.max(b.trail,b.hp);
+   m.paid=(m.paid||0)+restored;
+   label(b,m.paid?'招財回血 +'+m.paid:'招財・體力已滿')
+ }else b.hp=Math.max(0,b.hp-amount);
+ b.wait=25;b.act=null;b.guard=false;b.crouch=false;b.block=0;b.run=false;b.jt=0;b.back=0;
  // Drop attacks buffered before the hit. While the defender keeps holding
  // back, later mashing during hitstun cannot steal the first guard frame.
  pads[b.i].queue=null;pads[b.i].press=[];
@@ -1481,11 +1491,12 @@ function impact(a,b,m,dir,px,py){
  }
  if(counter){a.counter=35}
  recordContact(a,b,m,dir,px,py,fin,heavy,false);
+ if(cash)b.contact.cash=true;
  b.contact.corner=cornered;b.contact.cornerPush=cornerPush;
  b.contact.counter=counter;b.contact.riposte=riposte;b.contact.airChase=pursuit;
  shake=heavy?5:1.6;stop=m.finalKick?13:m.superMove?(m.count===1?7:m.k==='ultra'&&m.count===ultraHits(m)-1?6:3):heavy?8:multi?2:m.k==='kick'?5:3;
  if(counter){shake=Math.max(shake,riposte?5.8:3.8);stop=Math.max(stop,10)}
- burst(px,py,heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
+ burst(px,py,cash?'#63ffb8':heavy?'#ffbb64':'#ffedd1',heavy?17:8,heavy?1.35:.8,dir);
  if(b.hp>0||mode===2){
    const leg=m.ember?[6,7,13].includes(emberBeats[m.count-1][0]):['kick','high','low','sweep','spin'].includes(m.k)||m.k==='item'&&a.id>=2||m.k==='accent'&&a.id!==0;
    beep(m.k==='grab'?'slam':m.finalKick||fin&&m.superMove?'finish':leg?(counter||heavy?'boot':'kick'):counter||heavy||m.ember&&m.count%5===0?'boom':'hit',px,dir)
@@ -3381,12 +3392,215 @@ function composeFlickCoat(ctx,chinUp){
    ctx.restore()
  }
 }
+// Match the fringe to each costume before the pose atlas is sampled.
+// The forehead, jaw and cheek share a continuous contour, including at a tilt.
+const catToneMap=new Map();
+function catAngle(look,lift){
+ const key=look+(lift?catLooks.length:0);
+ if(catToneMap.has(key))return catToneMap.get(key);
+ const img=art['cat-focus26'];if(!ok(img))return;
+ const tile=document.createElement('canvas');tile.width=tile.height=624;
+ const g=tile.getContext('2d');
+ g.save();g.beginPath();g.moveTo(118,86);g.lineTo(360,59);
+ g.bezierCurveTo(459,86,531,186,521,291);
+ g.bezierCurveTo(512,347,495,422,466,471);
+ g.bezierCurveTo(446,538,390,524,368,535);
+ g.bezierCurveTo(330,573,284,570,261,569);g.lineTo(118,468);g.closePath();g.clip();
+ g.drawImage(img,0,0);g.restore();
+ g.globalCompositeOperation='source-atop';
+ const wash=(x,y,u,v,stops)=>{
+   const m=g.createLinearGradient(x,y,u,v);
+   for(const [k,c] of stops)m.addColorStop(k,c);
+   g.fillStyle=m;g.fillRect(0,0,624,624)
+ };
+ // Align with the diffused key light, leave the eyes and mouth legible.
+ const tone=['#795353','#846862','#6b4752'][look-3];
+ wash(282,322,484,393,[[0,'#99595436'],[.49,'#b5766a20'],[1,'#b776642a']]);
+ wash(348,155,366,277,[[0,tone+'87'],[.64,tone+'59'],[1,tone+'00']]);
+ wash(162,359,337,356,[[0,tone+'aa'],[.60,tone+'50'],[1,tone+'00']]);
+ const cheek=g.createRadialGradient(432,352,5,432,352,102);
+ cheek.addColorStop(0,'#b1786053');cheek.addColorStop(1,'#b1786000');
+ g.fillStyle=cheek;g.fillRect(300,239,235,228);
+ wash(393,432,369,527,[[0,'#552b2400'],[.7,'#652c2923'],[1,'#74352861']]);
+ // Thin the far lock along its natural arc rather than ending at the cheek.
+ const fall=g.createRadialGradient(505,328,6,507,337,90);
+ fall.addColorStop(0,tone+'68');fall.addColorStop(.5,tone+'29');fall.addColorStop(1,tone+'00');
+ g.fillStyle=fall;g.fillRect(405,201,178,243);
+ g.globalCompositeOperation='destination-in';
+ const edge=(x,y,u,v)=>wash(x,y,u,v,[[0,'#fff0'],[.5,'#ffffff80'],[1,'#fff']]);
+ edge(121,328,263,313);
+ edge(354,lift?63:76,354,lift?165:205);
+ edge(568,147,469,218);
+ // During recoil the higher edge of the tilted fringe projects beyond
+ // the original crown. Keep a solid, tapered underlayer at its root.
+ if(lift&&look===3){
+   g.globalCompositeOperation='destination-over';
+   const cap=g.createLinearGradient(217,120,443,197);
+   cap.addColorStop(0,tone+'00');cap.addColorStop(.34,tone+'be');
+   cap.addColorStop(1,tone+'ff');
+   g.fillStyle=cap;
+   g.beginPath();g.moveTo(180,215);g.bezierCurveTo(263,94,359,45,438,134);
+   g.quadraticCurveTo(496,187,499,284);g.lineTo(188,231);g.closePath();g.fill();
+   g.globalCompositeOperation='destination-in';
+ }
+ edge(315,551,337,478);
+ edge(538,527,457,478);
+ // Progressively reduce detail in premultiplied alpha. Do not reintroduce
+ // high-frequency photographic grain when the camera zooms in.
+ const levels=[];for(const size of [312,156,106]){
+  const t=document.createElement('canvas');t.width=t.height=size;
+  const r=t.getContext('2d');r.imageSmoothingQuality='high';
+  r.drawImage(levels[levels.length-1]||tile,0,0,size,size);levels.push(t)
+ }
+ const pair=[levels[1],levels[2]];catToneMap.set(key,pair);return pair
+}
+
+// Stage-local eye basis is shared by the matte and the visible face. Only bake
+// the underlying cell once per pose. Keep a bounded cache for long matches.
+const catTurnCells=new Map();
+// Use a small existing lock behind the shoulder when the guard or sleeve
+// occludes all the coloured tips. The forearm always draws in front.
+const catLooseEnds=[];
+function catTrailingLock(ctx,fr){
+ const l=fr.look,n=fr.slot;
+ if(fr.portrait||l<4||!(n===9||n===21||l===5&&fr.whole))return;
+ const source=art[catSkins[l][8][0]];
+ if(!ok(source))return;
+ let tile=catLooseEnds[l];
+ if(!tile){
+   tile=document.createElement('canvas');tile.width=96;tile.height=210;
+   const g=tile.getContext('2d'),crop=l===4?[46,671,42,102]:[17,727,45,108];
+   g.drawImage(source,...crop,0,0,96,210);
+   g.globalCompositeOperation='destination-in';
+   for(const points of [[60,0,44,62],[96,120,65,100],[40,210,52,174],[0,99,16,87]]){
+     const fade=g.createLinearGradient(...points);
+     fade.addColorStop(0,'#fff0');fade.addColorStop(1,'#fff');
+     g.fillStyle=fade;g.fillRect(0,0,96,210)
+   }
+   catLooseEnds[l]=tile
+ }
+ const [ex,ey]=catViewEyes[l][n];
+ ctx.save();ctx.translate(ex-27,-ey-2);
+ ctx.rotate(n===9?.66:n===21?.42:n===33||n===35?.067:0);
+ ctx.transform(1,0,fr.whole?-.36:-.22,1,0,0);
+ ctx.drawImage(tile,-34,-5,50,l===5?121:114);ctx.restore()
+}
+
+function catMatch(ctx,fr,im){
+ const levels=catAngle(fr.look,fr.slot===8||fr.slot===16);if(!levels)return false;
+ const l=fr.look,n=fr.slot;
+ const [,x,y,r,b,axis,h]=fr,{z,sx,sy}=fr.figure;
+ const [u,v,,tilt]=catFit[l][n];
+ let roll=fr.whole?[.15,.178,.16,.195][n-32]:tilt+.074;
+ let ox=-2.1,oy=fr.whole?.65:1.8,w=.089,size=1;
+ if(l===4){ox-=.6;oy-=.5}
+ if(l===5&&!fr.whole){ox-=.4;oy-=.85;size=.973}
+ if(n===41){ox-=1;roll-=.09}
+ if(n>=36&&n<=38){ox-=.85;roll-=.03}
+ if(n===44||n===45){ox-=.4;roll-=.085}
+ if(n===25||n===27||n===10){ox-=.3;oy-=.4}
+ if(l===4&&[25,27,28].includes(n)){ox+=1.8;roll-=.083;w=.093}
+ if(l===4&&n===45){ox+=1.3;oy-=.65}
+ if(n===20||n===21||n===22||n===18)w=.094;
+ const back=n===8||n===16;
+ if(back){ox=-4.5;oy=3.15;w=.082;roll=n===8?-.662:-1.105}
+ if(n===42){ox=-2.25;oy=0;w=.093;roll=-.545}
+ if(n===30||n===31||n===39){ox=-2.25;w=.083;roll-=.069}
+ let tile=catTurnCells.get(fr);
+ if(!tile){
+   tile=document.createElement('canvas');tile.width=r-x;tile.height=b-y;
+   const g=tile.getContext('2d');g.drawImage(im,x,y,r-x,b-y,0,0,r-x,b-y);
+   g.translate(u-x,v-y);g.scale(1/(sx*z),1/(sy*z));g.rotate(roll);
+   const shoulder=[2,28,37,38,44].includes(n);
+   const highBrow=l===4&&[25,27,28,45,46].includes(n);
+   const depth=back?29:fr.whole?23:(l===3?28:l===4?26:24)-(shoulder?2.6:0);
+   const reach=n===42?8.3:n===28?12:n===2?13:back?17:highBrow?22:18;
+   g.globalCompositeOperation='destination-out';
+   const fade=(y0,y1)=>{
+     const m=g.createLinearGradient(0,y0,0,y1);
+     m.addColorStop(0,'#fff');m.addColorStop(1,'#ffffff00');
+     return m
+   };
+   g.save();
+   g.transform(1,highBrow?-.35:-.155,0,1,0,0);
+   g.fillStyle=fade(highBrow?-3:-.6,highBrow?-10:-9);
+   g.fillRect(-6,-11,reach+6,21);g.restore();
+   if((highBrow&&n!==28)||n===6||n===25||[30,31,39].includes(n)){
+     const rim=g.createLinearGradient(7,-4,14,-11);
+     rim.addColorStop(0,'#fff0');rim.addColorStop(1,'#fff');
+     g.fillStyle=rim;g.beginPath();g.moveTo(9,2);g.quadraticCurveTo(14,-8,9,-17);
+     g.lineTo(21,-17);g.lineTo(21,2);g.closePath();g.fill();
+   }
+   g.beginPath();g.moveTo(-6,0);g.lineTo(reach,0);
+   g.lineTo(reach,8);
+   if(shoulder){
+     g.bezierCurveTo(reach,15,11,depth-1,3,depth+4);
+   }else g.bezierCurveTo(reach,22,reach-2,depth+5,2,depth+6);
+   g.bezierCurveTo(0,depth-4,-5,17,-6,15);g.closePath();
+   g.fillStyle=fade(depth-4,depth+6);g.fill();
+   if(n===3||n===25||n===27||n===28){
+     // Round the loose tips below the rolled wrist, without trimming the fist.
+     if(n!==28&&n!==3){
+       const tip=g.createLinearGradient(10,16,13,25);
+       tip.addColorStop(0,'#fff');tip.addColorStop(1,'#fff0');
+       g.fillStyle=tip;g.fillRect(6,11,17,17)
+     }
+     if(l!==5){
+       g.globalCompositeOperation='destination-over';
+       const join=g.createRadialGradient(1,20,1,1,20,12);
+       join.addColorStop(0,'#271315');join.addColorStop(.43,'#45201fdf');join.addColorStop(1,'#74393300');
+       g.fillStyle=join;g.fillRect(-12,7,26,26)
+     }
+   }
+   if(n===42){
+     // The supporting forearm passes immediately behind the face.
+     const fold=g.createRadialGradient(4,11,3,4,11,14);
+     fold.addColorStop(0,'#39191a');fold.addColorStop(.72,'#4b231fcc');fold.addColorStop(1,'#5a252100');
+     g.globalCompositeOperation='destination-over';g.fillStyle=fold;g.fillRect(-11,-5,30,32)
+   }
+   // Occlusion under the photographed jaw, only where the nape or collar exists.
+   g.globalCompositeOperation='source-atop';
+   const shade=g.createRadialGradient(-5,21,2,-5,21,14);
+   shade.addColorStop(0,'#391a1c88');shade.addColorStop(.53,'#49222052');shade.addColorStop(1,'#56232200');
+   g.fillStyle=shade;g.fillRect(-21,6,32,31);
+   // Under the chin the rear strand should meet the neckline even with
+   // the sleeve raised. No extra pixels on a lifted jaw or a roll.
+   if(!back&&n!==42){
+     g.globalCompositeOperation='destination-over';
+     const hair=g.createLinearGradient(-9,24,5,24);
+     hair.addColorStop(0,'#351b1a');hair.addColorStop(.46,'#512720');hair.addColorStop(.82,'#773b32ba');hair.addColorStop(1,'#91403600');
+     g.fillStyle=hair;
+     g.beginPath();g.moveTo(-14,10);g.lineTo(6,13);g.lineTo(6,24);
+     g.bezierCurveTo(-2,24,1,31,2,35);g.quadraticCurveTo(-1,34,-4,30);g.lineTo(-3,34);
+     g.quadraticCurveTo(-10,31,-14,29);g.closePath();g.fill()
+   }
+   // Resample the fringe and face on a common local grid. Keep all
+   // moving strands and the base sprite at their original resolution.
+   const face=document.createElement('canvas');face.width=face.height=160;
+   const p=face.getContext('2d');
+   p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+   p.translate(80,80);p.scale(2,2);p.rotate(roll);
+   p.translate(ox,oy);p.scale(w*size,.101*size);
+   p.drawImage(levels[fr.whole?0:1],-355,-288,624,624);
+   tile={body:tile,face};
+   if(catTurnCells.size>=14)catTurnCells.delete(catTurnCells.keys().next().value);
+   catTurnCells.set(fr,tile)
+ }
+ ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+ catTrailingLock(ctx,fr);
+ if(fr.whole)ctx.drawImage(tile.body,(x-axis)*z,-h,(r-x)*z,h);
+ else catFigure(ctx,fr,tile.body,true);
+ ctx.drawImage(tile.face,(u-axis)*z*sx-40,modelY(fr,v)-40,80,80);
+ ctx.restore();return true
+}
+
 function paintFrame(ctx,fr,rotation){
  const [key,x,y,right,baseY,axis,h]=fr;
  const im=art[key];if(!ok(im))return;
  if(fr[7]&&ok(art.heads)&&ok(art.tangCollar))return drawClassic(ctx,im,fr,rotation);
  const w=right-x,span=baseY-y,scale=h/span;
  if(fr===pocketFrame||fr===smokingFrame)return flickCoat(ctx,fr);
+ if(fr.figure&&fr.look>=3&&fr.slot!==17&&!fr.portrait&&catMatch(ctx,fr,im))return;
  if(fr.whole){
    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
    ctx.drawImage(im,x,y,w,span,(x-axis)*scale,-h,w*scale,h);
@@ -3595,8 +3809,8 @@ const catTurn=[0,0,3,3,3,3,3,3,5,3,3,3,3,3,0,3,5,0,0,0,0,3,3,3,3,3,3,3,3,0,5,5,0
 // Keep the photographed chin, side locks and neck together. The window has
 // space behind the pivot for the full length of hair, even on the red dress.
 const catFightingCache=[];
-function catFocus(look,tilted=false){
- const key=look+(tilted?catLooks.length:0)+(catBag&&look===5?2*catLooks.length:0);
+function catFocus(look,tilted=false,turn=false){
+ const key=turn?4*catLooks.length+look:look+(tilted?catLooks.length:0)+(catBag&&look===5?2*catLooks.length:0);
  if(catFightingCache[key])return catFightingCache[key];
  const sheet=art[catBag&&look===5?'cat-gala-guard-c':'cat-guard'+look+'-c'];if(!ok(sheet))return null;
  const [x,y,back,neck,tip]=[[275,73,163,242,277],[273,73,161,243,276],[293,72,195,265,295],[274,73,164,241,283],[252,80,141,222,263],[273,73,163,243,278]][look];
@@ -3628,18 +3842,19 @@ function catFocus(look,tilted=false){
  };
  fade(back+36,116,back+24,139);
  fade(tip-9,tilted?115:129,tip+3,tilted?125:150);
- if(tilted)fade(tip-23,115,tip-20,128);
+ if(turn)fade(tip-19,132,tip-22,146);else if(tilted)fade(tip-23,115,tip-20,128);
  const tile=w=>{const t=document.createElement('canvas');t.width=w;t.height=w*.75;const r=t.getContext('2d');r.imageSmoothingQuality='high';r.drawImage(layer,0,0,w,w*.75);return t};
  const levels=[layer,tile(288),tile(144)];levels.guard=true;
  return catFightingCache[key]=levels
 }
 
 function catHeadState(fr){
- const n=fr.slot,look=fr.look,t=(fr.portrait||n===17)?catSource:[8,16,30,31,39].includes(n)?5:3,levels=t<3?catHeadArt(t):catFocus(look,n===8||n===16||n===42)||catHeadArt(t);
+ const n=fr.slot,look=fr.look,t=(fr.portrait||n===17)?catSource:[8,16,30,31,39].includes(n)?5:3,levels=t<3?catHeadArt(t):catFocus(look,n===8||n===16||n===42,!!fr.turn)||catHeadArt(t);
  const [x,y,q,tilt]=catFit[look][n];
  let size=q/.105*.85,dx=[-16.9,-16.9,-9,-1.1,-1,-1][t],dy=t<3?2.7:1.4;
  let roll=tilt+[-.032,-.018,-.06,.022,.016,.005][t];
  if(n===16||n===8){dx=-3;dy=3.7;size*=1.065}
+ if(n===16&&look<3&&!fr.portrait){dx-=[3.6,0.9,2.4][look];dy+=.6}
  if(n===39){dx=-4;dy=1;roll-=.12}
  if(n===30||n===31){dx=-4;dy=3;size*=1.04;roll-=.05}
  if(n===42){
@@ -3663,6 +3878,7 @@ function catHeadState(fr){
  if(n===2){dx-=2;roll+=.048}
  if(n===36||n===40||n===47)roll+=.055;
  if(look>=3&&levels?.guard){dx+=2}
+ if(fr.turn&&levels?.guard)({dx,dy,roll}=fr.turn);
  if(fr.propCut&&levels?.guard){
    size*=look===4?1.055:1.125;
    dx-=1.9;dy-=1.6
@@ -3676,6 +3892,10 @@ function catHeadState(fr){
  }
  return {t,levels,x,y,size,roll,dx,dy}
 }
+// When the back arm crosses the flying ends, trim only the old crown.
+function catSleeveEdge(fr){
+ return fr.look<3&&!fr.portrait&&[9,25,27,45,46,47].includes(fr.slot)
+}
 function catBodyClip(ctx,fr){
  const s=catHeadState(fr);let p=fr.propCut||catCut[fr.look+'-'+fr.slot];
  // Keep the original moving ends and collar under the fixed facial landmarks.
@@ -3684,21 +3904,28 @@ function catBodyClip(ctx,fr){
   if(fr.motionCut)p=fr.motionCut;
   else{
   const n=fr.slot;
-  if([7,14,19,30,36,37,38,39,44].includes(n)){
+  if(fr.look<3&&!fr.portrait&&n!==8&&n!==16&&n!==17&&(n<40||n>=44)){
    const edge=p[0],front=[];
    for(let j=0;j<edge.length;j+=2)if(edge[j]>=-15)front.push([edge[j],edge[j+1]]);
    if(front[0][1]>front[front.length-1][1])front.reverse();
    const wind=n>=36&&n<=39;
-   const curve=[-136,-60,...front.flat(),-24,16,-32,-9];
-   if(wind)curve.push(-43,-3,-55,0,-95,4);
+   // Follow the old face down to the jaw, then return inside the
+   // nape. The rest of the original hair belongs to the moving body.
+   const sleeve=catSleeveEdge(fr);
+   const curve=[sleeve?-83:-136,-60,...front.flat(),-24,16,-32,-9];
+   if(sleeve)curve.push(-37,-9,-43,-8,-47,-8,-51,-10,-55,-13,-63,-21,-69,-29);
+   else if(wind)curve.push(-43,-3,-55,0,-95,4);
    else for(let i=1;i<=24;i++){
      const t=i/24,b=1-t;
      curve.push(-32*b*b*b-3*41*b*b*t-3*45*b*t*t-110*t*t*t,
        -9*b*b*b+3*14*b*b*t+3*19*b*t*t+28*t*t*t)
    }
-   curve.push(-136,wind?2:24);p=[curve]
+   if(!sleeve)curve.push(-136,wind?2:24);p=[curve]
   }else if(n===8){
    p=[[-114,-52,46,-52,46,28,21,28,14,24,-26,22,-34,7,-37,3,-39,12,-40,23,-43,34,-51,45,-62,56,-80,63,-114,69]];
+  }else if(fr.look<3&&n===16&&!fr.portrait){
+   // Knockdown rotates the original locks along the ground.
+   p=[[-53,-29,37,-29,32,8,26,11,22,12,15,16,11,21,1,29,-9,31,-18,34,-23,39,-31,41,-38,45,-48,49]]
   }else if(fr.look<3&&n>=40&&n<=43){
    // Leave the flowing hair, raised sleeve and collar on the action cell.
    // Cut only the old expression, following the jaw back to the neck.
@@ -3921,21 +4148,44 @@ function catHairCell(fr,im){
  const g=tile.getContext('2d');
  g.drawImage(im,x,y,r-x,b-y,0,0,r-x,b-y);
  const a=u-x,h=v-y;g.globalCompositeOperation='destination-out';
+ if(fr.slot===16&&fr.look<3&&!fr.portrait){
+   // Preserve the strands touching the floor and fade the duplicate ornament.
+   const fade=g.createLinearGradient(a-25,h+41,a-10,h+45);
+   fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+   g.fillStyle=fade;g.fillRect(0,0,a+1,b-y);
+   return fr.windCell=tile
+ }
+ if(catSleeveEdge(fr)){
+   const fade=fr.slot===45?g.createLinearGradient(a-51,h-2,a-55,h+13):g.createLinearGradient(a-50,h-10,a-53,h+5);
+   fade.addColorStop(0,'#fff');fade.addColorStop(1,'#fff0');
+   g.fillStyle=fade;g.fillRect(0,0,a-21,h+16);
+   return fr.windCell=tile
+ }
+ if(fr.turn){
+   // Discard the old ornament above the moving hair. Blend toward the cuff.
+   const feather=g.createLinearGradient(a-44,h-6,a-32,h+8);
+   feather.addColorStop(0,'#fff');feather.addColorStop(.5,'#ffffffca');feather.addColorStop(1,'#ffffff00');
+   g.fillStyle=feather;g.fillRect(0,0,a-20,h+38);
+   const below=g.createLinearGradient(a,h+fr.turn.throat-4,a,h+fr.turn.throat+2);
+   below.addColorStop(0,"#fff");below.addColorStop(1,"#ffffff00");
+   g.fillStyle=below;g.fillRect(a-1,h+10,17,26);
+   return fr.windCell=tile
+ }
  // Raise the edge near the crown, keep the loose ends from the motion plate.
  const edge=fr.propCut?g.createLinearGradient(a-43,h-12,a-50,h+14):fr.slot>=40?g.createLinearGradient(a-36,h-21,a-55,h-6):g.createLinearGradient(a-42,h-2,a-36,h+16);
  edge.addColorStop(0,'#fff');edge.addColorStop(.36,'#ffffffb5');edge.addColorStop(1,'#ffffff00');
  g.fillStyle=edge;g.fillRect(0,0,a-21,b-y);
  return fr.windCell=tile
 }
-function catFigure(ctx,fr,im){
+function catFigure(ctx,fr,im,cell=false){
  const [,x,y,right,base,axis,h]=fr,{sx,sy,waist,z}=fr.figure;
  const w=right-x,height=base-y,dx=(x-axis)*z;
  ctx.save();ctx.scale(sx,1);
  // The two recent action sets have pose-specific faces and hair, including
  // the upside-down frames. Keep their head and shoulder contours intact.
- const head=fr.look<3||fr.refocus||fr.portrait||fr.slot===17?catBodyClip(ctx,fr):null;
- const wind=head?.levels.guard&&(fr.propCut||fr.slot>=36&&(fr.slot<=39||fr.look<3&&fr.slot<=43&&fr.slot!==42));
- const ix=wind?0:x,iy=wind?0:y;
+ const head=!cell&&(fr.look<3||fr.refocus||fr.portrait||fr.slot===17)?catBodyClip(ctx,fr):null;
+ const wind=head?.levels.guard&&(catSleeveEdge(fr)||fr.slot===16&&fr.look<3&&!fr.portrait||fr.turn||fr.propCut||fr.slot>=36&&(fr.slot<=39||fr.look<3&&fr.slot<=43&&fr.slot!==42));
+ const ix=wind||cell?0:x,iy=wind||cell?0:y;
  if(wind)im=catHairCell(fr,im);
  if(fr.catHoles){
    ctx.save();ctx.beginPath();ctx.rect(dx,-h,w*z,h);
@@ -4016,6 +4266,21 @@ for(const [l,poses] of readyMaps.entries()){
  }
 }
 restFrames[3]=[32,33,2,32].map(i=>catSkins[0][i]);
+// Turn the guard face with the shoulder. Offsets use guard-local units.
+// The final two numbers trace the jaw and throat in atlas pixels.
+for(const [look,slot,dx,dy,roll,jaw,throat] of [
+ [3,3,3,-.5,.105,14,30],
+ [3,30,1,2.7,-.026,10,30],
+ [3,31,.5,2.7,.018,9,29],
+ [4,3,1,-1,.087,12,30],
+ [4,30,1,2.5,.005,10,29],
+ [4,31,0,2.5,.054,7,29]
+]){
+ const fr=catSkins[look][slot];
+ fr.turn={dx,dy,roll,throat};fr.refocus=true;
+ // Trace just inside the old chin. Keep the forward hand and lifted sleeve.
+ catCut[look+'-'+slot]=[[-26,-57,19,-57,19,7,jaw+2,13,jaw+2,throat-8,1,throat-9,-8,throat-10,-19,12,-25,5]]
+}
 // Local cosmetics only. The simulation never reads this setting.
 function catPropFrame(fr){
  if(!catBag||fr.portrait||fr.slot===17)return fr;
@@ -5107,7 +5372,7 @@ function shock(h,front){
  if(normal&&!h.counter&&!h.airChase&&age>=(h.heavy||h.kind==='sweep'?14:8))return;
  const s=h.special,big=h.heavy||h.perfect||h.counter||h.airChase||h.ko,steel=h.perfect||h.counter||h.airChase||h.ko||h.corner||h.signature&&h.hero!==2||h.kind==='storm'||h.kind==='chain'&&h.hero===1||h.kind==='rush'&&!h.hero;
  const wet=h.hero===1&&h.kind==='wave',wine=!h.hero&&h.kind==='chain',cold=h.hero===1&&h.kind==='storm';
- const hue=h.ko?'#ffe5a0':h.corner?'#bfefff':h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025','#ff70bc'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
+ const hue=h.cash?'#62ffb8':h.ko?'#ffe5a0':h.corner?'#bfefff':h.airChase?'#9de8ff':h.counter?'#ff9a54':cold?'#80daff':h.signature?['#75edff','#ffbd6d','#ff7025','#ff70bc'][h.hero]:wine?'#fe455b':wet?'#e8bf61':steel?'#ffbc63':normal?'#ffc878':'#f1e0c4';
  const energy=h.ko?1.72:s?1.52:h.airChase?1.2:h.corner?1.12:h.counter?h.riposte?1.34:1.18:big?1.04:.6;
  c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
  if(!front){
@@ -5618,7 +5883,7 @@ function score(a,i){
  }else if(shotBusy(a))word(a.shotLock?'冷卻 '+Math.ceil(a.shotLock/6)/10+'s':'飛行中',x+dir*(id===3?288:264),34,14,'#c3d1e1','center',true);
  word(a.hp,x+dir*425,34,16,hot?'#ff7751':'#fff',right,true);
  if(a.buff)thing('pill',x+dir*339,34,15);
- if(a.mt&&!(showcase&&a.combo>1&&a.ct))word(a.move,x,touchMetersHigh?138:127,23,'#fff',left,true,5);
+ if(a.mt&&!(showcase&&a.combo>1&&a.ct))word(a.move,x,touchMetersHigh?138:127,23,a.id===3&&a.move.startsWith('招財')?'#7effc8':'#fff',left,true,5);
  if(a.combo>1&&a.ct){
    let y=showcase||!a.mt?155:186;
    const pop=clamp((a.ct-54)/7,0,1);

@@ -322,12 +322,24 @@ button.cat-look:active{background:#422143}
 .mobile #costume{left:8px;top:calc(var(--bar) + 4px);font-size:clamp(12px,2.7vmin,17px);height:clamp(31px,8.6vmin,41px);padding:0 9px;gap:6px}
 .mobile #costume:before{width:14px;height:14px}
 .mobile #wardrobe:before{width:24px;height:24px}
+#catKit{position:absolute;left:300px;top:12px;z-index:3;display:flex;gap:6px}
+#catKit #costume{position:static}
+#catKit button{font-size:16px;gap:6px;padding:0 10px}
+#catKit .cat-prop,#viewer .cat-prop{color:#f6e4c7}
+.cat-prop:before{content:none}
+.cat-prop[aria-pressed=true]{background:linear-gradient(130deg,#573c32,#312834);border-color:#ffdda0}
+#catKit:has(button:not([hidden]))~#brand{letter-spacing:1px;font-size:15px;left:22px}
+.mobile #catKit{left:8px;top:calc(var(--bar) + 4px);gap:4px}
+.mobile #catKit button{height:clamp(31px,8.6vmin,41px);font-size:clamp(12px,2.7vmin,17px);gap:5px;padding:0 7px}
+.mobile #cab.upright #viewer footer{gap:12px;padding:0 22px}
+.mobile #cab.upright #viewer #viewProp{font-size:25px}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
-<button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
-<div id="brand"> NIGHT CIRCUIT　/　17.2</div>
+<div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
+<button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
+<div id="brand"> NIGHT CIRCUIT　/　17.2.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -363,7 +375,7 @@ button.cat-look:active{background:#422143}
 <section hidden class="layer" id="viewer" role="dialog" aria-modal="true" aria-label="角色近看">
 <canvas id="compare" width="1920" height="1080" aria-label="立繪與對戰動作"></canvas>
 <header><strong id="fighter"></strong><span id="cm"></span><button id="headType" class="cat-look" type="button" aria-keyshortcuts="H" hidden></button><button id="wardrobe" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button><button id="switchView">換角色　W</button><button id="leaveView">返回　Esc</button></header>
-<footer><button id="stepL" aria-label="上一個動作">◀</button><strong id="poseName" aria-live="polite"></strong><button id="stepR" aria-label="下一個動作">▶</button><button id="tryNow">用這位選手練習　↵</button></footer>
+<footer><button id="stepL" aria-label="上一個動作">◀</button><strong id="poseName" aria-live="polite"></strong><button id="stepR" aria-label="下一個動作">▶</button><button class="cat-look cat-prop" id="viewProp" type="button" aria-keyshortcuts="O" hidden></button><button id="tryNow">用這位選手練習　↵</button></footer>
 </section>
 
 <section id="gallery" class="layer" role="dialog" aria-modal="true" aria-label="招式道具 3D 展示" hidden>
@@ -380,7 +392,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
-const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-front-onyx","cat-onyx","cat-onyx-b","cat-onyx-c","cat-front-win"];
+const photos=["tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win"];
 const imageSource=n=>n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 for(const n of photos){art[n]=new Image();art[n].src=imageSource(n)}
 
@@ -404,7 +416,7 @@ const routeKeys=(id,classic)=>classic?[0,1,2,3]:styles[id].keys;
 const cmds=[['DF',0,'飛行道具'],['FDX',0,'對空'],['DB',0,'可續兩次'],['DB',1,'旋轉踢'],['FDB',1,'突進'],['DFDF',0,'超必殺'],['DFDB',0,'超必殺'],['DF',1,''],['DD',0,'回血・每局一次']];
 const throwNames=['貼身・扛肩摔','貼身・勾腿摔','貼身・焰返投','貼身・燕返摔'];
 const net={active:false,selecting:false,picks:null,locked:null,guest:false,peer:null,conn:null,hold:false,gen:0,code:'',rtt:null,deadline:0,stall:false,remoteHold:false,sid:'',resumeAt:0};
-let catChoice=0;
+let catChoice=0,catBag=false;
 const catLooks=['經典紅白','耀金靛藍','新春旗袍','日式公主','奶茶千層','黑曜魔后'];
 function catOutfit(side=0){return (catChoice+Number(side===1&&hero===3&&rival===3))%catLooks.length}
 let mode=0,hero=3,rival=1,level=1,screen='menu',muted=false,book=false,paused=false,dummy=false;
@@ -484,6 +496,14 @@ function refreshCatButtons(){
  menu.hidden=hero!==3&&(mode===3||rival!==3);
  viewer.hidden=$('viewer').hidden||seen!==3;
  const face=$('headType');face.hidden=viewer.hidden;
+ for(const [key,button] of [['weapon',menu],['viewProp',viewer]]){
+   const target=$(key),current=catBag?'小包包':'折扇',next=catBag?'折扇':'小包包';
+   target.hidden=button.hidden;
+   target.textContent='武器　'+current+(touchMode?'':'　O');
+   target.setAttribute('aria-pressed',String(catBag));
+   target.setAttribute('aria-label','武器為'+current+'，切換為'+next);
+   target.title='換成'+next+'（O）'
+ }
  if(!face.hidden){
   face.textContent='對戰照　'+catSourceNames[catSource];
   face.setAttribute('aria-label','切換血條頭像及勝利照，下一張為'+catSourceNames[(catSource+2)%3]);
@@ -497,6 +517,13 @@ function refreshCatButtons(){
    button.title='換裝　'+next+(touchMode?'':'（C）')
  }
 }
+function changeCatProp(){
+ const inspecting=!$('viewer').hidden;
+ if(inspecting?seen!==3:$('weapon').hidden)return;
+ catBag=!catBag;
+ if(inspecting)inspectDraw();else refreshCatButtons()
+}
+$('weapon').onclick=$('viewProp').onclick=changeCatProp;
 function changeCostume(){
  const inspecting=!$('viewer').hidden;
  if(inspecting?seen!==3:$('costume').hidden)return;
@@ -808,6 +835,7 @@ function keyboard(e,down){
    if(k==='Enter'||k==='Escape'){e.preventDefault();if(paused)pause();else if(k==='Enter')rematch();else home()}return
  }
  if(screen==='menu'){
+   if(k==='KeyO'&&!$('weapon').hidden){e.preventDefault();if(!e.repeat)changeCatProp();return}
    if(k==='KeyC'&&!$('costume').hidden){e.preventDefault();changeCostume();return}
    if(k==='KeyF'){e.preventDefault();playReel();return}
    if(k==='Enter'||k==='Space'){e.preventDefault();start();return}
@@ -2607,14 +2635,14 @@ function exhibit(){
 
 // Both busts use the same inward-facing convention, including when swapped.
 function portraitSheet(id,side=0){
- return id===3?art[['cat-front-red','cat-front-gold','cat-front-dress','cat-front-hime','cat-front-latte','cat-front-onyx'][catOutfit(side)]]:id===2?art['yang-face']:id?art.portrait:art.tangCollar
+ return id===3?art[['cat-red-face','cat-face','cat-dress-face','cat-front-hime','cat-front-latte','cat-front-onyx'][catOutfit(side)]]:id===2?art['yang-face']:id?art.portrait:art.tangCollar
 }
 const catBustMemo=[];
 function catPhotoPortrait(side){
  const look=catOutfit(side),key=look*3+catSource;
  if(catBustMemo[key])return catBustMemo[key];
  if(catSource===0){
-   const im=portraitSheet(3,side);
+   const im=look<3?art[['cat-front-red','cat-front-gold','cat-front-dress'][look]]:portraitSheet(3,side);
    if(!ok(im))return null;
    // Keep the face, hair and neckline in one exposure for the tiny HUD.
    const tile=document.createElement('canvas');tile.width=tile.height=640;
@@ -2644,7 +2672,7 @@ function bust(id,x,y,h,side=0,hud=false){
  }
  const sheet=portraitSheet(id,side);
  if(!ok(sheet))return;
- c.save();c.translate(x,y);
+ c.save();c.translate(x,y);if(id===3&&catOutfit(side)===2)c.scale(-1,1);
  if(!id&&ok(art.heads)){classicBust(c,-h/2,0,h);c.restore();return}
  c.drawImage(sheet,0,0,id?sheet.naturalWidth:768,id?sheet.naturalHeight:768,-h*.5,0,h,h);
  c.restore()
@@ -3381,7 +3409,7 @@ function spriteView(a){
  const flick=m?.ember&&n===18&&!m.count?flickTime(m):null;
  if(flick!==null&&ok(art.yang)&&ok(art['yang-motion']))fr=flick<16?pocketFrame:smokingFrame;
  if(still&&(n===0||id<2))fr=id?restFrames[id][readyView(a)]:restFrames[0][0];
- if(id===3)fr=catBattleFrame(a,catFrame(fr,a.i));
+ if(id===3)fr=catPropFrame(catBattleFrame(a,catFrame(fr,a.i)));
  if(id===1&&walking){
    const step=Math.floor(tick/(a.run?4:7))%4;
    const stride=a.walk>0?step:(4-step)%4;
@@ -3568,9 +3596,9 @@ const catTurn=[0,0,3,3,3,3,3,3,5,3,3,3,3,3,0,3,5,0,0,0,0,3,3,3,3,3,3,3,3,0,5,5,0
 // space behind the pivot for the full length of hair, even on the red dress.
 const catFightingCache=[];
 function catFocus(look,tilted=false){
- const key=look+(tilted?catLooks.length:0);
+ const key=look+(tilted?catLooks.length:0)+(catBag&&look===5?2*catLooks.length:0);
  if(catFightingCache[key])return catFightingCache[key];
- const sheet=art['cat-guard'+look+'-c'];if(!ok(sheet))return null;
+ const sheet=art[catBag&&look===5?'cat-gala-guard-c':'cat-guard'+look+'-c'];if(!ok(sheet))return null;
  const [x,y,back,neck,tip]=[[275,73,163,242,277],[273,73,161,243,276],[293,72,195,265,295],[274,73,164,241,283],[252,80,141,222,263],[273,73,163,243,278]][look];
  const layer=document.createElement('canvas');layer.width=768;layer.height=576;
  const g=layer.getContext('2d');g.translate(480,224);g.scale(3.22,3.22);g.translate(-x,-y);
@@ -3614,7 +3642,13 @@ function catHeadState(fr){
  if(n===16||n===8){dx=-3;dy=3.7;size*=1.065}
  if(n===39){dx=-4;dy=1;roll-=.12}
  if(n===30||n===31){dx=-4;dy=3;size*=1.04;roll-=.05}
- if(n===42){dx=-4;dy=-10;size*=1.065;roll=-.48}
+ if(n===42){
+   dx=-4;dy=-10;size*=1.065;roll=-.48;
+   if(look<3&&levels?.guard){
+     // Eye axis is diagonal under the raised arm. Position in rolled space.
+     roll=[-.63,-.56,-.60][look];dx=[-1,-1.5,.3][look];dy=[-6,-7,-8][look]
+   }
+ }
  if(n===41){dx-=3;dy=1}
  if([14,29,45].includes(n)&&t<3){dx+=1.5;dy=1}
  if([21,22,23,24,25,26,27,28].includes(n)){dx-=1.5;dy+=1.1}
@@ -3629,6 +3663,10 @@ function catHeadState(fr){
  if(n===2){dx-=2;roll+=.048}
  if(n===36||n===40||n===47)roll+=.055;
  if(look>=3&&levels?.guard){dx+=2}
+ if(fr.propCut&&levels?.guard){
+   size*=look===4?1.055:1.125;
+   dx-=1.9;dy-=1.6
+ }
  if(levels?.guard){
    // Convert each atlas cell to the same eye-to-crown distance in stage units.
    // Never rescale the body, weapon anchor, collision or photo portraits.
@@ -3639,7 +3677,7 @@ function catHeadState(fr){
  return {t,levels,x,y,size,roll,dx,dy}
 }
 function catBodyClip(ctx,fr){
- const s=catHeadState(fr);let p=catCut[fr.look+'-'+fr.slot];
+ const s=catHeadState(fr);let p=fr.propCut||catCut[fr.look+'-'+fr.slot];
  // Keep the original moving ends and collar under the fixed facial landmarks.
  // Contours live in source pixels around the eye pivot.
  if(s.levels?.guard&&p&&!fr.refocus){
@@ -3661,6 +3699,16 @@ function catBodyClip(ctx,fr){
    curve.push(-136,wind?2:24);p=[curve]
   }else if(n===8){
    p=[[-114,-52,46,-52,46,28,21,28,14,24,-26,22,-34,7,-37,3,-39,12,-40,23,-43,34,-51,45,-62,56,-80,63,-114,69]];
+  }else if(fr.look<3&&n>=40&&n<=43){
+   // Leave the flowing hair, raised sleeve and collar on the action cell.
+   // Cut only the old expression, following the jaw back to the neck.
+   if(n===42){
+     p=fr.look===0?[[-24,-8,3,-13,9,-6,13,-1,15,12,12,19,8,22,0,24,-12,22,-18,13]]:
+       [[-24,-8,-6,-15,0,-15,5,-14,9,-12,12,-10,14,-7,16,-3,17,0,18,4,18,10,16,25,0,26,-14,20,-20,10]]
+   }else{
+     const throat=n===41?-16:-10, low=n===43?27:41;
+     p=[[-48,-40,23,-44,21,21,10,low,-4,low,throat,24,throat-6,15,-25,4,-36,-6,-43,-14]]
+   }
   }else if(n===42){
    p=[[-30,-19,-12,-20,7,-17,13,-10,18,-1,20,10,20,22,19,36,-3,36,-16,28,-25,9]];
   }
@@ -3700,6 +3748,22 @@ function catFeaturePass(ctx,fr,z,s){
    ctx.lineTo(dd-4,bottom+26);ctx.lineTo(-100,bottom+35);ctx.closePath();ctx.clip()
  }
  // Fill the raised collar with soft occlusion under the jaw.
+ if(n===42&&levels.guard&&fr.look===0){
+   // The supporting shoulder folds behind the jaw. Keep it in shadow.
+   if(!fr.shoulder){
+     const tile=document.createElement('canvas');tile.width=tile.height=160;
+     const g=tile.getContext('2d');g.scale(3,3);g.translate(26,24);
+     g.drawImage(art[fr[0]],x+26,y-27,16,34,-24,-24,50,53);
+     const fold=g.createRadialGradient(-4,3,8,-4,3,26);
+     fold.addColorStop(0,'#230910fb');fold.addColorStop(.64,'#340f17af');fold.addColorStop(1,'#74232338');
+     g.fillStyle=fold;g.fillRect(-24,-24,50,53);
+     const edge=g.createRadialGradient(-1,3,17,-1,3,26);
+     edge.addColorStop(0,'#fff');edge.addColorStop(.5,'#fffffff2');edge.addColorStop(1,'#ffffff00');
+     g.globalCompositeOperation='destination-in';
+     g.fillStyle=edge;g.fillRect(-26,-24,54,54);fr.shoulder=tile
+   }
+   ctx.drawImage(fr.shoulder,-26,-24,160/3,160/3)
+ }
  if(n===42&&!levels.guard){
    ctx.save();
    const detail=ctx.createLinearGradient(-26,-17,-9,-33);
@@ -3812,7 +3876,9 @@ function installCatCostume(sheet,cells){
 }
 installCatCostume('cat-hime',[[44,2,285,310,167,39,219,198],[354,2,587,310,479,39,515,91],[670,2,907,310,790,40,831,54],[982,72,1206,310,1122,112,1160,147],[24,318,289,623,155,355,275,389],[321,363,621,623,485,400,610,439],[677,318,873,623,784,354,821,388],[953,319,1244,623,1030,356,1087,400],[41,632,275,934,120,650,null,null],[320,659,599,931,551,697,584,734],[676,677,874,926,815,714,null,null],[994,635,1192,933,1104,689,1170,649],[18,1011,287,1246,150,1047,273,1091],[313,1028,619,1248,418,1065,null,null],[634,965,935,1245,786,1002,713,1121],[947,968,1247,1245,1114,1004,1209,1034],[13,228,303,304,50,239,null,null],[363,6,567,306,468,54,513,19],[668,11,917,306,777,42,891,83],[979,23,1230,306,1104,54,1137,104],[53,330,259,615,204,363,238,404],[340,340,612,617,505,374,414,472],[648,342,919,617,795,375,906,414],[967,345,1230,617,1129,379,1157,433],[18,639,294,929,97,672,135,701],[344,729,593,931,554,766,null,null],[683,718,872,930,826,753,855,779],[951,692,1243,929,1111,726,null,null],[54,948,258,1245,155,1014,193,959],[323,1013,614,1243,504,1045,587,1103],[663,963,914,1244,793,993,901,1038],[950,960,1245,1244,1119,989,1213,1040],[26,6,305,323,171,45,107,48],[344,4,595,321,481,43,412,46],[664,5,871,324,788,44,721,47],[950,80,1251,324,1109,120,1038,129],[12,334,307,633,160,373,40,494],[331,345,606,633,460,385,376,489],[614,337,927,633,745,376,882,412],[940,332,1244,632,1101,363,968,477],[16,678,253,938,234,718,72,765],[310,636,616,936,570,784,null,null],[626,649,920,942,751,853,null,null],[978,632,1227,941,1148,668,1006,756],[2,963,312,1251,82,998,74,1066],[348,937,566,1237,468,1003,521,951],[658,949,854,1244,781,984,735,1089],[947,1025,1240,1252,1176,1066,1008,1067]]);
 installCatCostume('cat-latte',[[45,6,287,312,166,48,218,204],[344,7,586,312,483,48,517,97],[677,6,913,312,792,46,828,61],[1019,78,1214,312,1126,118,1159,151],[36,320,286,626,149,360,271,395],[318,365,614,626,478,403,601,444],[705,320,872,626,778,359,812,391],[962,320,1246,626,1030,359,1086,403],[58,633,271,938,117.5,648,null,null],[319,656,596,935,550,699,580,735],[705,678,872,923,815,717,null,null],[1027,631,1195,938,1107,691,1174,644],[44,1003,286,1246,147,1044,270,1087],[320,1024,622,1245,417,1064,null,null],[629,964,934,1246,781,1004,711,1123],[946,966,1253,1246,1118,1007,1213,1030],[5,227,315,306,49,241,null,null],[370,4,563,312,450,60,506,16],[676,11,905,314,765,49,881,84],[968,20,1228,311,1084,59,1118,111],[40,328,240,625,184,365,219,405],[328,337,596,626,487,376,384,477],[640,335,913,625,772,374,881,413],[941,346,1239,622,1127,384,1159,429],[16,636,279,940,82,675,117,702],[357,712,573,935,518,754,null,null],[674,700,859,930,792,741,826,768],[957,676,1247,933,1106,717,null,null],[41,939,238,1254,126,1017,168,952],[308,1000,599,1250,483,1041,571,1103],[645,956,882,1254,765,993,870,1038],[939,958,1235,1254,1118,992,1210,1034],[28,5,306,319,166,46,108,49],[345,4,605,321,466,45,404,47],[658,5,869,321,779,45,715,48],[963,78,1253,321,1100,121,1034,128],[10,328,307,628,154,371,40,496],[316,335,597,628,450,378,363,491],[598,334,921,629,729,375,869,412],[923,328,1241,628,1093,367,953,478],[13,668,236,939,218,710,63,765],[305,632,605,934,559,782,null,null],[618,645,909,937,743,849,null,null],[965,625,1215,941,1138,666,996,757],[4,954,306,1249,78,993,71,1065],[340,935,546,1236,452,1002,501,949],[645,944,846,1245,764,982,725,1084],[926,1021,1221,1249,1154,1065,980,1066]]);
-installCatCostume('cat-onyx',[[41,1,279,317,170,44,219,201],[352,2,592,317,480,44,517,92],[659,1,900,317,793,43,829,56],[984,71,1211,317,1127,114,1160,149],[27,318,292,629,160,359,279,393],[324,362,623,629,486,402,610,441],[675,318,876,629,789,358,822,389],[953,318,1246,629,1031,359,1087,403],[50,632,273,939,125,651,null,null],[320,656,598,930,553,699,583,738],[673,676,874,930,818,718,null,null],[997,635,1199,938,1111,692,1169,650],[14,1011,286,1247,151,1052,271,1091],[327,1030,612,1246,419,1069,null,null],[634,963,930,1246,782,1005,716,1122],[951,970,1245,1245,1117,1011,1211,1033],[14,229,305,304,60,241,null,null],[377,4,564,311,470,62,513,16],[668,11,918,312,779,47,891,84],[975,23,1230,312,1106,60,1139,110],[49,329,258,622,203,368,225,410],[330,338,614,623,508,378,397,478],[652,339,915,624,794,378,903,414],[957,346,1248,623,1131,384,1155,436],[23,635,291,933,96,673,131,700],[336,725,582,932,549,767,null,null],[668,711,860,934,816,752,842,790],[946,685,1239,933,1111,723,null,null],[48,946,257,1253,157,1012,193,957],[320,1008,599,1252,499,1046,571,1102],[654,961,904,1250,779,999,892,1035],[942,957,1245,1253,1119,993,1220,1039],[28,2,317,326,173,49,104,49],[341,2,612,326,480,48,408,47],[644,3,869,325,785,50,710,49],[945,77,1254,328,1107,124,1027,129],[10,331,307,638,156,375,41,495],[326,341,605,635,453,387,366,490],[597,331,922,635,736,376,884,409],[928,329,1252,635,1101,371,960,477],[12,667,228,940,213,712,58,764],[303,641,601,935,559,781,null,null],[619,647,921,944,760,860,null,null],[965,633,1229,949,1142,677,999,767],[1,955,303,1254,78,998,68,1062],[341,935,549,1245,461,1005,522,948],[634,945,847,1254,762,987,717,1087],[945,1019,1236,1254,1165,1065,992,1065]]);
+installCatCostume('cat-gala',[[41,1,279,317,170,44,223,205],[339,3,583,322,472,47,509,95],[675,3,916,323,809,47,845,59],[1011,3,1247,253,1164,48,1198,83],[3,339,271,653,138,382,260,417],[339,339,634,608,500,380,625,419],[675,339,885,653,800,381,834,412],[1011,339,1316,652,1102,381,1159,425],[3,675,243,985,94,697,null,null],[339,675,619,951,574,717,605,755],[675,675,883,934,827,718,null,null],[1011,675,1216,979,1128,732,1187,689],[3,1011,270,1248,140,1052,260,1091],[339,1011,629,1231,432,1051,null,null],[675,1011,969,1297,822,1055,757,1170],[1011,1011,1306,1288,1178,1052,1267,1082],[3,3,295,81,49,17,null,null],[377,4,564,311,470,62,513,16],[675,3,926,305,788,40,902,77],[1011,3,1266,293,1142,41,1176,91],[3,339,214,632,161,377,183,419],[339,339,623,626,518,380,408,480],[675,339,949,625,828,379,936,415],[1011,339,1294,616,1178,376,1203,428],[3,675,283,976,87,714,122,741],[339,675,581,885,549,718,null,null],[675,675,871,898,828,715,852,753],[1011,675,1307,925,1177,713,null,null],[3,1011,210,1320,115,1080,151,1025],[339,1011,618,1257,517,1051,591,1106],[675,1011,938,1302,814,1050,926,1086],[1011,1011,1314,1306,1188,1047,1290,1092],[3,3,305,330,162,52,93,52],[339,3,622,329,490,50,418,49],[675,3,901,326,817,51,742,50],[1011,3,1327,255,1180,49,1100,54],[3,339,299,648,148,384,32,505],[339,339,622,636,471,386,382,490],[675,339,1002,647,816,385,966,417],[1011,339,1333,648,1182,383,1033,492],[3,675,229,952,215,720,45,773],[339,675,638,972,596,815,null,null],[675,675,977,978,815,893,null,null],[1011,675,1297,995,1209,721,1063,807],[3,1011,310,1313,84,1055,74,1120],[339,1011,575,1324,474,1081,531,1025],[675,1011,905,1323,823,1055,777,1155],[1011,1011,1317,1248,1245,1059,1059,1056]]);
+// Retain the approved victory shot and its three photo choices.
+catSkins[5][17][0]='cat-onyx-b';
 catSkins.forEach((row,look)=>row.forEach((fr,slot)=>{
    fr.look=look;fr.slot=slot;fr.catHoles=catMasks[look][slot]
  }));
@@ -3856,7 +3922,7 @@ function catHairCell(fr,im){
  g.drawImage(im,x,y,r-x,b-y,0,0,r-x,b-y);
  const a=u-x,h=v-y;g.globalCompositeOperation='destination-out';
  // Raise the edge near the crown, keep the loose ends from the motion plate.
- const edge=g.createLinearGradient(a-42,h-2,a-36,h+16);
+ const edge=fr.propCut?g.createLinearGradient(a-43,h-12,a-50,h+14):fr.slot>=40?g.createLinearGradient(a-36,h-21,a-55,h-6):g.createLinearGradient(a-42,h-2,a-36,h+16);
  edge.addColorStop(0,'#fff');edge.addColorStop(.36,'#ffffffb5');edge.addColorStop(1,'#ffffff00');
  g.fillStyle=edge;g.fillRect(0,0,a-21,b-y);
  return fr.windCell=tile
@@ -3868,7 +3934,7 @@ function catFigure(ctx,fr,im){
  // The two recent action sets have pose-specific faces and hair, including
  // the upside-down frames. Keep their head and shoulder contours intact.
  const head=fr.look<3||fr.refocus||fr.portrait||fr.slot===17?catBodyClip(ctx,fr):null;
- const wind=head?.levels.guard&&fr.slot>=36&&fr.slot<=39;
+ const wind=head?.levels.guard&&(fr.propCut||fr.slot>=36&&(fr.slot<=39||fr.look<3&&fr.slot<=43&&fr.slot!==42));
  const ix=wind?0:x,iy=wind?0:y;
  if(wind)im=catHairCell(fr,im);
  if(fr.catHoles){
@@ -3882,7 +3948,7 @@ function catFigure(ctx,fr,im){
    const line=waist*z*sy;
    ctx.drawImage(im,ix,iy,w,waist+.52,dx,-h,w*z,line+.52*z);
    ctx.drawImage(im,ix,iy+waist-.52,w,height-waist+.52,dx,-h+line-.52*z,w*z,h-line+.52*z)
- }else ctx.drawImage(im,x,y,w,height,dx,-h,w*z,h);
+ }else ctx.drawImage(im,ix,iy,w,height,dx,-h,w*z,h);
  if(fr.catHoles)ctx.restore();
  if(head){ctx.restore();catFeaturePass(ctx,fr,z,head)}ctx.restore()
 }
@@ -3926,8 +3992,16 @@ readyMaps.push([
 ]);
 const catEmpty=catSkins.map(row=>[row[0],row[1],row[3]]);
 const starPortrait=catSkins.map(row=>{const fr=Object.assign(row[0].slice(),row[0]);fr.portrait=true;return fr});
+// The menu and alternate HUD continue to use the approved bust.
+starPortrait[5][0]='cat-onyx';
+readyMaps[5]=[
+ [39,0,434,687,240,273,73,236,259,70,122,365,419],
+ [588,17,1039,689,795,874,91,797,325,626,704,977,1031],
+ [43,691,520,1374,266,301,762,400,973,102,174,432,479],
+ [575,842,1043,1374,816,887,920,856,1118,651,707,978,1036]
+];
 for(const [l,poses] of readyMaps.entries()){
- const atlasName='cat-guard'+l+'-c';
+ const atlasName=l===5?'cat-gala-guard-c':'cat-guard'+l+'-c';
  for(const [n,index] of [[32,0],[33,1],[34,2],[35,3]]){
   const [x,y,right,base,axis,eyeX,eyeY,gripX,gripY,rear,rt,fore,ft]=poses[index];
   const height=[300,292,299,224][index],z=height/(base-y);
@@ -3942,6 +4016,85 @@ for(const [l,poses] of readyMaps.entries()){
  }
 }
 restFrames[3]=[32,33,2,32].map(i=>catSkins[0][i]);
+// Local cosmetics only. The simulation never reads this setting.
+function catPropFrame(fr){
+ if(!catBag||fr.portrait||fr.slot===17)return fr;
+ // Whole guard photos already contain a fan. Use the matching empty-hand take.
+ const base=fr.whole?catSkins[fr.look][fr.slot-32]:fr;
+ const focus=(base.look===4||base.look===5)&&base.slot<2;
+ if(base.look!==4&&!focus)return base;
+ // Alternate knit plates remove the shoulder bag while the real prop is active.
+ if(!base.knit){
+   const copy=Object.assign(base.slice(),base);
+   copy[0]=base[0].replace('cat-latte','cat-knit');
+   if(focus){
+     copy.refocus=true;
+     copy.propCut=[[-37,-60,21,-60,24,14,15,26,6,32,0,33,-9,22,-24,15,-37,-3]]
+   }
+   delete copy.windCell;base.knit=copy
+ }
+ return base.knit
+}
+// Structured ivory leather, double rolled handles and champagne fittings.
+// Coordinates are relative to the grip. All three uses share the same pivot.
+const ivoryTiles=new Map();
+function ivoryProp(x,y,angle,size,yaw=0,held=false){
+ const tilt=Math.round(4*clamp(yaw,-1,1)),key=tilt+4+(held?9:0);
+ let tile=ivoryTiles.get(key);
+ if(!tile){
+  tile=document.createElement('canvas');tile.width=320;tile.height=352;
+  const g=tile.getContext('2d');g.scale(5,5);g.translate(32,9);
+  const side=tilt/4,depth=4+Math.abs(side)*7;
+  g.scale(side<0?-1:1,1);
+  const leather=(x1,y1,x2,y2,...colors)=>{
+    const grad=g.createLinearGradient(x1,y1,x2,y2);
+    colors.forEach((v,i)=>grad.addColorStop(i/(colors.length-1),v));return grad
+  };
+  const metal=leather(-18,10,-14,13,'#75513a','#faf0b3','#b07630','#ffffed','#85623e');
+  const edge=(color,w)=>{g.lineWidth=w;g.strokeStyle=color;g.stroke()};
+  const fill=col=>{g.fillStyle=col;g.fill()};
+  g.lineCap='round';g.lineJoin='round';
+  const a=17-Math.abs(side)*3.8;
+  // The grip is interrupted where the fingers pass over the handle.
+  for(let back of [true,false]){
+   g.save();g.translate(back?-depth*.56:1,back?-1.8:.6);
+   g.beginPath();g.moveTo(-9,16);
+   g.bezierCurveTo(-9,6,-7,.5,held?-4:0,.5);
+   if(held)g.moveTo(4,.5);
+   g.bezierCurveTo(7,.5,9,6,9,16);
+   edge('#60483b',4.6);edge(back?'#beaa97':'#e4d5c4',3.7);
+   g.translate(-.6,-.7);edge(back?'#eee2d0':'#fffdf4',1.2);g.restore()
+  }
+  g.beginPath();g.moveTo(-a-depth,11);g.lineTo(a-3,11);
+  g.lineTo(a,15);g.lineTo(a+1.5,45);g.lineTo(-a+1,49);
+  g.lineTo(-a-depth,44);g.closePath();fill(leather(-a-depth,24,-a,23,'#fcefe0','#b7a18d','#806e62','#b9a28e'));edge('#745d51',1.1);
+  g.beginPath();g.moveTo(-a-depth+1.1,14);g.lineTo(-a-depth+1,42);g.lineTo(-a+1,47);edge('#f3e3ce',.7);
+  g.beginPath();g.moveTo(-a-depth,11);g.lineTo(-a+1,15);g.lineTo(a,15);g.lineTo(a-3,11);g.closePath();
+  fill(leather(0,11,0,15,'#e2ceba','#695041','#bfad97','#efe5d2'));
+  for(const dx of [-a-depth+1,a-3]){
+   g.beginPath();g.ellipse(dx,11,1.9,3.3,0,0,Math.PI*2);edge('#774f35',1.8);edge(metal,1);
+  }
+  const panel=inset=>{
+   g.beginPath();g.moveTo(-a+2+inset,14+inset);
+   g.lineTo(a-1-inset,14+inset);g.quadraticCurveTo(a+1-inset,14+inset,a+1-inset,17+inset);
+   g.lineTo(a+2-inset,45-inset);g.quadraticCurveTo(a+2-inset,49-inset,a-2-inset,49-inset);
+   g.lineTo(-a+3+inset,49-inset);g.quadraticCurveTo(-a-1+inset,49-inset,-a-1+inset,45-inset);
+   g.lineTo(-a+inset,17+inset);g.quadraticCurveTo(-a+inset,14+inset,-a+2+inset,14+inset);g.closePath()
+  };
+  panel(0);fill(leather(-a,12,a*.8,52,'#fffdf8','#f5eee5','#e9dece','#e0d1bf','#baa998'));edge('#867265',1.18);
+  panel(.85);edge('#fff7e9',.75);panel(1.95);edge('#b39b877d',.48);
+  g.save();g.clip();
+  for(let j=1;j<=800;j++){
+   g.fillStyle=j%2?'#906b4a12':'#ffffff40';
+   g.fillRect((j*17.19%37)-18,13+(j*7.234%37),.37,.34)
+  }
+  g.restore();ivoryTiles.set(key,tile)
+ }
+ c.save();c.translate(x,y);c.rotate(angle);
+ c.scale(size,size);c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+ c.drawImage(tile,-32,-9,64,70.4);c.restore()
+}
+
 function catBattleFrame(a,fr){
  const n=fr.slot,l=fr.look;
  // A charged fan can still be travelling after normal recovery. Empty guards
@@ -4204,6 +4357,15 @@ function catHand(a,v){
  c.save();c.translate(x,y);
  if(m?.fan&&u>=-6&&u<m.active)glow(i===6||i===19?7:0,0,i===6||i===19?34:49+30*hold,hold?'#ffac359a':'#ff67136f');
  if(hold&&u< -1)windCharge(hold,m.chargedFan,blue);
+ if(catBag){
+   // Pivot about the palm. Lift the bag away from the floor in a low guard.
+   const motion=reduceMotion?0:Math.sin(clock*(a.walk ? .014 : .004))*(a.walk ? .19 : .044);
+   const raise=i===19&&cast&&u===-1;
+   const tilt=raise?1.17-pi:i===40||i===43?1.05:i===3||i===12?-.48:
+     i===36||i===37 ? .62:i===7||i===24?-.72:i===45||i===11 ? .42:a.walk ? .22 : -.13;
+   ivoryProp(0,0,tilt+motion,1,Math.sin(tilt)+.13,true);
+   c.restore();return
+ }
  if(i>=32&&i<=35){
    c.save();c.rotate(angle);
    glint(0,11,0,12,5,'#59232c');glint(-1,10,0,10,1.25,'#fada87');
@@ -4241,7 +4403,7 @@ function fanOrbit(a,t,mix,front){
   const ang=t*4+j*pi/3,z=Math.sin(ang);
   if((z>0)!==front)continue;
   const r=224-101*smooth(t/.65)+69*smooth((t-.64)/.34),x=Math.cos(ang)*r,y=z*r*.34+7;
-  c.globalAlpha=mix*(.75+.2*z);glow(x,y,74,'#ff4d2080');paperFan(x,y,ang+pi/2,(.8+.25*z)*mix,.97,catOutfit(a.i)>=3?catOutfit(a.i):false)
+  c.globalAlpha=mix*(.75+.2*z);glow(x,y,74,'#ff4d2080');if(catBag)ivoryProp(x,y,ang-pi/2,(.8+.25*z)*mix,z);else paperFan(x,y,ang+pi/2,(.8+.25*z)*mix,.97,catOutfit(a.i)>=3?catOutfit(a.i):false)
  }
  c.restore()
 }
@@ -4300,7 +4462,9 @@ function spinFan(o){
    }
  }
  c.restore();c.rotate(angle);
- paperFan(0,25,0,o.lastFan?1.08:o.superMove?.82:.97,1,look>=3?look:false,.81*Math.sin(o.t*.265+o.volley));c.restore()
+ if(catBag)ivoryProp(0,25,pi,1,.9*Math.sin(o.t*.265+o.volley));
+ else paperFan(0,25,0,o.lastFan?1.08:o.superMove?.82:.97,1,look>=3?look:false,.81*Math.sin(o.t*.265+o.volley));
+ c.restore()
 }
 // Two-stage flaming elbow, vertical uppercut and linked aerial finale.
 // Only render into the layer on the correct side of the athlete.
@@ -7060,8 +7224,8 @@ function inspectDraw(){
  refreshCatButtons();
  const j=frameNo,id=seen;
  $('fighter').textContent=names[id];$('fighter').style.color=colors[id];$('cm').textContent=statureCm[id]+' CM';
- $('poseName').textContent=String(j+1).padStart(2,'0')+' / '+viewCount(id)+'　'+(id===3&&j<3?['持扇備戰','提踵移步','高位防禦'][j]:id===3&&j>=35?windNames[j-35]:id===3&&j===34?'回身展臂':viewPoses[j]||(id===3?['飛燕俯擊','月牙挑扇','櫻花飛扇','緋焰迴舞']:['飛踢','挑拳'])[j-30]||'招式');
- const g=$('compare').getContext('2d'),raw=j<3?restFrames[id][j]:actionFrames[id][j-3],f=id===3?catFrame(raw):raw;
+ $('poseName').textContent=String(j+1).padStart(2,'0')+' / '+viewCount(id)+'　'+(id===3&&j<3?[catBag?'提包備戰':'持扇備戰','提踵移步','高位防禦'][j]:id===3&&j>=35?(catBag?windNames[j-35].replace('持扇','提包').replace('展扇','提包').replace('扇','包'):windNames[j-35]):id===3&&j===34?'回身展臂':viewPoses[j]||(id===3?['飛燕俯擊','月牙挑扇','櫻花飛扇','緋焰迴舞']:['飛踢','挑拳'])[j-30]||'招式');
+ const g=$('compare').getContext('2d'),raw=j<3?restFrames[id][j]:actionFrames[id][j-3],f=id===3?catPropFrame(catFrame(raw)):raw;
  g.setTransform(1.5,0,0,1.5,0,0);
  g.imageSmoothingQuality='high';g.fillStyle='#101729';g.fillRect(0,0,1280,720);
  if(ok(art.night)){g.globalAlpha=.67;g.drawImage(art.night,0,0,1280,720);g.globalAlpha=1}
@@ -7116,6 +7280,7 @@ function inspectKey(e,down){
  e.preventDefault();if(e.repeat)return;
  if(e.code==='Escape')exitView();
  if(e.code==='KeyH'&&seen===3){nextCatSource();return}
+ if(e.code==='KeyO'&&seen===3){if(!e.repeat)changeCatProp();return}
  if(e.code==='KeyC'&&seen===3){changeCostume();return}
  if(e.code==='KeyW')$('switchView').click();
  if(e.code==='ArrowLeft'||e.code==='ArrowRight')moveView(e.code==='ArrowLeft'?-1:1);

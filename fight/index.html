@@ -324,7 +324,7 @@ button.cat-look:active{background:#422143}
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
-<div id="brand"> NIGHT CIRCUIT　/　17.1.5</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.1.6</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -3545,41 +3545,57 @@ function catHeadArt(t){
  return catLevel[key]=levels
 }
 const catTurn=[0,0,3,3,3,3,3,3,5,3,3,3,3,3,0,3,5,0,0,0,0,3,3,3,3,3,3,3,3,0,5,5,0,0,0,0,3,4,4,5,3,3,3,3,3,0,3,3];
-// The combat view uses the same head, hair, light and costume across the
-// ready sequence and the hand-keyed strike poses. Store each LOD once.
+// Keep the photographed chin, side locks and neck together. The window has
+// space behind the pivot for the full length of hair, even on the red dress.
 const catFightingCache=[];
-function catFocus(look){
- if(catFightingCache[look])return catFightingCache[look];
+function catFocus(look,tilted=false){
+ const key=look+(tilted?3:0);
+ if(catFightingCache[key])return catFightingCache[key];
  const sheet=art['cat-guard'+look+'-c'];if(!ok(sheet))return null;
- // Crown and silhouette already have an alpha edge. The internal seam
- // traces the collar rather than bisecting the chin, neck or fringe.
- const [x,y,cut]=[
-  [275,73,[142,135,165,145,176,142,194,148,208,161,225,169,220,159,237,169,245,155,249,137,255,119,269,123,274,146,285,161,283,154,299,163,284,138,292,115,316,102]],
-  [273,73,[146,134,165,149,185,146,202,154,213,164,209,153,224,162,229,157,235,143,246,119,259,122,259,148,272,161,272,150,289,160,278,134,282,116,308,100]],
-  [293,72,[160,122,189,143,210,135,229,153,238,166,235,152,247,165,259,157,267,137,275,116,288,119,290,151,301,165,300,152,317,164,305,144,298,132,307,110,332,96]]
- ][look];
- const layer=document.createElement('canvas');layer.width=layer.height=512;
- const g=layer.getContext('2d');g.translate(275,201);g.scale(3.22,3.22);g.translate(-x,-y);
- g.beginPath();g.moveTo(140,0);for(let i=0;i<cut.length;i+=2)g.lineTo(cut[i],cut[i+1]);
- g.lineTo(336,0);g.closePath();g.clip();g.imageSmoothingQuality='high';
- g.drawImage(sheet,138,1,202,173,138,1,202,173);
+ const [x,y,back,neck,tip]=[[275,73,163,242,277],[273,73,161,243,276],[293,72,195,265,295]][look];
+ const layer=document.createElement('canvas');layer.width=768;layer.height=576;
+ const g=layer.getContext('2d');g.translate(480,224);g.scale(3.22,3.22);g.translate(-x,-y);
+ g.imageSmoothingQuality='high';
+ // Bent, tapered outline for the locks on either side of the collar.
+ g.save();g.beginPath();g.moveTo(132,0);g.lineTo(338,0);g.lineTo(338,117);
+ g.lineTo(tip,123);g.quadraticCurveTo(tip-2,141,tip+9,155);
+ g.lineTo(tip+3,150);g.lineTo(tip+6,159);
+ g.quadraticCurveTo(tip-7,154,tip-13,141);
+ g.lineTo(tip-9,162);g.lineTo(neck-7,155);
+ g.lineTo(neck-14,170);g.lineTo(neck-18,164);
+ g.quadraticCurveTo(neck-29,176,back+33,161);
+ g.lineTo(back+22,155);g.lineTo(back+23,146);
+ g.quadraticCurveTo(back+16,138,back,141);
+ g.lineTo(back+3,136);g.lineTo(132,123);g.closePath();g.clip();
+ g.drawImage(sheet,130,1,210,175,130,1,210,175);
+ g.restore();
  g.globalCompositeOperation='destination-in';
- const ends=g.createLinearGradient(0,128,0,168);
- ends.addColorStop(0,'#fff');ends.addColorStop(.52,'#ffffffc9');ends.addColorStop(1,'#ffffff00');
- g.fillStyle=ends;g.fillRect(117,-7,267,208);
- const tile=s=>{const t=document.createElement('canvas');t.width=t.height=s;const r=t.getContext('2d');r.imageSmoothingQuality='high';r.drawImage(layer,0,0,s,s);return t};
- return catFightingCache[look]=[layer,tile(192),tile(96)]
+ const ends=g.createLinearGradient(0,129,0,look===2?159:161);
+ ends.addColorStop(0,'#fff');ends.addColorStop(.38,'#ffffffe8');ends.addColorStop(.8,'#ffffff54');ends.addColorStop(1,'#ffffff00');
+ g.fillStyle=ends;g.fillRect(110,-7,267,208);
+ // Feather only the hair tips. The crown and facial features retain native contrast.
+ const fade=(x1,y1,x2,y2)=>{
+   const m=g.createLinearGradient(x1,y1,x2,y2);
+   m.addColorStop(0,'#fff');m.addColorStop(.56,'#ffffff85');m.addColorStop(1,'#ffffff00');
+   g.fillStyle=m;g.fillRect(106,-10,270,220)
+ };
+ fade(back+36,116,back+24,139);
+ fade(tip-9,tilted?115:129,tip+3,tilted?125:150);
+ if(tilted)fade(tip-23,115,tip-20,128);
+ const tile=w=>{const t=document.createElement('canvas');t.width=w;t.height=w*.75;const r=t.getContext('2d');r.imageSmoothingQuality='high';r.drawImage(layer,0,0,w,w*.75);return t};
+ const levels=[layer,tile(288),tile(144)];levels.guard=true;
+ return catFightingCache[key]=levels
 }
 
 function catHeadState(fr){
- const n=fr.slot,look=fr.look,t=(fr.portrait||n===17)?catSource:[8,16,30,31,39].includes(n)?5:3,levels=t<3?catHeadArt(t):catFocus(look)||catHeadArt(t);
+ const n=fr.slot,look=fr.look,t=(fr.portrait||n===17)?catSource:[8,16,30,31,39].includes(n)?5:3,levels=t<3?catHeadArt(t):catFocus(look,n===8||n===16||n===42)||catHeadArt(t);
  const [x,y,q,tilt]=catFit[look][n];
  let size=q/.105*.85,dx=[-16.9,-16.9,-9,-1.1,-1,-1][t],dy=t<3?2.7:1.4;
  let roll=tilt+[-.032,-.018,-.06,.022,.016,.005][t];
  if(n===16||n===8){dx=-3;dy=3.7;size*=1.065}
  if(n===39){dx=-4;dy=1;roll-=.12}
  if(n===30||n===31){dx=-4;dy=3;size*=1.04;roll-=.05}
- if(n===42){dx=-4;dy=-16;size*=1.065;roll=-.28}
+ if(n===42){dx=-4;dy=-10;size*=1.065;roll=-.48}
  if(n===41){dx-=3;dy=1}
  if([14,29,45].includes(n)&&t<3){dx+=1.5;dy=1}
  if([21,22,23,24,25,26,27,28].includes(n)){dx-=1.5;dy+=1.1}
@@ -3589,10 +3605,45 @@ function catHeadState(fr){
  if(n===35)roll+=.067;
  if(n===2){dx-=2;roll+=.048}
  if(n===36||n===40||n===47)roll+=.055;
+ if(levels?.guard){
+   // Convert each atlas cell to the same eye-to-crown distance in stage units.
+   // Never rescale the body, weapon anchor, collision or photo portraits.
+   const {z,sy}=fr.figure,raw=size*z*sy*3.22/6.15;
+   const target=(n===42||n===16)?.425:.441;
+   size*=.10+.90*target/raw
+ }
  return {t,levels,x,y,size,roll,dx,dy}
 }
 function catBodyClip(ctx,fr){
- const p=catCut[fr.look+'-'+fr.slot],s=catHeadState(fr);
+ const s=catHeadState(fr);let p=catCut[fr.look+'-'+fr.slot];
+ // Keep the original moving ends and collar under the fixed facial landmarks.
+ // Contours live in source pixels around the eye pivot.
+ if(s.levels?.guard&&p){
+  if(fr.motionCut)p=fr.motionCut;
+  else{
+  const n=fr.slot;
+  if([7,14,19,30,36,37,38,39,44].includes(n)){
+   const edge=p[0],front=[];
+   for(let j=0;j<edge.length;j+=2)if(edge[j]>=-15)front.push([edge[j],edge[j+1]]);
+   if(front[0][1]>front[front.length-1][1])front.reverse();
+   const wind=n>=36&&n<=39;
+   const curve=[-136,-60,...front.flat(),-24,16,-32,-9];
+   if(wind)curve.push(-43,-3,-55,0,-95,4);
+   else for(let i=1;i<=24;i++){
+     const t=i/24,b=1-t;
+     curve.push(-32*b*b*b-3*41*b*b*t-3*45*b*t*t-110*t*t*t,
+       -9*b*b*b+3*14*b*b*t+3*19*b*t*t+28*t*t*t)
+   }
+   curve.push(-136,wind?2:24);p=[curve]
+  }else if(n===8){
+   p=[[-114,-52,46,-52,46,28,21,28,14,24,-26,22,-34,7,-37,3,-39,12,-40,23,-43,34,-51,45,-62,56,-80,63,-114,69]];
+  }else if(n===42){
+   p=[[-30,-19,-12,-20,7,-17,13,-10,18,-1,20,10,20,22,19,36,-3,36,-16,28,-25,9]];
+  }
+   fr.motionCut=p;
+  }
+ }
+
  if(!p||!s.levels)return null;
  const {x,y}=s,z=fr.figure.z;
  ctx.save();
@@ -3620,7 +3671,7 @@ function catFeaturePass(ctx,fr,z,s){
    ctx.lineTo(dd-4,bottom+26);ctx.lineTo(-100,bottom+35);ctx.closePath();ctx.clip()
  }
  // Fill the raised collar with soft occlusion under the jaw.
- if(n===42){
+ if(n===42&&!levels.guard){
    ctx.save();
    const detail=ctx.createLinearGradient(-26,-17,-9,-33);
    detail.addColorStop(0,'#281719');detail.addColorStop(.66,'#3d1c1b');detail.addColorStop(1,['#882831','#a45d23','#8b201d'][fr.look]);
@@ -3645,7 +3696,8 @@ function catFeaturePass(ctx,fr,z,s){
  if(lod>1.4){
    ctx.shadowColor='#210e2055';ctx.shadowOffsetY=lod*.65;ctx.shadowBlur=lod*1.4
  }
- ctx.drawImage(sheet,-275/6.15,-201/6.15,512/6.15,512/6.15);
+ if(levels.guard)ctx.drawImage(sheet,-480/6.15,-224/6.15,768/6.15,576/6.15);
+ else ctx.drawImage(sheet,-275/6.15,-201/6.15,512/6.15,512/6.15);
  ctx.restore()
 }
 // Keep hair hue and fastenings consistent as the jaw rotates toward a profile.
@@ -3726,11 +3778,29 @@ function modelY(fr,y){
  const line=waist*z*sy;
  return d<waist?d*z*sy-h:(d+fr[2]-fr[4])*(h-line)/(fr[4]-fr[2]-waist)
 }
+// Fade only the windward edge of the original locks. Draw to a cell-sized
+// surface once per costume and pose to avoid touching the stage or hitboxes.
+function catHairCell(fr,im){
+ if(fr.windCell)return fr.windCell;
+ const [,x,y,r,b]=fr,[u,v]=catFit[fr.look][fr.slot];
+ const tile=document.createElement('canvas');tile.width=r-x;tile.height=b-y;
+ const g=tile.getContext('2d');
+ g.drawImage(im,x,y,r-x,b-y,0,0,r-x,b-y);
+ const a=u-x,h=v-y;g.globalCompositeOperation='destination-out';
+ // Raise the edge near the crown, keep the loose ends from the motion plate.
+ const edge=g.createLinearGradient(a-42,h-2,a-36,h+16);
+ edge.addColorStop(0,'#fff');edge.addColorStop(.36,'#ffffffb5');edge.addColorStop(1,'#ffffff00');
+ g.fillStyle=edge;g.fillRect(0,0,a-21,b-y);
+ return fr.windCell=tile
+}
 function catFigure(ctx,fr,im){
  const [,x,y,right,base,axis,h]=fr,{sx,sy,waist,z}=fr.figure;
  const w=right-x,height=base-y,dx=(x-axis)*z;
  ctx.save();ctx.scale(sx,1);
  const head=catBodyClip(ctx,fr);
+ const wind=head?.levels.guard&&fr.slot>=36&&fr.slot<=39;
+ const ix=wind?0:x,iy=wind?0:y;
+ if(wind)im=catHairCell(fr,im);
  if(fr.catHoles){
    ctx.save();ctx.beginPath();ctx.rect(dx,-h,w*z,h);
    for(const [l,t,r,b] of fr.catHoles)ctx.rect((l-axis)*z,modelY(fr,t),(r-l)*z,modelY(fr,b)-modelY(fr,t));
@@ -3740,8 +3810,8 @@ function catFigure(ctx,fr,im){
    // A half-texel overlap prevents a hairline when GPU sampling lands
    // exactly on the join, including fractional mobile device pixels.
    const line=waist*z*sy;
-   ctx.drawImage(im,x,y,w,waist+.52,dx,-h,w*z,line+.52*z);
-   ctx.drawImage(im,x,y+waist-.52,w,height-waist+.52,dx,-h+line-.52*z,w*z,h-line+.52*z)
+   ctx.drawImage(im,ix,iy,w,waist+.52,dx,-h,w*z,line+.52*z);
+   ctx.drawImage(im,ix,iy+waist-.52,w,height-waist+.52,dx,-h+line-.52*z,w*z,h-line+.52*z)
  }else ctx.drawImage(im,x,y,w,height,dx,-h,w*z,h);
  if(fr.catHoles)ctx.restore();
  if(head){ctx.restore();catFeaturePass(ctx,fr,z,head)}ctx.restore()

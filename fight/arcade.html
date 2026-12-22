@@ -333,13 +333,100 @@ button.cat-look:active{background:#422143}
 .mobile #catKit button{height:clamp(31px,8.6vmin,41px);font-size:clamp(12px,2.7vmin,17px);gap:5px;padding:0 7px}
 .mobile #cab.upright #viewer footer{gap:12px;padding:0 22px}
 .mobile #cab.upright #viewer #viewProp{font-size:25px}
+/* 17.3 · Keep the field in game coordinates. Position each thumb target in CSS pixels. */
+.mobile #cab.widePlay::before {
+ content:"";position:fixed;inset:-12px;pointer-events:none;z-index:-1;
+ background:linear-gradient(#050b24a8,#090e23ad),var(--nc-scene,url('night.webp')) center/cover;
+ filter:blur(9px);
+}
+.mobile #cab.widePlay>canvas {box-shadow:0 0 32px #03061abc}
+.mobile #cab.widePlay:not(.upright) #touchPad .unit {opacity:1}
+.mobile #tools #morePad {display:none}
+.mobile #cab.widePlay #tools {
+ left:50%;right:auto;bottom:0;transform:translateX(-50%);border-radius:15px 15px 0 0;
+ width:max-content;max-width:98%;height:auto;gap:0;align-items:center;flex-wrap:wrap;
+ color:#ddecff;background:#070e20c9;border:1px solid #afd9ff45;border-bottom:0;
+}
+.mobile #cab.widePlay #tools:not(.trayOpen)>:not(#stop):not(#morePad){display:none!important}
+.mobile #cab.widePlay #tools button {display:block;font-size:13px;height:40px;padding:0 11px}
+.mobile #cab.widePlay #tools #morePad {display:flex;gap:4px;align-items:center;justify-content:center;width:48px;color:#b2eaff}
+.mobile #cab.widePlay #tools #morePad::before {content:"";width:4px;height:4px;background:currentColor;border-radius:50%;box-shadow:8px 0,-8px 0}
+.mobile #cab.widePlay #tools #morePad[aria-expanded=true]::before {content:"×";width:auto;height:auto;box-shadow:none;background:none;font-size:25px}
+.mobile #cab.widePlay #tools:not(.trayOpen) button {height:clamp(29px,8.2vmin,42px);padding:0 10px}
+.mobile #cab.widePlay #tools:not(.trayOpen) #stop {width:52px;font-size:0}
+.mobile #cab.widePlay #tools:not(.trayOpen) #stop::before {content:"";display:inline-block;width:4px;height:13px;border:solid currentColor;border-width:0 4px}
+.mobile #cab.widePlay #tools:not(.trayOpen) #morePad {border-left:1px solid #a2d6ff40;border-radius:0 14px 0 0}
+.mobile #cab.widePlay #tools.trayOpen {background:#071126f7;box-shadow:0 -5px 24px #01041275;padding:4px}
+.mobile #cab.widePlay #tools #touchStatus {margin:0 8px}
+#touchPad button svg {display:none}
+#touchPad:not(.split) .unit {height:calc(var(--u) * 223)}
+#touchPad:not(.split) .leftBank,#touchPad:not(.split) .rightBank {display:block;position:absolute;bottom:0}
+#touchPad:not(.split) .rightBank {width:calc(var(--u) * 237);pointer-events:none}
+#touchPad:not(.split) .leftBank {width:calc(var(--u) * 202);pointer-events:auto}
+#touchPad:not(.split) .strikes,#touchPad:not(.split) .combo {display:contents}
+#touchPad:not(.split) .stick {
+ position:absolute;left:calc(var(--u) * 8);bottom:calc(var(--u) * 6);
+ width:calc(var(--u) * 150);height:calc(var(--u) * 150);border:1.5px solid #a0eeffad;
+ background:radial-gradient(circle,#07122770 34%,#75d9ff61 35%,#0a1b3270 36%,#07142799 62%,#e0faff50 63%,#19406980 64%);
+ box-shadow:inset 0 0 18px #40bafb66,0 2px 7px #03061088;
+}
+#touchPad:not(.split) .stick svg {color:#c9f4ff}
+#touchPad:not(.split) .stick .lit {opacity:1;stroke:#ffdd6e;stroke-width:5px}
+#touchPad:not(.split) .stick i {
+ inset:28%;font-size:0;color:#bcf7ff;border:2px solid #acf3ffdb;
+ background:radial-gradient(circle at 42% 22%,#75d5f5,#19668ecf 45%,#082442ed 82%);
+ box-shadow:inset 0 0 0 3px #06375996,inset 0 1px 12px #bdffffcf,0 4px 10px #0009;
+}
+#touchPad:not(.split) .stick i::after {content:"";width:72%;height:72%;border:1px solid #e2fcff55;border-radius:50%}
+#touchPad:not(.split) .stick.active {border-color:#7bedff;box-shadow:inset 0 0 19px #24c6ff6b,0 0 12px #18caff64}
+#touchPad:not(.split) .stick.active i {border-color:#e6ffff;box-shadow:0 0 17px #69eaff}
+#touchPad:not(.split) .unit button[data-keys] {
+ --neon:#bbeeff;--shade:#2d557b;--deep:#091632;
+ display:flex;position:absolute;align-items:center;justify-content:center;flex-direction:column;
+ pointer-events:auto;bottom:calc(var(--u) * var(--b));right:calc(var(--u) * var(--x));
+ width:calc(var(--u) * var(--d));height:calc(var(--u) * var(--d));
+ border-radius:50%;border:1.5px solid var(--neon);color:#f5f9ff;
+ background:radial-gradient(ellipse at 50% 104%,var(--shade),transparent 62%),linear-gradient(155deg,var(--shade),var(--deep) 56%);
+ box-shadow:inset 0 0 0 3px #07122987,inset 0 1px 6px var(--neon),0 2px 5px #02051499;
+ font-size:clamp(11px,calc(var(--u) * 13),17px);line-height:1.12;font-weight:900;
+ text-shadow:0 1px 2px #030619;
+}
+#touchPad:not(.split) .unit button[data-keys]::after {content:"";position:absolute;inset:-4px;border-radius:50%}
+#touchPad:not(.split) .unit .leftBank button[data-keys] {right:auto;left:calc(var(--u) * var(--x))}
+#touchPad:not(.split) .unit button svg {display:block;color:var(--neon);width:44%;height:41%;margin-bottom:2%;overflow:visible}
+#touchPad:not(.split) .unit .strikes button[data-keys] {font-size:clamp(12px,calc(var(--u) * 15),19px)}
+#touchPad:not(.split) .unit button[data-keys="4"] {
+ --x:7;--b:6;--d:99;--neon:#ffedab;--shade:#c17e24ec;--deep:#623310e6;
+ border:2px solid #ffdf83;color:#fff7cf;font-size:clamp(16px,calc(var(--u) * 19),24px);
+ box-shadow:0 0 0 3px #ffd66547,0 2px 12px #07050aea,inset 0 0 0 4px #68330a88,inset 0 0 14px #ffdd7f;
+}
+#touchPad:not(.split) .unit .strikes button[data-keys="4"] {font-size:clamp(16px,calc(var(--u) * 19),24px)}
+#touchPad:not(.split) .unit button[data-keys="5"] {--x:116;--b:3;--d:72}
+#touchPad:not(.split) .unit button[data-keys="6"] {--x:94;--b:95;--d:72;--neon:#8ef7ff;--shade:#1979a6da;--deep:#0b2343e0}
+#touchPad:not(.split) .unit button[data-keys="7"] {--x:4;--b:116;--d:72}
+#touchPad:not(.split) .unit button[data-keys="5"],#touchPad:not(.split) .unit button[data-keys="7"] {--neon:#ffbfac;--shade:#a44749df;--deep:#411226e8}
+#touchPad:not(.split) .unit button[data-keys="67"] {--x:177;--b:75;--d:56}
+#touchPad:not(.split) .unit button[data-keys="456"] {--x:157;--b:156;--d:58;--neon:#f2c0ff;--shade:#94479ad9;--deep:#361949e6}
+#touchPad:not(.split) .unit button[data-keys="45"] {--x:142;--b:123;--d:60}
+#touchPad:not(.split) .unit button[data-keys="8"] {--x:37;--b:165;--d:56}
+#touchPad:not(.split) .unit button[data-keys].on {transform:scale(.94);color:#fff;box-shadow:inset 0 0 26px var(--neon),0 0 16px var(--neon);border-color:white}
+/* Each local player keeps a full bank. Leave the bottom center dock free. */
+.mobile #cab.widePlay #touchPad.split .unit {width:calc(50% - var(--edge) - 56px)}
+.mobile #cab.widePlay #touchPad.split button:not(.on),.mobile #cab.widePlay #touchPad.split .stick:not(.active){opacity:.78}
+.mobile #cab.widePlay #touchPad.split .leftBank,.mobile #cab.widePlay #touchPad.split .rightBank{width:min(var(--pad),49%)}
+.mobile #cab.widePlay #touchPad:not(.split) .unit button[data-keys]:not(.on){opacity:.89}
+.mobile #cab.widePlay #touchPad:not(.split) .unit .combo button[data-keys]:not(.on){opacity:.83}
+.mobile #cab.widePlay #touchPad:not(.split) .unit button[data-keys="4"]:not(.on){opacity:.96}
+.mobile #cab.widePlay #tools.trayOpen {top:17%;bottom:auto;border:1px solid #b4dff84f;border-radius:14px}
+#touchPad:not(.split) .stick i::after {position:absolute;top:13%;left:13%}
+.mobile #cab.widePlay #tools.trayOpen button {font-size:13px;padding:0 clamp(8px,1.4vw,15px);min-width:44px;height:44px}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.2.20</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.3.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -7981,7 +8068,7 @@ function installTouch(){
  root.append(pad,hintBox);
  const poster=document.createElement('div');poster.id='poster';
  poster.append($('home').querySelector('.title'));$('home').prepend(poster);
- $('settings').insertAdjacentHTML('beforeend','<div id="phoneTip"><b>左手滑方向・右手按拳腳</b>　橫放可放大擂台</div>');
+ $('settings').insertAdjacentHTML('beforeend','<div id="phoneTip"><b>左手滑方向・右手按拳腳</b>　橫放自動滿版</div>');
  $('pauseBox').insertAdjacentHTML('beforeend','<div id="audioRow"></div>');
  $('audioRow').append($('musicFight'),$('audio'));
  $('tools').insertAdjacentHTML('afterbegin','<span id="touchStatus" hidden></span><span id="training"><button id="guardBtn">木人防禦</button><button id="drillBtn">練反擊</button><button id="resetBtn">重置</button></span>');
@@ -7996,59 +8083,110 @@ function installTouch(){
   }
  },{passive:false});
  // Keep the controls in the same fullscreen element as the canvas. Some mobile
- // browsers only permit fullscreen video, so offer a reversible compact layout.
+ // browsers only permit fullscreen video. Layout never depends on permission.
  $('tools').insertAdjacentHTML('beforeend','<button id="fightFull">全螢幕</button>');
  root.insertAdjacentHTML('beforeend','<div id="fullHint" role="status" hidden></div>');
  const docEl=document.documentElement,orientation=globalThis.screen?.orientation;
  const nativeFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
- let compact=false,hintTimer,changing=false;
+ let hintTimer,changing=false;
  function fullHint(message){
   clearTimeout(hintTimer);
   $('fullHint').textContent=message;$('fullHint').hidden=!message;
   if(message)hintTimer=setTimeout(()=>$('fullHint').hidden=true,3600)
  }
  function syncFull(){
-  if(nativeFull())compact=false;
-  const on=!!nativeFull()||compact;
-  if(!on)fullHint('');
+  const on=!!nativeFull();
+  if(on)fullHint('');
   for(const id of ['full','fightFull']){
-   $(id).textContent=compact?'退出放大':on?'退出全螢幕':'全螢幕';
+   $(id).textContent=on?'退出全螢幕':'全螢幕';
    $(id).setAttribute('aria-pressed',on)
   }
   update(true)
  }
- $('full').onclick=$('fightFull').onclick=async()=>{
+ // One native request per landscape session. Rotation alone can always fit the
+ // field, even on browsers that only accept a request in a user gesture.
+ const tools=$('tools');
+ tools.insertAdjacentHTML('beforeend','<button id="morePad" type="button" aria-label="更多操作" aria-expanded="false"></button>');
+ const more=$('morePad');
+ function tray(show){
+  tools.classList.toggle('trayOpen',show);
+  more.setAttribute('aria-expanded',String(show));
+  more.setAttribute('aria-label',show?'收起操作列':'更多操作')
+ }
+ more.onclick=()=>tray(!tools.classList.contains('trayOpen'));
+ tools.addEventListener('click',e=>{if(!more.contains(e.target))tray(false)});
+ root.addEventListener('pointerdown',e=>{if(tools.classList.contains('trayOpen')&&!tools.contains(e.target))tray(false)},true);
+ const landscape=()=>root.clientWidth>root.clientHeight;
+ const standalone=()=>navigator.standalone||globalThis.matchMedia?.('(display-mode: standalone), (display-mode: fullscreen)').matches;
+ let tried=false,previousWide=landscape(),userExited=false,wasFull=false;
+ function requestWide(){
+  if(!landscape()||tried||userExited||changing||nativeFull()||standalone()||document.hidden)return;
+  if(!docEl.requestFullscreen&&!docEl.webkitRequestFullscreen)return;
+  tried=true;
+  toggleFull(true)
+ }
+ function rotateFit(){
+  const next=landscape();
+  if(previousWide===next)return;
+  previousWide=next;tried=false;
+  if(next&&navigator.userActivation?.isActive)requestWide()
+ }
+ root.addEventListener('click',e=>{
+  if(e.target.closest('#play,#tryNow,#seeCombo,#lockPick,#again,#modes button,#select button,#catKit button'))requestWide()
+ },true);
+ // A first press after rotating during a round also works when touchstart is
+ // prevented. Wait for the final finger so entry never interrupts a held key.
+ root.addEventListener('pointerup',e=>{
+  if(points.size||e.target.closest('button:not([data-keys]),a,input,#tools,.shade'))return;
+  if(screen==='fight'||screen==='menu')requestWide()
+ });
+ $('full').onclick=$('fightFull').onclick=()=>toggleFull(false);
+ async function toggleFull(auto){
   if(changing)return;
   changing=true;
   try{
    if(nativeFull()){
+    userExited=true;
     try{orientation?.unlock?.()}catch{}
-    await (document.exitFullscreen||document.webkitExitFullscreen).call(document);
-   }else if(compact)compact=false;
-   else{
+    await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+   }else{
+    if(!auto)userExited=false;
     try{
      if(docEl.requestFullscreen)await docEl.requestFullscreen({navigationUI:'hide'});
      else if(docEl.webkitRequestFullscreen)await docEl.webkitRequestFullscreen()
-    }catch{} // The browser may reject an otherwise supported request.
-    compact=!nativeFull();
-    if(compact){
+    }catch{}
+    if(auto)return;
+    if(!nativeFull()){
      const ios=/iPhone|iPad|iPod|Mac/i.test(navigator.platform+' '+navigator.userAgent);
      const tip=ios&&!navigator.standalone?' Safari 可用「分享」加入主畫面後開啟。':'';
-     fullHint('已放大至可用畫面。'+(root.clientHeight>root.clientWidth?'請將裝置橫放。':'')+tip)
+     fullHint('瀏覽器未開啟全螢幕，已填滿可用畫面。'+(!landscape()?'請將裝置橫放。':'')+tip)
     }else{
-     if(root.clientHeight>root.clientWidth)fullHint('請將裝置橫放');
-     // Do not block the exit button while the orientation request is pending.
+     if(!landscape())fullHint('請將裝置橫放');
      try{orientation?.lock?.('landscape').catch(()=>{})}catch{}
     }
    }
-  }catch{fullHint('請用系統的返回鍵退出全螢幕')}
-  finally{changing=false;syncFull()}
- };
- for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,syncFull);
+  }catch{if(!auto)fullHint('請用系統的返回鍵退出全螢幕')}
+  finally{changing=false;if(!auto||nativeFull())syncFull()}
+ }
+ function changedFull(){
+  if(wasFull&&!nativeFull()){userExited=true;fullHint('')}
+  wasFull=!!nativeFull();
+  syncFull()
+ }
+ for(const event of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(event,changedFull);
  for(const [id,code] of [['guardBtn','KeyG'],['drillBtn','KeyT'],['resetBtn','KeyR']]){
   $(id).onclick=()=>keyboard({code,preventDefault(){}},true)
  }
- const btn=(keys,label)=>'<button type="button" data-keys="'+keys+'">'+label+'</button>';
+ // A short, bold silhouette stays readable on a 50 px shortcut.
+ const punch='<path fill="currentColor" d="M8 7q0-3 3-2l1 1q1-4 4-2l1 2q3-3 5 1l1 2q4-1 4 3v5l-3 6H11L6 17q-2-4 2-5l6 1q1 2-2 3l-2 .3 2 4 1.4-.7-1-2q4-1 3-5l-7-2Z"/><path d="M11 26h13v2H11z" fill="currentColor"/><path d="M12 6v4m5-4v5m5-3v4" stroke-width="1.5" stroke="#1a1428" opacity=".6"/>';
+ const kick='<path fill="currentColor" d="M4 21 14 12l6 7-9 9zM16 10l5-6 4 4-1 5 6 6q1 4-4 4l-5-4z"/><path d="m22 6 5 4-1 3 5 5" stroke="currentColor" stroke-width="1.5" fill="none"/>';
+ const rush='<path d="M1 6h6M2 10h3M0 14h3" stroke-width="2" stroke="currentColor" stroke-linecap="round"/>';
+ const glyph={4:punch,5:kick,6:rush+punch,7:rush+kick,
+  8:'<path d="M16 3 27 7v7Q27 23 16 29 5 23 5 14V7Z" fill="none" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="m21 8-11 9h5l-2 7 9-10h-5z"/>',
+  45:'<path d="M27 13A11 11 0 1 0 25 23M7 20q4 5 12 0l6-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="currentColor" d="m30 7-2 10-9-5z"/><circle cx="14" cy="13" r="4.5" fill="currentColor"/>',
+  67:'<path fill="currentColor" d="m7 4 9 12L7 28h6l9-12-9-12Zm10 0 9 12-9 12h5l9-12-9-12ZM1 14h9v4H1z"/>',
+  456:'<path fill="currentColor" fill-rule="evenodd" d="m16 0 4 10 10-6-5 10 7 4-10 3 1 10-7-6-9 6 2-10-9-4 8-4-6-9 11 6zm0 10-6 7 6 5 6-5z"/>'};
+ const btn=(keys,label)=>'<button type="button" data-keys="'+keys+'"><svg aria-hidden="true" viewBox="0 0 32 32">'+glyph[keys]+'</svg>'+label+'</button>';
  const banks=[0,1].map(i=>{
   const bank=document.createElement('div');
   bank.className='unit';bank.dataset.side=i;
@@ -8075,11 +8213,22 @@ function installTouch(){
  }
  function slide(s,e){
   const x=e.clientX-s.x,y=e.clientY-s.y,m=Math.hypot(x,y)/s.r;
-  const theta=Math.atan2(y,x),a=Math.round(theta/(Math.PI/4)),v=[];
-  if(m>.22){
-   const dx=Math.round(Math.cos(a*Math.PI/4)),dy=Math.round(Math.sin(a*Math.PI/4));
+  const theta=Math.atan2(y,x),step=Math.PI/4,v=[];
+  let a=null;
+  if(m>(s.split?.22:s.sector==null?.18:.12)){
+   a=Math.round(theta/step);
+   // A three-degree margin avoids flutter on a diagonal. Still allow a direct
+   // direction change in one sample for rapid quarter-circle commands.
+   if(!s.split&&s.sector!=null&&Math.cos(theta-s.sector*step)>Math.cos(step/2+.052))a=s.sector;
+   const dx=Math.round(Math.cos(a*step)),dy=Math.round(Math.sin(a*step));
    if(dx)v.push(dx<0?1:3);if(dy)v.push(dy<0?0:2)
   }
+  if(!s.split&&a!==s.sector){
+   s.mark?.classList.remove('lit');
+   s.mark=a===null?null:s.el.firstElementChild.children[(a+10)%8];
+   s.mark?.classList.add('lit')
+  }
+  s.sector=a;
   const f=.54/Math.max(1,m);
   s.el.lastElementChild.style.transform='translate('+x*f+'px,'+y*f+'px)';
   change(s,v)
@@ -8087,7 +8236,7 @@ function installTouch(){
  function endPoint(id,release=true){
   const s=points.get(id);if(!s)return;points.delete(id);
   if(release)change(s,[]);
-  if(s.dir){s.el.lastElementChild.style.transform='';s.el.classList.remove('active')}
+  if(s.dir){s.mark?.classList.remove('lit');s.el.style.transform='';s.el.lastElementChild.style.transform='';s.el.classList.remove('active')}
   else if(![...points.values()].some(p=>p.el===s.el))s.el.classList.remove('on')
  }
  function clear(send=false){
@@ -8095,15 +8244,27 @@ function installTouch(){
   for(const a of counts)a.fill(0)
  }
  pad.addEventListener('pointerdown',e=>{
-  const el=e.target.closest('.stick,[data-keys]');if(!el||!playable()||e.button!==0)return;
+  const split=pad.classList.contains('split');
+  const el=e.target.closest('.stick,[data-keys]')||(!split&&e.target.closest('.leftBank')?.querySelector('.stick'));
+  if(!el||!playable()||e.button!==0)return;
   e.preventDefault();
   const dir=el.classList.contains('stick'),side=+el.closest('.unit').dataset.side;
   if(dir&&[...points.values()].some(p=>p.el===el))return;
-  const s={el,side,dir,keys:[]};
+  const s={el,side,dir,split,sector:null,keys:[]};
   points.set(e.pointerId,s);el.setPointerCapture(e.pointerId);
   if(dir){
    const b=el.getBoundingClientRect();
    Object.assign(s,{x:b.left+b.width/2,y:b.top+b.height/2,r:b.width/2});
+   if(!split){
+    const dx=e.clientX-s.x,dy=e.clientY-s.y,d=Math.hypot(dx,dy)/s.r;
+    // Instant ring taps still dash. A loose start off the ring creates a
+    // temporary neutral origin. Limit the visible drift away from the corner.
+    if(d>1||d<.23){
+     s.x=e.clientX;s.y=e.clientY;
+     const k=Math.min(1,.40/Math.max(.001,d));
+     el.style.transform='translate('+clamp(dx*k,-s.r*.16,s.r*.4)+'px,'+clamp(dy*k,-s.r*.4,s.r*.16)+'px)'
+    }
+   }
    el.classList.add('active');slide(s,e)
   }else{el.classList.add('on');change(s,[...el.dataset.keys].map(Number))}
  });
@@ -8125,7 +8286,9 @@ function installTouch(){
   clear(true);
   const w=root.clientWidth,h=root.clientHeight;
   if(!w||!h)return;
-  const tall=h>w,small=h<350||w<360,wide=!!(compact||nativeFull())&&!tall&&mode!==1&&screen==='fight'&&w>=520;
+  const tall=h>w,small=h<350||w<360,wide=w>h&&screen==='fight';
+  rotateFit();
+  if(!wide||paused||book||net.selecting)tray(false);
   if((!tall&&root.classList.contains('upright'))||(screen==='fight'&&root.classList.contains('titleScreen')))fullHint('');
   const bar=clamp(Math.round(h*(wide?.08:.10)),32,48),row=clamp(Math.round(h*(tall?.063:.097)),30,50);
   const gap=clamp(Math.round(h*.018),6,16);
@@ -8148,11 +8311,12 @@ function installTouch(){
    const size=Math.floor(Math.min(tall?w*.432:dual?w*.202:w*.194,tall?(dual?free*.235:free*.36):dual?free*.33:free*.436,204));
    const gapH=tall?Math.max(0,free-2*edge-size*1.33*(dual?2:1)-(dual?10:0)-w*.5625):0;
    const py=tall?bar+edge+gapH*.24:(wide?0:bar)+clamp(h*.035,6,16);
-   touchMetersHigh=!tall&&!dual&&!showcase;
+   touchMetersHigh=!tall&&!showcase;
    css('padY',Math.round(py));css('pad',size);
+   css('u',Math.min(1.24,(w-2*edge)/(tall?446:590),tall?size*1.33/223:h/367));
    pad.classList.toggle('split',dual);pad.classList.toggle('stack',tall);
-   // The lowest training and demo HUD sits at y=660. Fit it above the toolbar.
-   const stageH=tall?h-py-size*1.33*(dual?2:1)-(dual?10:0)-edge:dual?free-size*1.33-5:wide?Math.min(h,free*720/664):free+9;
+   // In landscape the narrow center dock fits beneath the training text.
+   const stageH=tall?h-py-size*1.33*(dual?2:1)-(dual?10:0)-edge:wide?h:free+9;
    fit=Math.min(w/1280,Math.max(70,stageH)/720);
    cy=tall?Math.max(fit*360,fit*360+gapH*.27+edge*.45):stageH/2;
    hintBox.hidden=!tall||dual||gapH<90||screen!=='fight'||!!showcase;
@@ -8176,7 +8340,7 @@ function installTouch(){
    $('guardBtn').setAttribute('aria-pressed',!!dummy);
    $('guardBtn').textContent=dummy?'取消防禦':'木人防禦';
    $('reel').textContent=demo?'停止示範':'示範';$('speed').textContent=showcase?.half?'原速':'半速';
-   $('phoneTip').innerHTML=mode===1?'<b>兩組手把</b>　橫放左右分區，直放上下分區':'<b>左手滑方向・右手按拳腳</b>　橫放可放大擂台';
+   $('phoneTip').innerHTML=mode===1?'<b>兩組手把</b>　橫放左右分區，直放上下分區':'<b>左手滑方向・右手按拳腳</b>　橫放自動滿版';
    $('touchStatus').hidden=!net.active||!active
   }
   if(net.active&&active){
@@ -8185,7 +8349,7 @@ function installTouch(){
   }
  }
  addEventListener('resize',()=>update(true));
- addEventListener('orientationchange',()=>clear(true));
+ addEventListener('orientationchange',()=>{clear(true);requestAnimationFrame(()=>update(true))});
  if(globalThis.ResizeObserver)new ResizeObserver(()=>update(true)).observe(root);
  syncFull();
  return {clear,update}

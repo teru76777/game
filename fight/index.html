@@ -359,10 +359,10 @@ button.cat-look:active{background:#422143}
 .mobile #cab.widePlay #tools.trayOpen {background:#071126f7;box-shadow:0 -5px 24px #01041275;padding:4px}
 .mobile #cab.widePlay #tools #touchStatus {margin:0 8px}
 #touchPad button svg {display:none}
-#touchPad:not(.split) .unit {height:calc(var(--u) * 223)}
+#touchPad:not(.split) .unit {height:calc(var(--u) * 172)}
 #touchPad:not(.split) .leftBank,#touchPad:not(.split) .rightBank {display:block;position:absolute;bottom:0}
-#touchPad:not(.split) .rightBank {width:calc(var(--u) * 237);pointer-events:none}
-#touchPad:not(.split) .leftBank {width:calc(var(--u) * 202);pointer-events:auto}
+#touchPad:not(.split) .rightBank {width:calc(var(--u) * 224);pointer-events:none}
+#touchPad:not(.split) .leftBank {width:calc(var(--u) * 176);pointer-events:auto}
 #touchPad:not(.split) .strikes,#touchPad:not(.split) .combo {display:contents}
 #touchPad:not(.split) .stick {
  position:absolute;left:calc(var(--u) * 8);bottom:calc(var(--u) * 6);
@@ -395,19 +395,6 @@ button.cat-look:active{background:#422143}
 #touchPad:not(.split) .unit .leftBank button[data-keys] {right:auto;left:calc(var(--u) * var(--x))}
 #touchPad:not(.split) .unit button svg {display:block;color:var(--neon);width:44%;height:41%;margin-bottom:2%;overflow:visible}
 #touchPad:not(.split) .unit .strikes button[data-keys] {font-size:clamp(12px,calc(var(--u) * 15),19px)}
-#touchPad:not(.split) .unit button[data-keys="4"] {
- --x:8;--b:8;--d:92;--neon:#ffedab;--shade:#c17e24ec;--deep:#623310e6;
- border:2px solid #ffdf83;color:#fff7cf;font-size:clamp(16px,calc(var(--u) * 19),24px);
- box-shadow:0 0 0 3px #ffd66547,0 2px 12px #07050aea,inset 0 0 0 4px #68330a88,inset 0 0 14px #ffdd7f;
-}
-#touchPad:not(.split) .unit .strikes button[data-keys="4"] {font-size:clamp(16px,calc(var(--u) * 19),24px)}
-#touchPad:not(.split) .unit button[data-keys="5"] {--x:112;--b:8;--d:68}
-#touchPad:not(.split) .unit button[data-keys="6"] {--x:94;--b:92;--d:68;--neon:#8ef7ff;--shade:#1979a6da;--deep:#0b2343e0}
-#touchPad:not(.split) .unit button[data-keys="7"] {--x:10;--b:114;--d:68}
-#touchPad:not(.split) .unit button[data-keys="5"],#touchPad:not(.split) .unit button[data-keys="7"] {--neon:#ffbfac;--shade:#a44749df;--deep:#411226e8}
-#touchPad:not(.split) .unit button[data-keys="67"] {--x:176;--b:118;--d:56}
-#touchPad:not(.split) .unit button[data-keys="456"] {--x:180;--b:194;--d:50;--neon:#f2c0ff;--shade:#94479ad9;--deep:#361949e6}
-#touchPad:not(.split) .unit button[data-keys="45"] {--x:146;--b:150;--d:54}
 #touchPad:not(.split) .unit button[data-keys].on {transform:scale(.94);color:#fff;box-shadow:inset 0 0 26px var(--neon),0 0 16px var(--neon);border-color:white}
 /* Each local player keeps a full bank. Leave the bottom center dock free. */
 .mobile #cab.widePlay #touchPad.split .unit {width:calc(50% - var(--edge) - 56px)}
@@ -419,17 +406,13 @@ button.cat-look:active{background:#422143}
 .mobile #cab.widePlay #tools.trayOpen {top:17%;bottom:auto;border:1px solid #b4dff84f;border-radius:14px}
 #touchPad:not(.split) .stick i::after {position:absolute;top:13%;left:13%}
 .mobile #cab.widePlay #tools.trayOpen button {font-size:13px;padding:0 clamp(8px,1.4vw,15px);min-width:44px;height:44px}
-.move em.quick {font-style:normal;font-weight:900;font-size:.86em;color:#a8ffd0;margin-left:10px;white-space:nowrap}
 /* One-tap specials. The small line always names the move about to come out. */
 #touchPad button.skill b {font-weight:900}
 #touchPad button.skill small {font-size:.68em;font-weight:700;white-space:nowrap;opacity:.95}
-#touchPad.split .rightBank .combo {grid-template-columns:repeat(4,1fr);gap:3%}
-#touchPad.split .leftBank .combo {grid-template-columns:1fr}
-#touchPad.split button.spent {opacity:.3!important}
+#touchPad.split .rightBank .combo {grid-template-columns:1fr}
+#touchPad.split .leftBank .combo {visibility:hidden}
 #touchPad.split button.skill small {display:none}
 #touchPad.split .rightBank .combo button {font-size:clamp(10px,calc(var(--pad)*.078),15px);padding:0}
-#touchPad:not(.split) .unit button[data-keys="9"] {--x:190;--b:30;--d:68;--neon:#a8ffd0;--shade:#1d8a63e6;--deep:#06352bec}
-#touchPad:not(.split) .unit button[data-keys="a"] {--x:96;--b:184;--d:60;--neon:#ffe08a;--shade:#b3471fe6;--deep:#45130cec}
 #touchPad:not(.split) .unit button.skill[data-keys] {font-size:clamp(12px,calc(var(--u) * 15),19px);line-height:1.2}
 #touchPad button.skill.dry {filter:saturate(.25) brightness(.72)}
 .mobile #cab.widePlay #touchPad:not(.split) .unit .combo button.skill[data-keys]:not(.on) {opacity:.96}
@@ -445,16 +428,25 @@ button.cat-look:active{background:#422143}
 #touchPad.arrows .stick .lit .key {fill:#2f9fd0;stroke:#fff}
 #touchPad.arrows .stick .lit .tip {fill:#fff}
 #touchPad.arrows .stick .lit .dot {fill:#ffdd6e}
-#touchPad.arrows:not(.split) .stick {left:0;bottom:0;width:calc(var(--u) * 172);height:calc(var(--u) * 172)}
-#touchPad.arrows:not(.split) .unit button[data-keys="45"] {--x:150;--b:158}
+#touchPad.arrows:not(.split) .stick {left:0;bottom:0;width:calc(var(--u) * 154);height:calc(var(--u) * 154)}
 .mobile #cab:not(.fighting) #padMode {display:none!important}
+/* Four buttons in reach of one thumb. The super joins them when a bar is ready. */
+#touchPad:not(.split) .unit button[data-keys="p"] {--x:8;--b:8;--d:84;--neon:#ffedab;--shade:#c17e24ec;--deep:#623310e6;border:2px solid #ffdf83;color:#fff7cf}
+#touchPad:not(.split) .unit button[data-keys="k"] {--x:103;--b:9;--d:66;--neon:#ffbfac;--shade:#a44749df;--deep:#411226e8}
+#touchPad:not(.split) .unit button[data-keys="9"] {--x:79;--b:91;--d:66;--neon:#a8ffd0;--shade:#1d8a63e6;--deep:#06352bec}
+#touchPad:not(.split) .unit button[data-keys="e"] {--x:8;--b:112;--d:56}
+#touchPad:not(.split) .unit button[data-keys="a"] {--x:164;--b:72;--d:58;--neon:#ffe08a;--shade:#b3471fe6;--deep:#45130cec}
+#touchPad:not(.split) .unit .strikes button[data-keys="p"] {font-size:clamp(18px,calc(var(--u) * 23),28px)}
+#touchPad:not(.split) .unit .strikes button[data-keys="k"] {font-size:clamp(15px,calc(var(--u) * 18),22px)}
+.mobile #cab.widePlay #touchPad:not(.split) .unit .strikes button[data-keys]:not(.on) {opacity:.8}
+.mobile #cab.widePlay #touchPad.arrows .stick:not(.active) {opacity:.68}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.5.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.6.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -757,7 +749,7 @@ function drawGuide(){
   const id=fighterId(i),p=mode===1||mode===3?i:0;
   const opposite=i&&p===0&&hero===rival;
   const face=(live?actors[p].f:p?-1:1)*(opposite?-1:1);
-  const k=touchMode?touchNames:keys[p].map(keyName),[up,left,down,right,lp,lk,hp,hk]=k;
+  const k=touchMode?[...touchNames.slice(0,4),'拳','腳','拳','腳']:keys[p].map(keyName),[up,left,down,right,lp,lk,hp,hk]=k;
   const f=face===1?right:left,b=face===1?left:right;
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
@@ -765,20 +757,26 @@ function drawGuide(){
    const text=id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','近身八擊・爆氣十擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
    let atk=[k[4+type],k[6+type]].map(n=>'<kbd class="atk">'+n+'</kbd>').join('或');
-   // Touch rows lead with the one-tap route. Healing keeps its motion only.
-   const easy=touchMode&&['直接按','↓','↙','←','→','直接按','→',id===3?'空中或↘':'↘'][j];
-   const quick=easy?'<em class="quick">'+(face===1?easy:easy.replace(/[←→↘↙]/g,d=>({'←':'→','→':'←','↘':'↙','↙':'↘'})[d]))+(easy==='直接按'?'':' ＋ ')+(j===5||j===6?'超必':'招式')+'</em>':'';
-   return '<div class="move'+(j===5||j===6?' super':'')+'"><span>'+moveNames[id][j]+quick+'<i>'+text+'</i></span><b>'+seq+' + '+atk+'</b></div>'
+   // Touch rows show the one-tap route. Healing is the only drawn motion.
+   const easy=touchMode&&['','↓','↙','←','→','','→','↘'][j];
+   const key=d=>'<kbd>'+(face===1?d:d.replace(/[←→↘↙]/,e=>({'←':'→','→':'←','↘':'↙','↙':'↘'})[e]))+'</kbd>';
+   if(touchMode)return '<div class="move'+(j===5||j===6?' super':'')+'"><span>'+moveNames[id][j]+'<i>'+text.replace('按住拳','按住')+'</i></span><b>'+
+     (j===8?key('↓')+key('↓')+' + <kbd class="atk">拳</kbd>':(easy?key(easy)+' + ':'')+'<kbd class="atk">'+(j===5||j===6?'超必':'招式')+'</kbd>')+'</b></div>';
+   return '<div class="move'+(j===5||j===6?' super':'')+'"><span>'+moveNames[id][j]+'<i>'+text+'</i></span><b>'+seq+' + '+atk+'</b></div>'
   }).join('');
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
-  let basics=(touchMode?'':line([['輕拳',lp],['重拳',hp],['輕腳',lk],['重腳',hk]]))+
+  let basics=touchMode?
+  line([['站防',b],['蹲防',down+'+'+b],['跑步',f+' '+f],['後跳',b+' '+b],['跳躍',up]])+
+  line([['重拳',f+'／'+b+' + 拳'],['重腳',b+' + 腳'],['蹲下重攻擊','斜下 + 拳／腳']])+
+  line([['翻滾','翻滾'],['吹飛',f+' + 翻滾'],['防禦反擊 1氣','防禦中按反擊'],['爆氣 1氣',b+' + 超必']])+
+  line([[throwNames[id],f+'／'+b+' + 拳'],['大跳',down+'　'+up+'+'+f]]):(line([['輕拳',lp],['重拳',hp],['輕腳',lk],['重腳',hk]]))+
   line([['站防',b],['蹲防',down+'+'+b],['跑步',f+' '+f],['後跳',b+' '+b],['跳躍',up]])+
   line([['翻滾',lp+'+'+lk],['防禦反擊 1氣',touchMode?'反擊':keyName(counterKey(p))],['吹飛',hp+'+'+hk],['爆氣',lp+'+'+lk+'+'+hp]])+
   line([[throwNames[id],f+'／'+b+' + '+hp+'／'+hk],['大跳',down+'　'+up+'+'+f]]);
-  return '<section class="'+(['blue','red','gold','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'搖桿':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+styles[id].keys.map(v=>k[v+4]).join(' › ')+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
+  return '<section class="'+(['blue','red','gold','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML='<b>「招式」鍵一鍵出招：</b>不推＝飛行道具、前＝突進、後＝旋踢、下＝對空、斜前下／斜後下＝其他招，鍵上會顯示招名。<b>「超必」</b>直接按或加前方向，各出一招。也可照箭頭滑動方向再按拳腳。「吹飛」在防禦中有一格氣時會變成「反擊」，「爆氣」有氣才會出現。操作列可切換方向鍵或搖桿。超必殺消耗一格氣，首回合零氣。'+(hero===2||rival===2?'小羊的焚夜炎潮可按住拳蓄力，放開出招。':'')+'<br>近身四連擊　<b>輕拳 › 輕腳 › 重拳 › 重腳</b>　貼身按前或後＋重拳或重腳可摔投。';
+  $('tips').innerHTML='<b>四顆鍵搭配方向，就能出所有招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。有氣才會出現「超必」，推後變爆氣。操作列可換回搖桿。'+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力。':'');
   return
  }
  $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，首回合零氣，餘氣保留。'+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
@@ -6571,10 +6569,10 @@ function hud(){
     for(let j=0;j<4;j++){
       const x=562+59*j;
       plate(x,621,42,30,6,j<progress?'#ffe19a':'#334057');
-      word(touchMode?touchNames[4+routeKeys(a.id,progress&&a.classic)[j]]:keyName(keys[0][4+routeKeys(a.id,progress&&a.classic)[j]]),x+21,636,19,j<progress?'#10142a':'#f3f6ff','center',true);
+      word(touchMode?(!(progress&&a.classic)&&styles[a.id].keys[0]===1?'腳':'拳'):keyName(keys[0][4+routeKeys(a.id,progress&&a.classic)[j]]),x+21,636,19,j<progress?'#10142a':'#f3f6ff','center',true);
       if(j<3)word('›',x+50,635,23,'#a5b9cc')
     }
-    word(progress===4?'成功':showcase?'示範中':'依序按',818,636,15,progress===4?'#ffdb78':'#d6e5ea')
+    word(progress===4?'成功':showcase?'示範中':touchMode?'連按':'依序按',818,636,15,progress===4?'#ffdb78':'#d6e5ea')
    }
  }
  if(!showcase)for(let i=0;i<(mode===1||net.active?2:1);i++){
@@ -8331,6 +8329,7 @@ function installTouch(){
   45:'<path d="M27 13A11 11 0 1 0 25 23M7 20q4 5 12 0l6-4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path fill="currentColor" d="m30 7-2 10-9-5z"/><circle cx="14" cy="13" r="4.5" fill="currentColor"/>',
   67:'<path fill="currentColor" d="m7 4 9 12L7 28h6l9-12-9-12Zm10 0 9 12-9 12h5l9-12-9-12ZM1 14h9v4H1z"/>',
   456:'<path fill="currentColor" fill-rule="evenodd" d="m16 0 4 10 10-6-5 10 7 4-10 3 1 10-7-6-9 6 2-10-9-4 8-4-6-9 11 6zm0 10-6 7 6 5 6-5z"/>'};
+ Object.assign(glyph,{p:punch,k:kick,e:glyph[45]});
  const btn=(keys,label)=>'<button type="button" data-keys="'+keys+'"><svg aria-hidden="true" viewBox="0 0 32 32">'+glyph[keys]+'</svg>'+label+'</button>';
  const skillBtn=(key,name)=>'<button type="button" class="skill" data-keys="'+key+'"><b>'+name+'</b><small></small></button>';
  const eight=draw=>Array.from({length:8},(_,k)=>draw(k)).join('');
@@ -8341,11 +8340,11 @@ function installTouch(){
  const banks=[0,1].map(i=>{
   const bank=document.createElement('div');
   bank.className='unit';bank.dataset.side=i;
-  bank.innerHTML='<div class="leftBank"><div class="combo">'+btn('45','翻滾')+'</div>'+
+  bank.innerHTML='<div class="leftBank"><div class="combo"></div>'+
    '<div class="stick" role="group" aria-label="八方向搖桿"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">'+
    stickArt+
-   '</svg><i>'+(i+1)+'P</i></div></div><div class="rightBank"><div class="combo">'+btn('67','吹飛').replace('<button','<button data-swap')+btn('456','爆氣')+skillBtn('9','招式')+skillBtn('a','超必')+'</div><div class="strikes">'+
-   [4,5,6,7].map(key=>btn(key,touchNames[key])).join('')+'</div></div>';
+   '</svg><i>'+(i+1)+'P</i></div></div><div class="rightBank"><div class="combo">'+skillBtn('a','超必')+'</div><div class="strikes">'+
+   btn('p','拳')+btn('k','腳')+skillBtn('9','招式')+btn('e','翻滾')+'</div></div>';
   pad.append(bank);return bank
  });
  // Arrow keys are the default. The choice stays on this device.
@@ -8443,7 +8442,7 @@ function installTouch(){
     }
    }
    el.classList.add('active');slide(s,e)
-  }else{el.classList.add('on');change(s,'swap' in el.dataset&&canCounter(side)?[8]:[...el.dataset.keys].map(n=>parseInt(n,16)))}
+  }else{el.classList.add('on');change(s,resolve(side,el.dataset.keys))}
  });
  pad.addEventListener('pointermove',e=>{
   const s=points.get(e.pointerId);if(!s?.dir||!playable())return;
@@ -8491,7 +8490,7 @@ function installTouch(){
    const py=tall?bar+edge+gapH*.24:(wide?0:bar)+clamp(h*.035,6,16);
    touchMetersHigh=!tall&&!showcase;
    css('padY',Math.round(py));css('pad',size);
-   css('u',Math.min(1.24,(w-2*edge)/(tall?446:590),tall?size*1.33/223:h/367));
+   css('u',Math.min(1.24,(w-2*edge)/(tall?416:590),tall?size*1.33/190:h/367));
    pad.classList.toggle('split',dual);pad.classList.toggle('stack',tall);
    // In landscape the narrow center dock fits beneath the training text.
    const stageH=tall?h-py-size*1.33*(dual?2:1)-(dual?10:0)-edge:wide?h:free+9;
@@ -8505,26 +8504,42 @@ function installTouch(){
   css('fit',String(fit));css('center',cy);rasterSize(fit);
  }
  // Name the move that the current stick direction would perform.
- const skillText=[],canCounter=i=>!!actors?.[i]?.block&&actors[i].meter>=100;
+ const skillText=[];
+ const heading=i=>{
+  const keys=[...points.values()].find(s=>s.dir&&s.side===i)?.keys||[],on=n=>+keys.includes(n);
+  return [on(3)-on(1),on(0)-on(2)]
+ };
+ // Back or forward turns a light button into its heavy version. Tapping
+ // either button through a clean string follows that fighter's own route.
+ function evade(a,f){return f>0?'blow':a.block&&a.meter>=100?'counter':'roll'}
+ function resolve(i,key){
+  const a=actors[i],b=actors[1-i],[x,y]=heading(i),f=x*a.f,m=a.act;
+  if(key==='9')return [9];
+  if(key==='a')return f<0&&!a.y&&!a.max?[4,5,6]:[10];
+  if(key==='e')return ({blow:[6,7],counter:[8],roll:[4,5]})[evade(a,f)];
+  if(y>=0&&!a.y&&!b.y&&m?.route>0&&m.route<4&&(m.clean||!m.hit&&m.t<m.pre+m.active))return [4+routeKeys(a.id,m.classic)[m.route]];
+  if(key==='p')return [x?6:4];
+  return [(a.y||y<0?x:f<0)?7:5]
+ }
+ // Name the move that the current direction would perform.
  function nameSkills(){
   if(pad.hidden||!actors)return;
   banks.forEach((bank,i)=>{
    if(bank.hidden)return;
-   const stick=[...points.values()].find(s=>s.dir&&s.side===i)?.keys||[],on=n=>+stick.includes(n);
-   const a=actors[i],swap=bank.querySelector('[data-swap]'),ready=canCounter(i);
-   if(swap.dataset.ready!==String(ready)){
-    swap.dataset.ready=ready;swap.lastChild.data=ready?'反擊':'吹飛';
-    swap.firstElementChild.innerHTML=glyph[ready?'8':'67']
-   }
-   bank.querySelector('[data-keys="456"]').classList.toggle('spent',a.meter<100||a.max>0);
-   [9,10].forEach((j,n)=>{
-    const el=bank.querySelector('[data-keys="'+j.toString(16)+'"]'),slot=i*2+n;
-    const kind=skillFor(a,j,on(3)-on(1),on(0)-on(2)),text=moveNames[a.id][skillKinds.indexOf(kind)];
-    const dry=j===10&&a.meter<100,key=text+dry;
-    if(skillText[slot]===key)return;
-    skillText[slot]=key;el.lastElementChild.textContent=text;el.classList.toggle('dry',dry);
-    el.setAttribute('aria-label',(n?'超必殺　':'招式　')+text+(dry?'　氣不足':''))
-   })
+   const a=actors[i],[x,y]=heading(i),set=(key,slot,text,draw)=>{
+    slot+=i*3;if(skillText[slot]===text)return;
+    skillText[slot]=text;draw(bank.querySelector('[data-keys="'+key+'"]'),text)
+   };
+   const move=j=>moveNames[a.id][skillKinds.indexOf(skillFor(a,j,x,y))];
+   const name=(el,text)=>el.lastElementChild.textContent=text;
+   set('9',0,move(9),name);
+   set('a',1,x*a.f<0&&!a.y&&!a.max?'爆氣':move(10),name);
+   const kind=evade(a,x*a.f);
+   set('e',2,({blow:'吹飛',counter:'反擊',roll:'翻滾'})[kind],(el,text)=>{
+    el.lastChild.data=text;el.dataset.ready=kind==='counter';
+    el.firstElementChild.innerHTML=glyph[{blow:'67',counter:'8',roll:'45'}[kind]]
+   });
+   bank.querySelector('[data-keys="a"]').classList.toggle('spent',a.meter<100)
   })
  }
  function update(force=false){

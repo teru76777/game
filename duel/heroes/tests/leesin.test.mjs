@@ -124,6 +124,10 @@ const edge = (m, a, b) => m.gap(a, b);
   // Mashing punch and kick with no motions must stay a small reward.
   let worst = 0, s = 3; const r = n => (s = s * 16807 % 2147483647) % n; for (let g = 0; g < 1200; g++) { const [m, a, b] = setup(g % 2 ? 1300 : 2330, (g % 2 ? 1300 : 2330) + 105 + r(50)); b.hp = 1e5; let from = 1e5, on = false; const every = 4 + r(16); for (let t = 0; t < 300; t++) { const k = { r: 1 }; if (t % every === 0) k[r(2) ? 'D' : 'F'] = 1; if (g % 3 === 0 && r(24) === 0) k.u = 1; m.step([{ ...noInput(), ...k }, noInput()]); m.events = []; const now = b.stun || b.knock || b.bounce || b.down || m.freeze; if (now) on = true; else if (on) { worst = Math.max(worst, from - b.hp); from = b.hp; on = false; } } } ok('無腦亂按最多傷害不到 200（血量 1500）', worst < 200, true); console.log('     最多', worst);
 }
+{ // 0.11: supers link even when rolled slowly, running has weight
+  for (const [name, seq] of [['必殺', '236236'], ['究極', '236214']]) { const [m, a, b] = setup(1000, 1140); tap(m, 'F'); until(m, () => b.hp < 1000); run(m, 10); let free = false, h = b.hp; const st = m.step.bind(m); m.step = i => { st(i); if (b.hp === h && !m.freeze && !b.stun && !b.knock) free = true; }; roll(m, seq, 'F', {}, 4); until(m, () => b.hp < h, 60); ok('腳打中後慢慢搓也接得到' + name, b.hp < h && !free, true); }
+  const [m, a] = setup(600, 2000); run(m, 2, { r: 1 }); run(m, 3); run(m, 1, { r: 1 }); run(m, 1, { r: 1 }); const v0 = a.vx; run(m, 10, { r: 1 }); ok('跑步會加速到 680', a.vx === 680 && v0 < 520, true); run(m, 1); const v1 = a.vx; run(m, 10); ok('放開會滑一下才停', v1 > 300 && a.vx === 0, true);
+}
 { // the wall gives an R back, a counter holds longer
   const w = STAGE.width; let [m, a, b] = setup(w - 500, w - 350); tap(m, 'R'); until(m, () => m.events.some(e => e.type === 'wall'), 120); ok('R 踢到牆會彈回來', b.knock?.dir, -1); until(m, () => b.down); ok('彈回後不會飛過頭', b.x > a.x + 60 && b.x < w - 150, true);
   [m, a, b] = setup(1000, 1200); tap(m, 'R'); until(m, () => b.down); ok('沒碰到牆照樣退 560', b.x, 1760, 2);

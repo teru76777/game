@@ -18,7 +18,7 @@ const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
 
 export class View {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.cut = null; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.cut = null; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.spring = [null, null]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
     this.show = { boxes: false, ranges: true }; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   async load(models) {
@@ -50,8 +50,8 @@ export class View {
       const f = sim.f[e.i];
       switch (e.type) {
         case 'swing': play('swing'); break;
-        case 'jump': play('jump'); this.dust(f.x, e.big ? 14 : 5); if (e.big) { play('dash'); this.glow('dust', f.x, 0, 420, 0.5, { alpha: 0.7, grow: 0.4 }); } break;
-        case 'land': play(e.spike ? 'crash' : e.hard ? 'thud' : 'land'); if (e.spike && this.t - (this.quake ?? -9) > 0.4) { this.kick(15); this.punch(f.x, 40, 0.05); this.glow('blast', f.x, 60, 520, 0.4, { rot: -Math.PI / 2, back: 1, alpha: 0.7 }); this.burst('heavy', f.x, 30, 360, 0.26); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: f.x + spread(120), y: 4, vx: spread(620), vy: 200 + rnd(480), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); } this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
+        case 'jump': play('jump'); this.spring[e.i] = { t: this.t, k: e.big ? 0.13 : 0.09, d: 0.16 }; this.dust(f.x, e.big ? 14 : 5); if (e.big) { play('dash'); this.glow('dust', f.x, 0, 420, 0.5, { alpha: 0.7, grow: 0.4 }); } break;
+        case 'land': if (!e.hard) this.spring[e.i] = { t: this.t, k: -0.13, d: 0.14 }; play(e.spike ? 'crash' : e.hard ? 'thud' : 'land'); if (e.spike && this.t - (this.quake ?? -9) > 0.4) { this.kick(15); this.punch(f.x, 40, 0.05); this.glow('blast', f.x, 60, 520, 0.4, { rot: -Math.PI / 2, back: 1, alpha: 0.7 }); this.burst('heavy', f.x, 30, 360, 0.26); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: f.x + spread(120), y: 4, vx: spread(620), vy: 200 + rnd(480), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); } this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
         case 'cast': if (e.k === 'Q' && !f.act?.second) play('charge'); if (e.k === 'W') play('shield'); break;
         case 'dash': play(e.k === 'roll' || e.k === 'hop' ? 'swing' : 'dash'); this.dust(f.x, 3); this.glow('dust', f.x, 0, e.k === 'hop' ? 220 : 320, 0.45, { alpha: 0.5, grow: 0.4 }); break;
         case 'art': if (e.m === '22P') this.burst22 = e.i; play(e.rise > 100 ? 'jump' : 'swing'); play('swing'); this.dust(f.x, 6); if (e.i === this.me) this.moveSay = { s: e.label, t: this.t }; break;
@@ -178,7 +178,7 @@ export class View {
   }
   sprite(p, x, y, face, i, alpha = 1, sil = false) {
     const c = this.c, m = this.sim.def(this.sim.f[i]).model, twin = i && this.sim.def(this.sim.f[0]).model === m ? 1 : 0, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[m.id + i] : this.img[m.art[twin]], q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
-    c.save(); c.globalAlpha = clamp(alpha, 0, 1); c.translate(this.sx(x + (p.lunge || 0) * face), this.sy(y + (p.lift || 0))); c.scale(z * face * (p.flip ? -1 : 1), z * (p.breathe && !this.calm ? 1 + 0.009 * Math.sin(this.t * 2.7 + i) : 1));
+    c.save(); c.globalAlpha = clamp(alpha, 0, 1); c.translate(this.sx(x + (p.lunge || 0) * face), this.sy(y + (p.lift || 0))); c.scale(z * face * (p.flip ? -1 : 1) * (p.sx || 1), z * (p.sy || 1) * (p.breathe && !this.calm ? 1 + 0.009 * Math.sin(this.t * 2.7 + i) : 1));
     if (p.tilt) { c.translate(0, -pivot); c.rotate(p.tilt * (p.flip ? -1 : 1)); c.translate(0, pivot); }
     const [ax, ay, w, h] = fr.r; c.drawImage(im, ax * q, ay * q, w * q, h * q, -fr.o[0], -fr.o[1], w, h); c.restore();
   }
@@ -191,6 +191,9 @@ export class View {
     this.blink[f.i] = 0; (this.seenAt ||= [])[f.i] = p;
     let pose = sim.pose(f);
     if (f.after && !f.act && !f.stun && !f.knock && !f.vx) pose = sim.def(f).model.look(sim.def(f).afterPose[f.after.k]);
+    const q = this.spring[f.i], w = q && !this.calm ? q.k * Math.max(0, 1 - (this.t - q.t) / q.d) : 0;      // stretches on the way up, gives in the knees on landing
+    if (w && !f.knock && !f.down) pose = { ...pose, sy: (pose.sy || 1) * (1 + w), sx: 1 - w * 0.6 };
+    if (f.skid && Math.abs(f.skid) === 8 && !sim.freeze) this.dust(p.x + f.face * 40, 2);
     // glow behind the body keeps dark clothes readable on a dark street
     const g = c.createRadialGradient(X, this.sy(p.y + 150), 10, X, this.sy(p.y + 150), 210 * z); g.addColorStop(0, TEAM[f.i] + '3c'); g.addColorStop(1, TEAM[f.i] + '00'); c.fillStyle = g; c.fillRect(X - 220 * z, this.sy(p.y + 370), 440 * z, 440 * z);
     c.fillStyle = '#0009'; c.beginPath(); c.ellipse(X, Y0 + 3, 74 * z * (1 - Math.min(0.5, p.y / 700)), 11 * z, 0, 0, TAU); c.fill();

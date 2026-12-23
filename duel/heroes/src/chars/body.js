@@ -20,7 +20,12 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget })
       if (f.knock) { const u = 1 - f.knock.t / f.knock.full; return tumble(u, p); }
       if (f.bounce) { const u = 1 - f.bounce.t / f.bounce.full; return p('down', { lift: 60 * Math.min(1, 6 * u * (1 - u)), tilt: -0.16 }); }
       if (f.block) return p(f.crouch ? 'lowGuard' : 'guard');
-      if (f.stun || (f.flinch && f.y > 0)) return p('hurt');
+      // The head snaps back, the belly folds, the legs buckle; harder blows bend it further, then it straightens.
+      if (f.stun || (f.flinch && f.y > 0)) {
+        const s = f.sore; if (!s) return p('hurt');
+        const u = Math.min(1.5, s.hard / 11) * (0.35 + 0.65 * f.flinch / 10), base = look.hurt.tilt || 0;
+        return s.at > 185 ? p('hurt', { tilt: base - 0.2 * u, lunge: -8 * u }) : s.at > 100 ? p('hurt', { tilt: base + 0.38 * u, lunge: -26 * u, sy: 1 - 0.06 * u }) : p('hurt', { tilt: base + 0.2 * u, sy: 1 - 0.12 * u });
+      }
       if (a) {
         if (a.k === 'roll') { const u = Math.min(1, a.t / secs(def.moves.roll.seconds)); return u < 1 ? p('roll', { tilt: a.dir * f.face * u * 6.283 }) : p('crouch'); }
         if (a.k === 'grab') return p(!a.caught || a.t - a.caught < 11 ? 'clinch' : 'knee');
@@ -40,6 +45,7 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget })
       if (f.y > 0) return p('tuck');
       if (f.crouch) return p('crouch');
       if (f.wary) return p('guard');
+      if (f.skid) return p('low', { tilt: -0.1 });
       if (f.run) return p(['dash', 'run'][Math.floor(Math.abs(f.walk) / 105) % 2]);
       if (f.walk) return p(['step', 'idle', 'step2', 'idle'][Math.floor(Math.abs(f.walk) / 62) % 4]);
       // Left alone for a while, the signature stance comes up now and then. The body that can be hit stays the same.

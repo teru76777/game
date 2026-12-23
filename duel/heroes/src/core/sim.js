@@ -9,6 +9,7 @@ import { motion, remember } from './motion.js';
 export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
 export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
 const SUPER = { 236236: 'A', 236214: 'B' };
+const SUPERS = Object.values(SUPER);
 const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
 const BUFFER = secs(0.3), DOUBLE = 15, TOGETHER = 4;   // ticks between the two taps, and between punch and kick for a roll
 const fade = (v, n) => { let r = 1; while (n-- > 0) r *= v; return r; };            // plain multiplying gives the same bits in every browser
@@ -16,7 +17,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, still: 0, chain: 0, scale: 1, seen: {}, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, wary: false, still: 0, chain: 0, scale: 1, seen: {}, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -177,17 +178,19 @@ export class Match {
         const { dir } = f.twice; f.twice = null;
         if (dir === f.face) f.run = dir; else if (this.cast(f, 'hop', common.hop, dir)) return;
       }
-      if (f.run && (f.crouch || f.run !== f.face || !(f.run > 0 ? n.r : n.l))) f.run = 0;
-      const pace = this.speed(f) * (f.run ? this.def(f).moves.run.speed / this.def(f).stats.walk : 1);
+      if (f.run && (f.crouch || f.run !== f.face || !(f.run > 0 ? n.r : n.l))) { if (!f.crouch && !(n.r || n.l)) f.skid = f.run * 9; f.run = 0; }
+      if (n.r || n.l || f.crouch || f.jump) f.skid = 0;
+      const walk = this.speed(f), pace = f.run ? Math.min(walk * this.def(f).moves.run.speed / this.def(f).stats.walk, Math.max(walk, Math.abs(f.vx)) + 40) : walk;
       if (f.jump && !f.crouch) {
         f.jump = 0; f.vy = this.def(f).stats.jump * (f.big ? 1.22 : 1); f.y = 0.01; f.vx = (n.r - n.l) * pace; f.pace = pace; f.run = 0; this.emit('jump', { i: f.i, big: f.big });
-      } else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
+      } else if (f.skid) { f.vx *= 0.8; f.skid -= Math.sign(f.skid); }
+      else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
     } else f.vx += clamp((n.r - n.l) * (f.pace || this.speed(f)) - f.vx, -30, 30);
   }
   airString(f, k) { return (f.string[k] || 0) < 2; }
   normal(f, k, stance) {
     const again = stance === 'air' ? (f.string[k] = (f.string[k] || 0) + 1) - 1 : 0;
-    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; f.run = 0;
+    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; if (f.run && stance === 'stand') f.slide = f.run * 260; f.run = 0; f.skid = 0;
     if (stance !== 'air') f.vx = 0;
     f.crouch = stance === 'low';
     this.emit('swing', { i: f.i, k, stance });
@@ -199,7 +202,8 @@ export class Match {
     if (why === 'relock') return false;
     f.want = null;
     if (why) { this.emit('deny', { i: f.i, k, why }); return false; }
-    f.energy -= cost; f.crouch = false; f.run = 0;
+    f.energy -= cost; f.crouch = false; f.run = 0; f.skid = 0;
+    const foe = this.foe(f); if (SUPERS.includes(k) && foe.stun) foe.stun = Math.max(foe.stun, secs(RULES.flash));
     f.act = { k, t: -1, dir: dir || f.face };
     this.emit('cast', { i: f.i, k });
     skill.start(f, this, f.act);
@@ -296,7 +300,7 @@ export class Match {
     if (h.normal) this.gain(f, RULES.energyOnHit);
     f.combo = f.comboT ? f.combo + 1 : 1; f.comboDmg = (f.combo > 1 ? f.comboDmg : 0) + dmg + soak; f.comboT = secs(1.1);
     const lying = t.down && !h.knock;           // only lock-on attacks get here; they hurt but do not lift
-    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.flinch = 10;
+    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.skid = 0; t.flinch = 10; t.sore = { at: h.y === undefined ? 160 : h.y - t.y, hard: (h.freeze || 0) + (counter ? 5 : 0) };
     t.stun = lying ? 0 : secs((h.stun || 0) * worn * (counter ? RULES.counter : 1));
     let k = h.knock;
     if (!lying && !set) {

@@ -14,7 +14,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, chain: 0, scale: 1, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, still: 0, chain: 0, scale: 1, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -33,6 +33,7 @@ export class Match {
     this.emit('round', { n: this.round });
   }
   emit(type, data = {}) { this.events.push({ type, ...data }); }
+  get decided() { return this.wins.some(w => w >= RULES.winsNeeded); }
   def(f) { return this.chars[f.i]; }
   foe(f) { return this.f[1 - f.i]; }
 
@@ -75,7 +76,7 @@ export class Match {
         const [a, b] = this.f; this.finish(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, 'time');
       }
     } else if (this.phase === 'end' && this.phaseT >= secs(2.6)) {
-      if (this.wins.some(w => w >= RULES.winsNeeded)) { if (this.phase !== 'over') { this.phase = 'over'; this.emit('over', { winner: this.winner }); } }
+      if (this.decided) { if (this.phase !== 'over') { this.phase = 'over'; this.emit('over', { winner: this.winner }); } }
       else this.nextRound();
     }
   }
@@ -119,6 +120,7 @@ export class Match {
     if (f.twice && --f.twice.t <= 0) f.twice = null;
     if (f.block) f.block--;
     if (f.flinch) f.flinch--;
+    f.still = this.free(f) && !f.act && !f.vx && f.y <= 0 && !f.crouch && !f.wary ? f.still + 1 : 0;
     if (f.safe) f.safe--;
     if (f.after && (f.act || f.stun || f.knock || --f.after.t <= 0)) f.after = null;
     if (f.stun && !--f.stun) f.act = null;

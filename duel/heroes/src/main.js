@@ -1,6 +1,6 @@
 import { Match, noInput } from './core/sim.js';
 import { MAP } from './core/const.js';
-import { lee } from './chars/leesin.js';
+import { lee, tangLee } from './chars/leesin.js';
 import { vayne } from './chars/vayne.js';
 import { Cpu, drills, levels } from './ai/cpu.js';
 import { View, W, H } from './view/view.js';
@@ -10,7 +10,7 @@ import { wake, sound } from './view/sfx.js';
 const $ = id => document.getElementById(id), view = new View($('stage'));
 const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
 const held = new Set(), taps = new Set();
-let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = lee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
+let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = tangLee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
 
 function begin(kind) {
   mode = kind; paused = false; held.clear(); taps.clear(); acc = 0;
@@ -19,7 +19,9 @@ function begin(kind) {
   $('menu').hidden = true; $('over').hidden = true; $('panel').hidden = kind !== 'practice'; $('bar').hidden = false; $('open').hidden = kind !== 'practice';
   document.body.classList.toggle('wide', kind === 'practice' && !document.body.classList.contains('shut')); $('stage').focus(); wake(); label();
 }
-function menu() { mode = 'menu'; $('menu').hidden = false; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); sim = new Match([lee, foeKit], { training: true }); $('goPractice').focus(); }
+function menu() { mode = 'menu'; $('menu').hidden = false; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); scene(); $('goPractice').focus(); }
+// The menu shows the two who are about to fight.
+function scene() { sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 1180; b.x = b.px = 1520; }
 function label() { $('pause').textContent = paused ? '繼續 P' : '暫停 P'; }
 function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
 function them() { if (mode === 'menu') return noInput(); if (mode === 'practice' && drill !== 'cpu') return drills[drill].go(sim); return cpu.think(sim); }
@@ -57,12 +59,13 @@ $('place').onclick = () => { begin('practice'); $('gapSet').onchange({ target: $
 $('gapSet').onchange = e => { const g = Math.max(80, Math.min(2300, +e.target.value || 600)), [a, b] = sim.f; const mid = MAP / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = f.bounce = null; f.stun = f.down = f.block = f.run = 0; f.vx = f.vy = 0; f.px = f.x; f.status = {}; } };
 for (const [k, d] of [...Object.entries(drills), ['cpu', { name: '電腦' }]]) $('drill').append(new Option(d.name, k)); $('drill').onchange = e => { drill = e.target.value; $('stage').focus(); };
 levels.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === level); b.onclick = () => { level = i; [...$('level').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('level').append(b); });
-for (const [i, k] of [lee, vayne].entries()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = k.name + (k.pending ? '（還沒有技能）' : ''); b.setAttribute('aria-pressed', !i); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('foe').append(b); }
+const foes = [[tangLee, '堂堂（借用李星技能）'], [lee, '小九（同角色）'], [vayne, '堂堂（汎，還沒有技能）']];
+for (const [k, name] of foes) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', k === foeKit); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); scene(); }; $('foe').append(b); }
 $('copy').onclick = async () => { const t = tuner.text(); try { await navigator.clipboard.writeText(t); $('copy').textContent = '已複製'; } catch { $('dump').hidden = false; $('dump').value = t; $('dump').select(); } setTimeout(() => { $('copy').textContent = '複製全部數值'; }, 1500); };
 $('reset').onclick = () => tuner.reset();
 document.querySelectorAll('[data-key]').forEach(b => { const k = b.dataset.key, up = () => held.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held.add(k); taps.add(k); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
 
 tuner = new Tuner($('numbers'), lee);
-sim = new Match([lee, lee], { training: true });
-view.load().then(() => { $('loading').hidden = true; menu(); requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '圖片載入失敗，請重新整理。' + e.message; });
+scene();
+view.load([lee.model, tangLee.model]).then(() => { $('loading').hidden = true; menu(); requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '圖片載入失敗，請重新整理。' + e.message; });
 window.__heroes = { get sim() { return sim; }, view, begin, tick, lee, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) level = o.level; } };

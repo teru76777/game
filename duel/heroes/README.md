@@ -25,10 +25,12 @@
 | `src/core/moves.js` | 每個角色都有的翻滾、後跳、摔 |
 | `src/core/motion.js` | 判斷搓招 |
 | `src/core/arts.js` | 所有搓招共用的執行方式，角色檔只要在 `arts` 填數字 |
-| `src/chars/leesin.js` | 李星組：數值、技能、每招用哪張圖 |
-| `src/chars/vayne.js` | 汎組，等數值，目前只有拳腳 |
-| `src/chars/tang.js` | 堂堂的身體：什麼情況用哪張圖 |
-| `src/chars/tang-frames.js` | 每張圖的位置和判定框，自動產生 |
+| `src/chars/leesin.js` | 李星的技能組：數值、技能、每招用哪個姿勢、光效位置 |
+| `src/chars/vayne.js` | 汎的技能組，等數值，目前只有拳腳和搓招 |
+| `src/chars/body.js` | 所有角色共用：什麼情況擺什麼姿勢 |
+| `src/chars/jiu.js`、`tang.js` | 小九、堂堂的身體：姿勢名稱對應哪張圖 |
+| `src/chars/*-frames.js` | 每張圖的位置和判定框，自動產生 |
+| `tools/pack-jiu.py` | 把八張姿勢表切成圖集、統一大小、量判定框，也處理特效圖 |
 | `src/ai/cpu.js` | 電腦對手、練習場木人 |
 | `src/view/` | 畫面、特效、音效 |
 | `src/ui/tuner.js` | 即時改數值的面板，會自動列出角色檔裡的數字 |
@@ -37,7 +39,7 @@
 
 1. 複製 `src/chars/leesin.js`，改 `id`、`name`、`stats`、`normals`、`moves`、`data`。
 2. 在 `skills` 寫 Q W E R 和必殺 A。每招有 `cost`（耗幾格）、`ready`（能不能放）、`start`、`tick`（每格做什麼，結束時呼叫 `sim.end(f)`）。飛行物放在 `shots`。
-3. 換身體：做一份像 `tang.js` 的檔案，`model` 指過去。
+3. 換身體：出圖後照 `tools/pack-jiu.py` 打包，再做一份像 `jiu.js` 的檔案，`model` 指過去。技能組和身體分開，可以任意搭配。
 4. 在 `src/main.js` 的對手清單加上它。
 
 ## 檢查

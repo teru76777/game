@@ -8,20 +8,37 @@ export const skillColor = SKILL;
 const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif', TAU = Math.PI * 2;
 const lerp = (a, b, u) => a + (b - a) * u, rnd = n => Math.random() * n, spread = n => (Math.random() - 0.5) * n;
 
+// Painted effects. Each is one 512 px cell on black, added as light: sheet, column, row, and the point that is pinned to the world.
+const CELL = {
+  wave: [1, 0, 0, 430, 250], mark: [1, 1, 0, 257, 250], rush: [1, 2, 0, 470, 245], shield: [1, 0, 1, 270, 243], slam: [1, 1, 1, 256, 300], blast: [1, 2, 1, 426, 243],
+  light: [2, 0, 0, 263, 257], heavy: [2, 1, 0, 294, 250], guard: [2, 2, 0, 362, 248], arc: [2, 0, 1, 440, 188], aura: [2, 1, 1, 255, 368], dust: [2, 2, 1, 251, 333],
+};
+const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
+
 export class View {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: MAP / 2, z: 0.8, y: 0 }; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
     this.show = { boxes: false, ranges: true }; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
-  async load() {
+  async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    await Promise.all([get('a', 'assets/tang-a.webp'), get('b', 'assets/tang-b.webp'), get('night', 'assets/night.webp')]);
-    this.sil = TEAM.map(col => { const v = document.createElement('canvas'), i = this.img.a; v.width = i.width / 2; v.height = i.height / 2; const g = v.getContext('2d'); g.drawImage(i, 0, 0, v.width, v.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, v.width, v.height); return v; });
+    await Promise.all([...new Set(models.flatMap(m => m.art)), 'night', 'fx-1', 'fx-2'].map(k => get(k, 'assets/' + k + '.webp')));
+    this.cell = {};
+    const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
+    for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
+    for (const [k, [from, col]] of Object.entries(TINT)) { const { v, ox, oy } = this.cell[from], t = canvas(512, 512), g = t.getContext('2d'); g.drawImage(v, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = col; g.fillRect(0, 0, 512, 512); this.cell[k] = { v: t, ox, oy }; }
+    this.sil = {};
+    for (const m of models) TEAM.forEach((col, i) => { const im = this.img[m.art[0]], v = canvas(im.width / 2, im.height / 2), g = v.getContext('2d'); g.drawImage(im, 0, 0, v.width, v.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, v.width, v.height); this.sil[m.id + i] = v; });
+  }
+  // One painted effect. size = world units the 512 px cell covers.
+  light(name, x, y, size, { dir = 1, rot = 0, alpha = 1, sy = 1 } = {}) {
+    const c = this.c, { v, ox, oy } = this.cell[name], k = size / 512 * this.cam.z; if (alpha <= 0.01) return;
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = Math.min(1, alpha); c.translate(this.sx(x), this.sy(y)); c.scale(k * dir, k * sy); c.rotate(rot); c.drawImage(v, -ox, -oy); c.restore();
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), d = Math.min(2, window.devicePixelRatio || 1), w = Math.max(640, Math.min(1920, Math.round(r.width * d)));
     if (this.cv.width !== w) { this.cv.width = w; this.cv.height = Math.round(w * H / W); }
-    this.k = this.cv.width / W;
+    this.k = this.cv.width / W; this.c.imageSmoothingQuality = 'high';
   }
   sx(x) { return W / 2 + (x - this.cam.x) * this.cam.z; }
   sy(y) { return GY + this.cam.y - y * this.cam.z; }
@@ -33,16 +50,16 @@ export class View {
       switch (e.type) {
         case 'swing': play('swing'); break;
         case 'jump': play('jump'); this.dust(f.x, 5); break;
-        case 'land': play(e.hard ? 'thud' : 'land'); this.dust(f.x, e.hard ? 16 : 5); if (e.hard) this.kick(7); break;
+        case 'land': play(e.hard ? 'thud' : 'land'); this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
         case 'cast': if (e.k === 'Q' && !f.act?.second) play('charge'); if (e.k === 'W') play('shield'); break;
-        case 'dash': play(e.k === 'roll' || e.k === 'hop' ? 'swing' : 'dash'); this.dust(f.x, e.k === 'hop' ? 4 : 9); break;
+        case 'dash': play(e.k === 'roll' || e.k === 'hop' ? 'swing' : 'dash'); this.dust(f.x, 3); this.glow('dust', f.x, 0, e.k === 'hop' ? 220 : 320, 0.45, { alpha: 0.5, grow: 0.4 }); break;
         case 'art': play(e.rise > 100 ? 'jump' : 'swing'); play('swing'); this.dust(f.x, 6); if (e.i === 0) this.moveSay = { s: e.label, t: this.t }; break;
         case 'grab': play('land'); this.kick(3); this.add({ k: 'ring', x: e.x, y: 170, r: 90, col: SKILL.G, life: 0.2 }); break;
         case 'escape': play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
-        case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.add({ k: 'guard', x: e.x, y: e.y, dir: e.dir, life: 0.2 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
-        case 'super': play('super'); this.kick(5); this.dim = 1; this.add({ k: 'ring', x: f.x, y: f.y + 170, r: 420, col: SKILL.A, life: 0.4 }); this.add({ k: 'burst', x: f.x + f.face * 30, y: f.y + 200, r: 150, col: SKILL.A, life: 0.42, rot: 0 }); break;
+        case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.glow('guard', e.x, e.y, e.dmg ? 330 : 270, 0.26, { dir: -e.dir, grow: 0.12 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
+        case 'super': play('super'); this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
         case 'shoot': play('shoot'); break;
-        case 'slam': play('slam'); this.kick(9); this.add({ k: 'slam', x: e.x, r: e.r, life: 0.55 }); for (let i = 0; i < 34; i++) this.add({ k: 'rock', x: e.x + spread(e.r * 1.9), y: 2, vx: spread(260), vy: 180 + rnd(430), s: 2 + rnd(5), life: 0.5 + rnd(0.35) }); break;
+        case 'slam': play('slam'); this.kick(9); this.add({ k: 'slam', x: e.x, r: e.r, life: 0.6 }); for (let i = 0; i < 16; i++) this.add({ k: 'rock', x: e.x + spread(e.r * 1.9), y: 2, vx: spread(260), vy: 180 + rnd(430), s: 2 + rnd(5), life: 0.5 + rnd(0.35) }); break;
         case 'fizzle': this.add({ k: 'ring', x: e.x, y: e.y, r: 60, col: SKILL.Q, life: 0.22 }); break;
         case 'shieldBreak': this.add({ k: 'ring', x: f.x, y: f.y + 140, r: 190, col: SKILL.W, life: 0.3 }); break;
         case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === 0) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛' }[e.why] || '' }; break;
@@ -55,13 +72,20 @@ export class View {
   }
   kick(n) { if (!this.calm) this.shake = Math.max(this.shake, n); }
   add(p) { if (this.fx.length < 260) this.fx.push({ age: 0, ...p }); }
+  glow(name, x, y, size, life, o = {}) { this.add({ k: 'glow', name, x, y, size, life, dir: 1, rot: 0, alpha: 1, grow: 0.25, sy: 1, ...o }); }
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
     const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, S: 1.1, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
     play({ A: 'F', A2: 'R', S: 'F', G: 'slam' }[e.kind] || e.kind); this.kick({ D: 2, F: 4, Q: 3, Q2: 8, E: 3, R: 15, A: 4, A2: 20, S: 6, G: 9 }[e.kind]);
-    this.add({ k: 'burst', x: e.x, y: e.y, r: 74 * heavy, col, life: 0.16 + heavy * 0.05, rot: rnd(TAU) });
-    for (let i = 0; i < 9 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
-    if (e.kind === 'R' || e.kind === 'A2') this.add({ k: 'arc', x: e.x, y: e.y, dir: e.dir, col, life: 0.3 });
+    const turn = { rot: rnd(TAU) }, d = { dir: e.dir };
+    ({
+      D: () => this.glow('light', e.x, e.y, 330, 0.2, turn), F: () => this.glow('heavy', e.x, e.y, 270, 0.22, turn), Q: () => this.glow('light', e.x, e.y, 420, 0.26, turn), E: () => this.glow('light', e.x, e.y, 260, 0.2, turn),
+      Q2: () => { this.glow('blast', e.x + e.dir * 40, e.y, 430, 0.3, d); this.glow('light', e.x, e.y, 460, 0.22, turn); },
+      R: () => { this.glow('blast', e.x + e.dir * 170, e.y + 10, 760, 0.5, { ...d, back: 1 }); this.glow('light', e.x, e.y, 520, 0.26, turn); this.glow('arc', e.x + e.dir * 60, e.y + 30, 460, 0.3, { ...d, rot: -0.1, alpha: 0.8 }); },
+      A: () => this.glow(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 360, 0.3, { ...turn, back: 1 }); this.glow('light', e.x, e.y, 360, 0.2, turn); }, G: () => { this.glow('heavy', e.x, e.y, 300, 0.24, turn); },
+      A2: () => { this.glow('blast', e.x + e.dir * 230, e.y, 980, 0.62, { ...d, back: 1 }); this.glow('aura', e.x, 0, 760, 0.7, { back: 1, alpha: 0.8 }); this.glow('light', e.x, e.y, 700, 0.3, turn); this.glow('arc', e.x + e.dir * 80, e.y + 40, 540, 0.34, { ...d, rot: -0.1, alpha: 0.85 }); },
+    })[e.kind]?.();
+    for (let i = 0; i < 6 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
     this.add({ k: 'num', x: e.x + spread(36), y: e.y + 120, s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
     if (e.heal) this.add({ k: 'num', x: sim.f[e.i].x, y: 330, s: '+' + e.heal, heal: true, big: 0.7, life: 0.8 });
     if (e.i === 0 || e.combo > 1) this.comboSay = { i: e.i, n: e.combo, d: sim.f[e.i].comboDmg, t: this.t };
@@ -78,6 +102,7 @@ export class View {
     const lim = MAP + 160 + side / this.cam.z, lo = half - 160, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
     this.cam.y += (clamp((Math.max(pos[0].y, pos[1].y) + 290) * this.cam.z - 430, 0, 90) - this.cam.y) * ease;
+    if (opt.quiet) { this.cam.z = 0.9; this.cam.x = pos[0].x - 240; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
@@ -86,6 +111,7 @@ export class View {
     if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${0.72 * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.42 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
+    this.effects(dt, true);
     for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
     for (const s of sim.shots) if (!s.gone) this.wave(lerp(s.px, s.x, u), s.y, s.dir);
     this.effects(dt);
@@ -102,15 +128,15 @@ export class View {
     for (const x of [0, MAP]) { const X = this.sx(x), dir = x ? 1 : -1, g2 = c.createLinearGradient(X, 0, X - dir * 60, 0); g2.addColorStop(0, '#7fb6ff55'); g2.addColorStop(1, '#7fb6ff00'); c.fillStyle = '#04060ccc'; c.fillRect(dir > 0 ? X : X - 900, 0, 900, H); c.fillStyle = g2; c.fillRect(dir > 0 ? X - 60 : X, 120, 60, this.sy(0) - 120); }
   }
   sprite(p, x, y, face, i, alpha = 1, sil = false) {
-    const c = this.c, m = this.sim.def(this.sim.f[i]).model, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[i] : this.img[i ? 'b' : 'a'], q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
-    c.save(); c.globalAlpha = clamp(alpha, 0, 1); c.translate(this.sx(x + (p.lunge || 0) * face), this.sy(y + (p.lift || 0))); c.scale(z * face * (p.flip ? -1 : 1), z);
+    const c = this.c, m = this.sim.def(this.sim.f[i]).model, twin = i && this.sim.def(this.sim.f[0]).model === m ? 1 : 0, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[m.id + i] : this.img[m.art[twin]], q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
+    c.save(); c.globalAlpha = clamp(alpha, 0, 1); c.translate(this.sx(x + (p.lunge || 0) * face), this.sy(y + (p.lift || 0))); c.scale(z * face * (p.flip ? -1 : 1), z * (p.breathe && !this.calm ? 1 + 0.009 * Math.sin(this.t * 2.7 + i) : 1));
     if (p.tilt) { c.translate(0, -pivot); c.rotate(p.tilt * (p.flip ? -1 : 1)); c.translate(0, pivot); }
     const [ax, ay, w, h] = fr.r; c.drawImage(im, ax * q, ay * q, w * q, h * q, -fr.o[0], -fr.o[1], w, h); c.restore();
   }
   fighter(sim, f, p, dt) {
     const c = this.c, X = this.sx(p.x), Y0 = this.sy(0), z = this.cam.z, st = f.status;
     let pose = sim.pose(f);
-    if (f.after && !f.act && !f.stun && !f.knock && !f.vx) pose = sim.def(f).afterPose[f.after.k] || pose;
+    if (f.after && !f.act && !f.stun && !f.knock && !f.vx) pose = sim.def(f).model.look(sim.def(f).afterPose[f.after.k]);
     // glow behind the body keeps dark clothes readable on a dark street
     const g = c.createRadialGradient(X, this.sy(p.y + 150), 10, X, this.sy(p.y + 150), 210 * z); g.addColorStop(0, TEAM[f.i] + '3c'); g.addColorStop(1, TEAM[f.i] + '00'); c.fillStyle = g; c.fillRect(X - 220 * z, this.sy(p.y + 370), 440 * z, 440 * z);
     c.fillStyle = '#0009'; c.beginPath(); c.ellipse(X, Y0 + 3, 74 * z * (1 - Math.min(0.5, p.y / 700)), 11 * z, 0, 0, TAU); c.fill();
@@ -119,14 +145,18 @@ export class View {
     const L = this.last[f.i]; if (!L || L.p.n !== pose.n) this.last[f.i] = { p: pose, was: L?.p, face: f.face, t: this.t };
     const N = this.last[f.i], age = (this.t - N.t) / 0.07;
     if (N.was && age < 1 && !this.calm) this.sprite(N.was, p.x, p.y, f.face, f.i, 0.4 * (1 - age));
+    const a = f.act, go = a && (a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'A' && a.step === 'rush' && a.t >= 8 ? 'rushA' : '');
+    if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 640 : 520, { dir: f.face, alpha: 0.85, sy: go === 'rush' ? 0.75 : 1 });
     const jitter = f.flinch > 4 && sim.freeze ? spread(9) : 0;
     this.sprite(pose, p.x + jitter, p.y, f.face, f.i);
     if (f.flinch > 6) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.5, true);
+    const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0;
+    if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light('arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: 1 - n / 13 }); }
     if (f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }
     if (f.act?.k === 'E') { const u = clamp(f.act.t / 15, 0, 1); if (f.act.t < 15) this.orb(this.sx(p.x + f.face * 66), this.sy(300 - u * 30), 22 * u * z, SKILL.E); }
-    if (st.shield) { const u = st.shield.hp / st.shield.max; c.save(); c.globalAlpha = 0.35 + 0.4 * u; const s = c.createRadialGradient(X, this.sy(p.y + 145), 60 * z, X, this.sy(p.y + 145), 175 * z); s.addColorStop(0, '#a6ffb000'); s.addColorStop(0.82, '#9dff9a33'); s.addColorStop(1, '#d9ffd0'); c.fillStyle = s; c.beginPath(); c.ellipse(X, this.sy(p.y + 145), 112 * z, 172 * z, 0, 0, TAU); c.fill(); c.restore(); }
+    if (st.shield) { const u = st.shield.hp / st.shield.max; this.light('shield', p.x, p.y + 140, 425 + 8 * Math.sin(this.t * 6), { alpha: 0.45 + 0.55 * u }); }
     if (st.lifesteal) for (let i = 0; i < 2; i++) { const a = this.t * 3.4 + i * Math.PI; c.fillStyle = '#ff7d8a'; c.globalAlpha = 0.75; c.beginPath(); c.arc(X + Math.cos(a) * 62 * z, this.sy(p.y + 60 + (this.t * 90 + i * 110) % 220), 4 * z, 0, TAU); c.fill(); c.globalAlpha = 1; }
-    if (st.mark) this.markOn(X, this.sy(p.y + 160), st.mark, z);
+    if (st.mark) { this.light('mark', p.x, p.y + 160, 250 + 8 * Math.sin(this.t * 14), { rot: this.t * 0.9 }); this.markOn(X, this.sy(p.y + 160), st.mark, z); }
     this.badges(f, X, this.sy(p.y + 318));
   }
   badges(f, X, Y) {
@@ -134,25 +164,20 @@ export class View {
     c.font = '700 13px ' + FONT; c.textAlign = 'left'; const w = list.map(l => c.measureText(l[0]).width + 14), sum = w.reduce((a, b) => a + b + 4, -4); let x = clamp(X - sum / 2, 8, W - sum - 8);
     list.forEach(([s, o, col], i) => { c.fillStyle = '#070b18cc'; c.fillRect(x, Y - 20, w[i], 20); c.fillStyle = col; c.fillRect(x, Y - 3, w[i] * o.t / o.full, 3); c.fillText(s, x + 7, Y - 6); x += w[i] + 4; });
   }
-  markOn(X, Y, m, z) { const c = this.c, u = m.t / m.full, pulse = 1 + 0.06 * Math.sin(this.t * 14); c.save(); c.translate(X, Y); c.scale(z * pulse, z * pulse); c.strokeStyle = SKILL.Q; c.lineWidth = 5; c.shadowColor = SKILL.Q; c.shadowBlur = 14; c.beginPath(); c.arc(0, 0, 62, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.stroke(); c.lineWidth = 2; for (let i = 0; i < 4; i++) { c.save(); c.rotate(this.t * 1.6 + i * Math.PI / 2); c.beginPath(); c.moveTo(78, 0); c.lineTo(46, 0); c.stroke(); c.restore(); } c.restore(); }
+  // Time left on the mark, as a thin ring inside the painted one.
+  markOn(X, Y, m, z) { const c = this.c; c.save(); c.strokeStyle = '#e8fbff'; c.lineWidth = 3; c.beginPath(); c.arc(X, Y, 56 * z, -Math.PI / 2, -Math.PI / 2 + TAU * m.t / m.full); c.stroke(); c.restore(); }
   orb(X, Y, r, col) { if (r < 1) return; const c = this.c, g = c.createRadialGradient(X, Y, 0, X, Y, r * 2.4); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, col); g.addColorStop(1, col + '00'); c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.beginPath(); c.arc(X, Y, r * 2.4, 0, TAU); c.fill(); c.restore(); }
-  wave(x, y, dir) {
-    const c = this.c, z = this.cam.z, X = this.sx(x), Y = this.sy(y); c.save(); c.globalCompositeOperation = 'lighter';
-    const g = c.createLinearGradient(X - dir * 260 * z, 0, X, 0); g.addColorStop(0, SKILL.Q + '00'); g.addColorStop(1, SKILL.Q + 'aa'); c.fillStyle = g; c.beginPath(); c.moveTo(X, Y - 20 * z); c.lineTo(X - dir * 260 * z, Y); c.lineTo(X, Y + 20 * z); c.fill();
-    for (let i = 0; i < 4; i++) { const b = i * 30 + (this.t * 240) % 30; c.strokeStyle = i ? SKILL.Q : '#fff'; c.globalAlpha = 1 - i * 0.22; c.lineWidth = (6 - i) * z; c.beginPath(); c.ellipse(X - dir * b * z, Y, 13 * z, (30 - i * 3) * z, 0, 0, TAU); c.stroke(); }
-    c.restore(); this.orb(X, Y, 15 * z, SKILL.Q);
-  }
-  effects(dt) {
+  wave(x, y, dir) { this.light('wave', x + dir * 26, y, 430, { dir, sy: 1 + 0.06 * Math.sin(this.t * 40) }); this.light('light', x, y, 150, { rot: this.t * 9, alpha: 0.7 }); }
+  effects(dt, back = false) {
     const c = this.c, z = this.cam.z;
     for (const p of this.fx) {
+      if (!!p.back !== back) continue;
       p.age += dt; const u = p.age / p.life; if (u >= 1) continue; const X = this.sx(p.x), Y = this.sy(p.y || 0); c.save();
       if (p.vx !== undefined) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.k !== 'spark') p.vy -= 900 * dt; }
-      if (p.k === 'spark') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 3.2 * z * (1 - u * 0.6); c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * 0.035 * z, Y + p.vy * 0.035 * z); c.stroke(); }
-      else if (p.k === 'burst') { const r = p.r * z * (0.5 + 0.9 * Math.sqrt(u)); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - u; c.translate(X, Y); c.rotate(p.rot); const g = c.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, '#fff'); g.addColorStop(0.35, p.col); g.addColorStop(1, p.col + '00'); c.fillStyle = g; c.beginPath(); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU, q = i % 2 ? r * 0.36 : r * (0.8 + 0.4 * ((i * 7) % 5) / 5); c.lineTo(Math.cos(a) * q, Math.sin(a) * q); } c.fill(); }
+      if (p.k === 'glow') this.light(p.name, p.x, p.y, p.size * (1 - p.grow + p.grow * (1 - (1 - u) ** 3) * 1.25), { dir: p.dir, rot: p.rot, sy: p.sy, alpha: p.alpha * (1 - u ** 2.2) });
+      else if (p.k === 'spark') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 3.2 * z * (1 - u * 0.6); c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * 0.035 * z, Y + p.vy * 0.035 * z); c.stroke(); }
       else if (p.k === 'ring') { c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 6 * (1 - u); c.beginPath(); c.arc(X, Y, p.r * z * (0.4 + u * 0.8), 0, TAU); c.stroke(); }
-      else if (p.k === 'slam') { const g = 1 - Math.pow(1 - Math.min(1, u * 2.4), 3), r = p.r * z * g, y0 = this.sy(0) + 2; c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.9; c.strokeStyle = SKILL.E; c.lineWidth = 7 * (1 - u) + 1; c.beginPath(); c.ellipse(X, y0, r, r * 0.13, 0, 0, TAU); c.stroke(); const gr = c.createLinearGradient(0, y0 - 70 * z, 0, y0); gr.addColorStop(0, SKILL.E + '00'); gr.addColorStop(1, SKILL.E + '88'); c.fillStyle = gr; c.fillRect(X - r, y0 - 70 * z * (1 - u), r * 2, 70 * z * (1 - u)); }
-      else if (p.k === 'arc') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - u; c.translate(X, Y); c.scale(p.dir * z, z); c.strokeStyle = p.col; for (let i = 0; i < 4; i++) { c.lineWidth = 16 - i * 3.6; c.beginPath(); c.moveTo(-150 + i * 16, 60 - i * 26); c.quadraticCurveTo(40, 40 - i * 34, 210 + u * 260, -60 + i * 22); c.stroke(); } }
-      else if (p.k === 'guard') { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 1 - u; c.strokeStyle = '#dcecff'; c.lineWidth = 7 * (1 - u) + 1; c.beginPath(); c.arc(X + p.dir * 60 * z, Y, 86 * z * (0.8 + u * 0.4), p.dir > 0 ? Math.PI * 0.72 : -Math.PI * 0.28, p.dir > 0 ? Math.PI * 1.28 : Math.PI * 0.28); c.stroke(); }
+      else if (p.k === 'slam') { const g = 1 - (1 - Math.min(1, u * 3)) ** 3, r = p.r * z * g; this.light('slam', p.x, 0, p.r * 2.06 * (0.3 + 0.7 * g), { alpha: 1 - u ** 2, sy: 0.72 }); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.8; c.strokeStyle = SKILL.E; c.lineWidth = 4 * (1 - u) + 1; c.beginPath(); c.ellipse(X, this.sy(0) + 2, r, r * 0.09, 0, 0, TAU); c.stroke(); }
       else if (p.k === 'dust') { c.globalAlpha = 0.22 * (1 - u); c.fillStyle = '#c9d3e6'; c.beginPath(); c.arc(X, Y, p.s * z * (0.6 + u), 0, TAU); c.fill(); }
       else if (p.k === 'rock') { c.globalAlpha = 1 - u * u; c.fillStyle = '#cdb6f0'; c.fillRect(X, Math.min(Y, this.sy(0)), p.s * z, p.s * z); }
       else if (p.k === 'num') { const s = Math.min(1, p.age * 12); c.globalAlpha = u > 0.65 ? (1 - u) / 0.35 : 1; c.translate(X, Y - 46 * u); c.scale(s, s); c.font = '900 ' + Math.round(24 + 13 * p.big) + 'px ' + FONT; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#0a0d1a'; c.strokeText(p.s, 0, 0); c.fillStyle = p.heal ? '#8dff9b' : p.soak ? '#cfe8d2' : p.big > 1.1 ? '#ffd257' : '#fff'; c.fillText(p.s, 0, 0); }
@@ -177,8 +202,9 @@ export class View {
   hud(sim, dt, opt) {
     const c = this.c;
     sim.f.forEach((f, i) => {
-      const max = sim.def(f).stats.hp, hp = f.hp / max, w = 500, x = i ? W - 34 - w : 34, y = 34, fill = (u, col, h = 24, dy = 0) => { c.fillStyle = col; const ww = w * u; c.beginPath(); const X = i ? x : x + w - ww, sk = 12; c.moveTo(X + (i ? 0 : sk), y + dy); c.lineTo(X + ww + (i ? -sk : 0) + (i ? 0 : 0), y + dy); c.lineTo(X + ww, y + dy + h); c.lineTo(X, y + dy + h); c.closePath(); c.fill(); };
+      const max = sim.def(f).stats.hp, hp = f.hp / max, w = 432, x = i ? W - 104 - w : 104, y = 34, fill = (u, col, h = 24, dy = 0) => { if (u <= 0) return; c.fillStyle = col; const ww = w * u; c.beginPath(); const X = i ? x : x + w - ww, sk = 12; c.moveTo(X + (i ? 0 : sk), y + dy); c.lineTo(X + ww + (i ? -sk : 0) + (i ? 0 : 0), y + dy); c.lineTo(X + ww, y + dy + h); c.lineTo(X, y + dy + h); c.closePath(); c.fill(); };
       this.hpLag[i] += (hp - this.hpLag[i]) * (hp > this.hpLag[i] ? 1 : f.stun || f.knock ? 0 : 1 - Math.exp(-dt * 5));
+      this.portrait(sim, f, i ? W - 98 : 34, 26);
       c.fillStyle = '#070b18d9'; c.fillRect(x - 4, y - 4, w + 8, 32); fill(1, '#ffffff14'); fill(this.hpLag[i], '#ffffffb0'); fill(hp, hp < 0.25 ? '#ff5a4d' : TEAM[i]); if (f.status.shield) fill(Math.min(1, f.status.shield.hp / max), '#eaffdf', 6);
       c.fillStyle = '#fff'; c.font = '800 19px ' + FONT; c.textAlign = i ? 'right' : 'left'; c.fillText(sim.def(f).name + (i ? '　' + (opt.foe || '') : '　你'), i ? x + w : x, y - 10); c.textAlign = i ? 'left' : 'right'; c.font = '700 15px ' + FONT; c.fillText(f.hp + ' / ' + max, i ? x + 4 : x + w - 4, y - 10);
       for (let n = 0; n < RULES.energyMax; n++) { const ew = 62, full = f.energy >= RULES.energyMax - 1e-6, ex = i ? x + w - (n + 1) * (ew + 5) + 5 : x + n * (ew + 5), v = clamp(f.energy - n, 0, 1); c.fillStyle = '#070b18d9'; c.fillRect(ex, y + 34, ew, 11); c.fillStyle = full ? (Math.sin(this.t * 12) > 0 ? '#fff3c4' : '#ffd257') : v >= 1 ? '#ffd257' : '#ffd25766'; c.fillRect(ex + 1, y + 35, (ew - 2) * v, 9); }
@@ -189,6 +215,12 @@ export class View {
     const k = this.comboSay; if (k && k.n > 1 && this.t - k.t < 1.4) { c.textAlign = k.i ? 'right' : 'left'; const x = k.i ? W - 40 : 40, a = clamp((1.4 - (this.t - k.t)) * 4, 0, 1); c.globalAlpha = a; c.font = 'italic 900 46px ' + FONT; c.lineWidth = 7; c.strokeStyle = '#0a0d1a'; c.strokeText(k.n + ' 連擊', x, 158); c.fillStyle = '#ffd257'; c.fillText(k.n + ' 連擊', x, 158); c.font = '800 20px ' + FONT; c.strokeText('共 ' + k.d, x, 184); c.fillStyle = '#fff'; c.fillText('共 ' + k.d, x, 184); c.globalAlpha = 1; }
     if (this.note && this.t - this.note.t < 0.8) { c.textAlign = 'left'; c.globalAlpha = 1 - (this.t - this.note.t) / 0.8; c.fillStyle = '#ff9c8c'; c.font = '800 18px ' + FONT; c.fillText(this.note.s, 36, H - 128); c.globalAlpha = 1; }
     const s = this.say; if (s && s.s && this.t - s.t < s.d) { const u = (this.t - s.t) / s.d, z = 1 + Math.max(0, 0.12 - u) * 8; c.save(); c.translate(W / 2, 300); c.scale(z, z); c.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; c.textAlign = 'center'; c.font = 'italic 900 96px ' + FONT; c.lineWidth = 14; c.strokeStyle = '#0a0d1a'; c.strokeText(s.s, 0, 0); c.fillStyle = '#ffd257'; c.fillText(s.s, 0, 0); c.restore(); }
+  }
+  portrait(sim, f, x, y) {
+    const c = this.c, m = sim.def(f).model, [n, fx, fy, s] = m.face, r = m.frames[n].r, twin = f.i && sim.def(sim.f[0]).model === m ? 1 : 0;
+    c.save(); c.fillStyle = '#131b33'; c.fillRect(x, y, 64, 64); c.beginPath(); c.rect(x, y, 64, 64); c.clip(); if (f.i) { c.translate(2 * x + 64, 0); c.scale(-1, 1); }
+    c.drawImage(this.img[m.art[twin]], r[0] + fx, r[1] + fy, s, s, x, y + 3, 64, 64); if (f.flinch > 3) { c.fillStyle = '#ff3b3066'; c.fillRect(x, y, 64, 64); } c.restore();
+    c.strokeStyle = TEAM[f.i]; c.lineWidth = 2; c.strokeRect(x, y, 64, 64);
   }
   keys(sim) {
     const c = this.c, f = sim.f[0], kit = sim.def(f), size = 56, y = H - 72; let x = 34;

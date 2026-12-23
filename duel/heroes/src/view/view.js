@@ -3,6 +3,7 @@ import { STAGE, RULES, secs, clamp } from '../core/const.js';
 import { play } from './sfx.js';
 import { duck, hurry } from './music.js';
 import { arrows, digit } from '../core/motion.js';
+import { matter, makeMatter } from './matter.js';
 import { footFire, spinFire, caption } from './fire.js';
 import { opening, behind, actor, front, title, growBolts, SNAP, IGNITE } from './opening.js';
 export const W = 1280, H = 720, GY = 622;
@@ -26,12 +27,19 @@ export class View {
   async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
     await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2', 'fx-3'].map(k => get(k, 'assets/' + k + '.webp')));
-    growBolts(); this.cell = {};
+    growBolts(); makeMatter(); this.lit(models[0].art[0], 0); this.lit((models[1] || models[0]).art[0], 1); this.cell = {};
     const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
     for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
     for (const [k, [from, col]] of Object.entries(TINT)) { const { v, ox, oy } = this.cell[from], t = canvas(512, 512), g = t.getContext('2d'); g.drawImage(v, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = col; g.fillRect(0, 0, 512, 512); this.cell[k] = { v: t, ox, oy }; }
     this.sil = {};
     for (const m of models) TEAM.forEach((col, i) => { const im = this.img[m.art[0]], v = canvas(im.width / 2, im.height / 2), g = v.getContext('2d'); g.drawImage(im, 0, 0, v.width, v.height); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, v.width, v.height); this.sil[m.id + i] = v; });
+  }
+  // The same pictures with light along the back edge of the body, in the colour of that side. Painted in once, so it costs nothing while fighting.
+  lit(art, i) {
+    const key = art + i; if (this.litBy?.[key]) return this.litBy[key]; const im = this.img[art], w = im.width, h = im.height, make = () => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; }, out = make(), rim = make(), c = out.getContext('2d'), r = rim.getContext('2d');
+    c.drawImage(im, 0, 0); c.globalCompositeOperation = 'lighter';
+    for (const [d, a] of [[2, 0.5], [4, 0.34], [7, 0.2]]) { r.globalCompositeOperation = 'source-over'; r.clearRect(0, 0, w, h); r.drawImage(im, 0, 0); r.globalCompositeOperation = 'source-in'; r.fillStyle = TEAM[i]; r.fillRect(0, 0, w, h); r.globalCompositeOperation = 'destination-out'; r.drawImage(im, d, d * 0.6); c.globalAlpha = a; c.drawImage(rim, 0, 0); }
+    rim.width = 1; return (this.litBy ||= {})[key] = out;
   }
   // One painted effect. size = world units the 512 px cell covers.
   light(name, x, y, size, { dir = 1, rot = 0, alpha = 1, sy = 1 } = {}) {
@@ -72,7 +80,7 @@ export class View {
         case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === this.me) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛' }[e.why] || '' }; break;
         case 'hit': this.onHit(sim, e); break;
         // Slammed into the edge of the stage.
-        case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 560, 0.4, { dir: -e.dir, back: 1 }); this.glow('heavy', e.x - e.dir * 24, e.y, 420, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
+        case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 540, 0.4, { dir: -e.dir, back: 1, alpha: 0.62 }); this.burst('heavy', e.x - e.dir * 24, e.y, 380, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
         case 'round': hurry(false); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.last = [null, null]; this.hpLag = [1, 1]; break;
         case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); break;
         case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; hurry(false); if (e.how === 'ko') { play('ko'); duck(1.6, 0.15); this.kick(16); } break;
@@ -107,7 +115,7 @@ export class View {
 A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring', x: e.x, y: e.y, r: 260, col: '#ffcf7a', life: 0.3 }); },
     })[e.kind]?.();
     for (let i = 0; i < 9 * heavy * (e.kind === 'B' ? 0.3 + e.freeze / 17 : 1); i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
-    if (!'AB'.includes(e.kind) || e.freeze >= 13) this.add({ k: 'num', x: e.x + spread(36), y: e.y + 120, s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
+    if (!'AB'.includes(e.kind) || e.freeze >= 13) this.add({ k: 'num', x: e.x + (e.combo > 1 ? (e.combo % 2 ? 1 : -1) * (26 + 13 * (e.combo % 3)) : 0), y: e.y + 116 + 15 * (e.combo % 4), s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
     if (e.heal) this.add({ k: 'num', x: sim.f[e.i].x, y: 330, s: '+' + e.heal, heal: true, big: 0.7, life: 0.8 });
     if (e.i === this.me || e.combo > 1) this.comboSay = { i: e.i, n: e.combo, d: sim.f[e.i].comboDmg, t: this.t };
   }
@@ -166,10 +174,11 @@ A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring',
     // The floor carries a ruler: a tick every 100, a number every 500.
     const y = this.sy(0) + 6; c.lineWidth = 1; c.textAlign = 'center'; c.font = '600 12px ' + FONT;
     for (let x = 0; x <= STAGE.width; x += 100) { const X = this.sx(x), big = x % 500 === 0; if (X < -40 || X > W + 40) continue; c.strokeStyle = big ? '#ffffff66' : '#ffffff26'; c.beginPath(); c.moveTo(X, y); c.lineTo(X + (X - W / 2) * 0.03, y + (big ? 14 : 7)); c.stroke(); if (big) { c.fillStyle = '#ffffff80'; c.fillText(x, X + (X - W / 2) * 0.05, y + 28); } }
-    for (const x of [0, STAGE.width]) { const X = this.sx(x), dir = x ? 1 : -1, g2 = c.createLinearGradient(X, 0, X - dir * 60, 0); g2.addColorStop(0, '#7fb6ff55'); g2.addColorStop(1, '#7fb6ff00'); c.fillStyle = '#04060ccc'; c.fillRect(dir > 0 ? X : X - 900, 0, 900, H); c.fillStyle = g2; c.fillRect(dir > 0 ? X - 60 : X, 120, 60, this.sy(0) - 120); }
+    // The street does not stop at a line: it sinks into the dark.
+    for (const x of [0, STAGE.width]) { const X = this.sx(x), dir = x ? 1 : -1, deep = 190 * this.cam.z, A = X - dir * deep, B = X + dir * 60 * this.cam.z; if (dir > 0 ? A > W + 40 : A < -40) continue; const g2 = c.createLinearGradient(A, 0, B, 0); g2.addColorStop(0, 'rgba(3,5,13,0)'); g2.addColorStop(0.55, 'rgba(3,5,13,.42)'); g2.addColorStop(1, 'rgba(3,5,13,.93)'); c.fillStyle = g2; c.fillRect(Math.min(A, B), -60, Math.abs(B - A), H + 120); c.fillStyle = 'rgba(3,5,13,.93)'; c.fillRect(dir > 0 ? B - 0.5 : B - 900, -60, 900.5, H + 120); }
   }
   sprite(p, x, y, face, i, alpha = 1, sil = false) {
-    const c = this.c, m = this.sim.def(this.sim.f[i]).model, twin = i && this.sim.def(this.sim.f[0]).model === m ? 1 : 0, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[m.id + i] : this.img[m.art[twin]], q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
+    const c = this.c, m = this.sim.def(this.sim.f[i]).model, twin = i && this.sim.def(this.sim.f[0]).model === m ? 1 : 0, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[m.id + i] : this.lit(m.art[twin], i), q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
     c.save(); c.globalAlpha = clamp(alpha, 0, 1); c.translate(this.sx(x + (p.lunge || 0) * face), this.sy(y + (p.lift || 0))); c.scale(z * face * (p.flip ? -1 : 1) * (p.sx || 1), z * (p.sy || 1) * (p.breathe && !this.calm ? 1 + 0.009 * Math.sin(this.t * 2.7 + i) : 1));
     if (p.tilt) { c.translate(0, -pivot); c.rotate(p.tilt * (p.flip ? -1 : 1)); c.translate(0, pivot); }
     const [ax, ay, w, h] = fr.r;
@@ -196,7 +205,7 @@ A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring',
     if (f.skid && Math.abs(f.skid) === 8 && !sim.freeze) this.dust(p.x + f.face * 40, 2);
     // glow behind the body keeps dark clothes readable on a dark street
     const g = c.createRadialGradient(X, this.sy(p.y + 150), 10, X, this.sy(p.y + 150), 210 * z); g.addColorStop(0, TEAM[f.i] + '3c'); g.addColorStop(1, TEAM[f.i] + '00'); c.fillStyle = g; c.fillRect(X - 220 * z, this.sy(p.y + 370), 440 * z, 440 * z);
-    c.fillStyle = '#0009'; c.beginPath(); c.ellipse(X, Y0 + 3, 74 * z * (1 - Math.min(0.5, p.y / 700)), 11 * z, 0, 0, TAU); c.fill();
+    { const w = 104 * z * (1 - Math.min(0.5, p.y / 700)), h = 17 * z; c.globalAlpha = 1 - Math.min(0.55, p.y / 620); c.drawImage(matter.shade, X - w, Y0 + 3 - h, 2 * w, 2 * h); c.globalAlpha = 1; }
     if (st.slow) { const u = st.slow.t / st.slow.full; c.save(); c.globalAlpha = 0.25 + 0.6 * u; c.strokeStyle = '#a9d8ff'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(X, Y0 + 2, (46 + i * 22) * z, (9 + i * 4) * z, 0, this.t * (2 + i) % TAU, this.t * (2 + i) % TAU + 3.6 * u + 0.4); c.stroke(); } c.restore(); }
     if ((f.act?.fixed && f.act.k !== 'hop' && f.act.k !== 'grab' || f.run) && sim.tick % (f.run ? 5 : 2) === 0 && sim.tick % 2 === 0 && this.gt !== sim.tick + '' + f.i && !sim.freeze) { this.gt = sim.tick + '' + f.i; this.ghosts.push({ p: pose, x: p.x, y: p.y, face: f.face, i: f.i, age: 0 }); }
     const L = this.last[f.i]; if (!L || L.p.n !== pose.n) this.last[f.i] = { p: pose, was: L?.p, face: f.face, t: this.t };
@@ -226,7 +235,7 @@ A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring',
     if (st.shield) { const u = st.shield.hp / st.shield.max; this.light('shield', p.x, p.y + 140, 425 + 8 * Math.sin(this.t * 6), { alpha: 0.45 + 0.55 * u }); }
     if (st.lifesteal) for (let i = 0; i < 2; i++) { const a = this.t * 3.4 + i * Math.PI; c.fillStyle = '#ff7d8a'; c.globalAlpha = 0.75; c.beginPath(); c.arc(X + Math.cos(a) * 62 * z, this.sy(p.y + 60 + (this.t * 90 + i * 110) % 220), 4 * z, 0, TAU); c.fill(); c.globalAlpha = 1; }
     if (st.mark) { this.light('mark', p.x, p.y + 160, 250 + 8 * Math.sin(this.t * 14), { rot: this.t * 0.9 }); this.markOn(X, this.sy(p.y + 160), st.mark, z); }
-    this.badges(f, X, this.sy(p.y + 318));
+    this.badges(f, X, Math.max(118, this.sy(p.y + 318)));
   }
   // The curve of light a fist or foot leaves. Strong behind the bodies, faint in front, so nobody disappears in it.
   trails(sim, f, p, power) {
@@ -254,9 +263,9 @@ A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring',
       else if (p.k === 'streak') { c.globalCompositeOperation = 'lighter'; const q = 1 - (1 - u) ** 2, dx = Math.cos(p.a) * p.len * z, dy = Math.sin(p.a) * p.len * z; c.globalAlpha = 0.5 * (1 - u); c.strokeStyle = p.col; c.lineWidth = 2.4 * (1 - u) + 0.6; c.beginPath(); c.moveTo(X + dx * q, Y + dy * q); c.lineTo(X + dx * (q + 0.5), Y + dy * (q + 0.5)); c.stroke(); }
       else if (p.k === 'ring') { c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 6 * (1 - u); c.beginPath(); c.arc(X, Y, p.r * z * (0.4 + u * 0.8), 0, TAU); c.stroke(); }
       else if (p.k === 'slam') { const g = 1 - (1 - Math.min(1, u * 3)) ** 3, r = p.r * z * g; this.light('slam', p.x, 0, p.r * 2.06 * (0.3 + 0.7 * g), { alpha: (p.soft || 1) * (1 - u ** 2), sy: 0.72 }); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.8; c.strokeStyle = SKILL.E; c.lineWidth = 4 * (1 - u) + 1; c.beginPath(); c.ellipse(X, this.sy(0) + 2, r, r * 0.09, 0, 0, TAU); c.stroke(); }
-      else if (p.k === 'dust') { c.globalAlpha = 0.22 * (1 - u); c.fillStyle = '#c9d3e6'; c.beginPath(); c.arc(X, Y, p.s * z * (0.6 + u), 0, TAU); c.fill(); }
-      else if (p.k === 'rock') { c.globalAlpha = 1 - u * u; c.fillStyle = '#cdb6f0'; c.fillRect(X, Math.min(Y, this.sy(0)), p.s * z, p.s * z); }
-      else if (p.k === 'num') { const s = Math.min(1, p.age * 12); c.globalAlpha = u > 0.65 ? (1 - u) / 0.35 : 1; c.translate(X, Y - 46 * u); c.scale(s, s); c.font = '900 ' + Math.round(24 + 13 * p.big) + 'px ' + FONT; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#0a0d1a'; c.strokeText(p.s, 0, 0); c.fillStyle = p.heal ? '#8dff9b' : p.soak ? '#cfe8d2' : p.big > 1.1 ? '#ffd257' : '#fff'; c.fillText(p.s, 0, 0); }
+      else if (p.k === 'dust') { const q = p.s * z * (2.1 + 2.6 * u), v = matter.puffs[(p.s * 7 | 0) % 3]; c.globalAlpha = 0.75 * (1 - u) ** 1.4; c.translate(X, Math.min(Y, this.sy(4))); c.rotate(p.s + p.age * (p.vx > 0 ? 0.8 : -0.8)); c.drawImage(v, -q, -q * 0.8, 2 * q, 1.6 * q); }
+      else if (p.k === 'rock') { const q = p.s * z * 1.15; c.globalAlpha = 1 - u ** 3; c.translate(X, Math.min(Y, this.sy(3))); c.rotate(p.s * 3 + p.age * (p.vx || 1) * 0.02); c.drawImage(matter.chips[(p.s * 11 | 0) % 6], -q, -q, 2 * q, 2 * q); }
+      else if (p.k === 'num') { const s = p.age < 0.07 ? 1.7 - 10 * p.age : 1, size = Math.round(24 + 14 * p.big); c.globalAlpha = u > 0.65 ? (1 - u) / 0.35 : 1; c.translate(clamp(X, 40, W - 40), Math.max(168, Y) - 40 * (1 - (1 - u) ** 2)); c.scale(s, s); c.font = 'italic 900 ' + size + 'px ' + FONT; c.textAlign = 'center'; c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = '#0a0d1ae6'; c.strokeText(p.s, 0, 0); const g = c.createLinearGradient(0, -size * 0.8, 0, 4), [a1, b1] = p.heal ? ['#e6ffe9', '#5fe07c'] : p.soak ? ['#ffffff', '#a9d6b4'] : p.big > 1.1 ? ['#fff6cf', '#ff9d2e'] : ['#ffffff', '#c9d4ee']; g.addColorStop(0.25, a1); g.addColorStop(1, b1); c.fillStyle = g; c.fillText(p.s, 0, 0); }
       c.restore();
     }
     this.fx = this.fx.filter(p => p.age < p.life);
@@ -283,12 +292,17 @@ A2: () => { this.burst('heavy', e.x, e.y, 460, 0.3, turn); this.add({ k: 'ring',
   hud(sim, dt, opt) {
     const c = this.c;
     sim.f.forEach((f, i) => {
-      const max = sim.def(f).stats.hp, hp = f.hp / max, w = 432, x = i ? W - 104 - w : 104, y = 34, fill = (u, col, h = 24, dy = 0) => { if (u <= 0) return; c.fillStyle = col; const ww = w * u; c.beginPath(); const X = i ? x : x + w - ww, sk = 12; c.moveTo(X + (i ? 0 : sk), y + dy); c.lineTo(X + ww + (i ? -sk : 0) + (i ? 0 : 0), y + dy); c.lineTo(X + ww, y + dy + h); c.lineTo(X, y + dy + h); c.closePath(); c.fill(); };
+      const max = sim.def(f).stats.hp, hp = f.hp / max, w = 432, x = i ? W - 104 - w : 104, y = 34, sk = 12, low = hp < 0.25, L = low ? ['#ffd0a0', '#ff5a3c', '#a01a1a'] : i ? ['#ffc3b0', '#ff6a55', '#b5322f'] : ['#c2f3ff', '#46bdf6', '#1a74b8'];
+      // Both bars run towards the middle; the slanted end is the one that moves.
+      const shape = (u, h, dy) => { const ww = w * u, X = i ? x : x + w - ww; c.beginPath(); c.moveTo(X + (i ? 0 : sk), y + dy); c.lineTo(X + ww - (i ? sk : 0), y + dy); c.lineTo(X + ww, y + dy + h); c.lineTo(X, y + dy + h); c.closePath(); }, fill = (u, col, h = 24, dy = 0) => { if (u <= 0.002) return; shape(u, h, dy); c.fillStyle = col; c.fill(); };
       this.hpLag[i] += (hp - this.hpLag[i]) * (hp > this.hpLag[i] ? 1 : f.stun || f.knock ? 0 : 1 - Math.exp(-dt * 5));
       this.portrait(sim, f, i ? W - 98 : 34, 26);
-      c.fillStyle = '#070b18d9'; c.fillRect(x - 4, y - 4, w + 8, 32); fill(1, '#ffffff14'); fill(this.hpLag[i], '#ffffffb0'); fill(hp, hp < 0.25 ? '#ff5a4d' : TEAM[i]); if (f.status.shield) fill(Math.min(1, f.status.shield.hp / max), '#eaffdf', 6);
-      c.fillStyle = '#fff'; c.font = '800 19px ' + FONT; c.textAlign = i ? 'right' : 'left'; c.fillText(sim.def(f).name + '　' + (i === this.me ? '你' : opt.foe || ''), i ? x + w : x, y - 10); c.textAlign = i ? 'left' : 'right'; c.font = '700 15px ' + FONT; c.fillText(f.hp + ' / ' + max, i ? x + 4 : x + w - 4, y - 10);
-      for (let n = 0; n < RULES.energyMax; n++) { const ew = 62, full = f.energy >= RULES.energyMax - 1e-6, ex = i ? x + w - (n + 1) * (ew + 5) + 5 : x + n * (ew + 5), v = clamp(f.energy - n, 0, 1); c.fillStyle = '#070b18d9'; c.fillRect(ex, y + 34, ew, 11); c.fillStyle = full ? (Math.sin(this.t * 12) > 0 ? '#fff3c4' : '#ffd257') : v >= 1 ? '#ffd257' : '#ffd25766'; c.fillRect(ex + 1, y + 35, (ew - 2) * v, 9); }
+      const g = c.createLinearGradient(0, y, 0, y + 24); g.addColorStop(0, L[0]); g.addColorStop(0.22, L[1]); g.addColorStop(0.7, L[1]); g.addColorStop(1, L[2]);
+      shape(1, 24, 0); c.lineWidth = 7; c.strokeStyle = '#05070fd9'; c.lineJoin = 'miter'; c.stroke(); fill(1, '#141a2ee6'); fill(this.hpLag[i], '#fff0cf'); fill(hp, g); fill(hp, '#ffffff2e', 8, 2); if (low && f.hp > 0) { c.globalAlpha = 0.25 + 0.25 * Math.sin(this.t * 7); fill(hp, '#fff'); c.globalAlpha = 1; } if (f.status.shield) fill(Math.min(1, f.status.shield.hp / max), '#eaffdf', 6); shape(1, 24, 0); c.lineWidth = 1.5; c.strokeStyle = i ? '#ffb8a8b0' : '#a8e6ffb0'; c.stroke();
+      const word = (s, X, size, al) => { c.font = '800 ' + size + 'px ' + FONT; c.textAlign = al; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#05070fcc'; c.strokeText(s, X, y - 10); c.fillStyle = '#fff'; c.fillText(s, X, y - 10); }; word(sim.def(f).name + '　' + (i === this.me ? '你' : opt.foe || ''), i ? x + w : x, 19, i ? 'right' : 'left'); word(f.hp + ' / ' + max, i ? x + 4 : x + w - 4, 15, i ? 'left' : 'right');
+      // Energy: slanted cells. When all are full a light runs along them instead of the whole row flashing.
+      const full = f.energy >= RULES.energyMax - 1e-6, ge = c.createLinearGradient(0, y + 34, 0, y + 46); ge.addColorStop(0, '#fff1bd'); ge.addColorStop(0.45, '#ffcb45'); ge.addColorStop(1, '#d98613');
+      for (let n = 0; n < RULES.energyMax; n++) { const ew = 62, ex = i ? x + w - (n + 1) * (ew + 5) + 5 : x + n * (ew + 5), v = clamp(f.energy - n, 0, 1), k = i ? 5 : -5, cell = u => { const a = i ? ex + ew * (1 - u) : ex, b = i ? ex + ew : ex + ew * u; c.beginPath(); c.moveTo(a - k * 0.5, y + 34); c.lineTo(b - k * 0.5, y + 34); c.lineTo(b + k * 0.5, y + 45); c.lineTo(a + k * 0.5, y + 45); c.closePath(); }; cell(1); c.lineWidth = 4; c.strokeStyle = '#05070fd9'; c.stroke(); c.fillStyle = '#1b2238e6'; c.fill(); if (v > 0.01) { cell(v); c.globalAlpha = v >= 1 ? 1 : 0.5; c.fillStyle = ge; c.fill(); if (full) { const q = (this.t * 1.1 - n * 0.13) % 1.6; c.globalAlpha = 0.75 * Math.max(0, 1 - Math.abs(q - 0.3) / 0.22); c.fillStyle = '#fffdf0'; c.fill(); } c.globalAlpha = 1; } }
       if (!sim.opt.training) for (let n = 0; n < RULES.winsNeeded; n++) { c.fillStyle = n < sim.wins[i] ? '#ffd257' : '#ffffff2e'; c.beginPath(); c.arc(i ? x + 12 + n * 22 : x + w - 12 - n * 22, y + 40, 7, 0, TAU); c.fill(); }
     });
     c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px ' + FONT; if (sim.opt.training) { c.font = '700 14px ' + FONT; c.fillStyle = '#ffffffb0'; c.fillText('距離', W / 2, 34); c.fillStyle = '#fff'; c.font = '900 34px ' + FONT; c.fillText(Math.round(sim.gap(sim.f[0])), W / 2, 66); } else c.fillText(Math.ceil(sim.time / 60), W / 2, 62);

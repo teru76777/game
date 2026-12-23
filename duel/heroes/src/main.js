@@ -53,7 +53,7 @@ const room = new Room({
 function quitNet() { room.leave(); session = null; if (mineNumbers) { tuner.use(mineNumbers); mineNumbers = null; } }
 function lobby(text = '') {
   $('lobby').hidden = false; $('entry').hidden = boxed; $('code').hidden = $('copyLink').hidden = $('stopNet').hidden = true; $('away').hidden = !boxed;
-  $('netSay').textContent = text || (boxed ? '這裡的安全限制不能直接連線，請兩個人都改開下面這個網址：' : '一個人開房間，另一個人輸入房號加入。'); (boxed ? $('away') : $('host')).focus();
+  $('netSay').textContent = text || (boxed ? '這裡的安全限制不能直接連線。連線版會放在下面這個 GitHub 網址，還沒開放之前會顯示找不到頁面：' : '一個人開房間，另一個人輸入房號加入。'); (boxed ? $('away') : $('host')).focus();
 }
 function netOver() { over(); $('who').textContent = sim.winner === view.me ? '你贏了' : '對手贏了'; }
 function rematch() { if (mode !== 'net') return begin('cpu'); room.again(); $('again').disabled = true; $('again').textContent = '等對手按…'; }

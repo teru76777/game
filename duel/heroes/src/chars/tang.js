@@ -19,7 +19,10 @@ export const tang = {
     const a = f.act;
     if (a) {
       if (a.k === 'roll') { const d = sim.def(f).moves.roll, u = Math.min(1, a.t / secs(d.seconds)); return u < 1 ? p(P.roll, { tilt: a.dir * f.face * u * 6.283, pivot: 70 }) : p(P.crouch); }
+      if (a.k === 'grab') return a.caught ? (a.t - a.caught < 11 ? p(P.palm) : p(P.charge)) : p(P.palm);
       if (a.k === 'hop') return p(P.tuck, { tilt: -0.22 });
+      const d = sim.def(f).arts?.[a.m];
+      if (d) { const s = secs(d.startup), e = s + secs(d.active), [n, tilt] = d.look[a.t >= s ? 1 : 0]; return a.t > e + 8 && f.y <= 0 ? p(P.recover) : p(P[n], { tilt: tilt || 0 }); }
       const own = sim.def(f).pose?.(f, a, p, P, sim);
       if (own) return own;
       const m = sim.strike(f), s = secs(m.startup), e = s + secs(m.active), hot = a.t >= s && a.t < e + 3;

@@ -8,7 +8,7 @@ import { Tuner } from './ui/tuner.js';
 import { wake, sound } from './view/sfx.js';
 
 const $ = id => document.getElementById(id), view = new View($('stage'));
-const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R', KeyA: 'A' };
+const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
 const held = new Set(), taps = new Set();
 let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = lee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
 

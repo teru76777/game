@@ -3,16 +3,18 @@
 import { DT, MAP, WALL, GRAVITY, BODY, RULES, secs, clamp } from './const.js';
 import { place, touch, touchAny } from './boxes.js';
 import { common } from './moves.js';
+import { art } from './arts.js';
+import { motion, remember } from './motion.js';
 
-export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R', 'A'];
-export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0, A: 0 });
-const ACTIONS = ['A', 'R', 'E', 'W', 'Q', 'F', 'D'];
+export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
+export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
+const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
 const BUFFER = secs(0.3), DOUBLE = 15, TOGETHER = 5;   // ticks between the two taps, and between punch and kick for a roll
 const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, chain: 0, scale: 1, at: {}, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, chain: 0, scale: 1, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -46,8 +48,10 @@ export class Match {
   // Rolls and hops slip past everything that is not locked on.
   dodging(t) { return !!t.act?.safe && t.act.t < t.act.safe; }
   hittable(t, locked = false) { return !t.down && !t.safe && this.phase === 'play' && (locked || !this.dodging(t)); }
-  skill(f, k) { return this.def(f).skills[k] || common[k]; }
-  strike(f) { return f.act && this.def(f).normals[f.act.m]; }
+  // Only someone standing on the ground with nothing already happening to them. A roll does not help.
+  grabbable(t) { return this.phase === 'play' && t.y <= 0 && !t.stun && !t.block && !t.knock && !t.bounce && !t.down && !t.safe && t.hp > 0 && (t.act?.k === 'roll' || !this.dodging(t)); }
+  skill(f, k) { return this.def(f).skills[k] || (this.def(f).arts?.[k] ? art : common[k]); }
+  strike(f) { return f.act && (this.def(f).normals[f.act.m] || this.def(f).arts?.[f.act.m]); }
 
   // ---- one tick -------------------------------------------------------------
   step(inputs) {
@@ -84,16 +88,30 @@ export class Match {
 
   // Presses are remembered briefly, also through hitstop, and fire at the first legal moment.
   listen(f, n) {
+    remember(f, n, this.tick);
     for (const k of ACTIONS) if (n[k] && !f.prev[k]) f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
     if (n.u && !f.prev.u) f.jump = 6;
     for (const k of ['D', 'F']) if (n[k] && !f.prev[k]) {
+      if (this.command(f, k)) continue;
       f.at[k] = this.tick;
       if (this.tick - (f.at[k === 'D' ? 'F' : 'D'] ?? -99) <= TOGETHER) { f.want = { k: 'roll', t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0) }; f.at = {}; }
     }
-    for (const [k, dir] of [['l', -1], ['r', 1]]) if (n[k] && !f.prev[k]) {
+    if (n.d) f.tap = { dir: 0, t: -99 };           // rolling through down is a motion, not a double tap
+    else for (const [k, dir] of [['l', -1], ['r', 1]]) if (n[k] && !f.prev[k]) {
       if (f.tap.dir === dir && this.tick - f.tap.t <= DOUBLE) { f.twice = { dir, t: 8 }; f.tap = { dir: 0, t: -99 }; } else f.tap = { dir, t: this.tick };
     }
     f.in = n; f.prev = { ...n };
+  }
+  // A motion that ends with punch or kick becomes a move, if this character has one for it.
+  command(f, k) {
+    for (const m of motion(f, this.tick)) {
+      let name = m === '236236' ? 'A' : m + (k === 'D' ? 'P' : 'K');
+      if (name === 'A' && this.def(f).skills.A && f.energy + 1e-6 < this.def(f).skills.A.cost(f, this)) { this.emit('deny', { i: f.i, k: 'A', why: 'energy' }); name = m.slice(3) + (k === 'D' ? 'P' : 'K'); }
+      if (!this.def(f).skills[name] && !this.def(f).arts?.[name]) continue;
+      f.want = { k: name, t: BUFFER, dir: f.face }; f.used = this.tick; f.at = {};
+      return true;
+    }
+    return false;
   }
   timers(f) {
     if (f.want && !(f.act && !f.act.soft) && --f.want.t <= 0) f.want = null;   // waits out your own skill
@@ -120,13 +138,17 @@ export class Match {
 
   // ---- choosing an action ---------------------------------------------------
   choose(f) {
+    // Spend one energy to roll out of a guard, through the attacker.
+    if (f.block && f.want?.k === 'roll' && this.phase === 'play' && f.energy >= RULES.guardRoll) { f.block = 0; f.energy -= RULES.guardRoll; delete f.relock.roll; this.emit('escape', { i: f.i, x: f.x, roll: 1 }); this.cast(f, 'roll', common.roll, this.foe(f).x >= f.x ? 1 : -1); return; }
     if (!this.free(f) || this.phase !== 'play') return;
     const foe = this.foe(f), air = f.y > 0, n = f.in;
     if (f.want) {
       const { k, dir, low } = f.want, skill = this.skill(f, k), a = f.act;
       if (skill) {
-        if (!a || (a.soft && (k !== 'roll' || a.t < 8))) { if (this.cast(f, k, skill, dir)) return; }
+        // Punches and kicks cancel into anything. A motion move that connected can be cut short by spending energy.
+        if (!a || (a.soft && (k !== 'roll' || a.t < 8)) || (a.art && a.hit && skill.cost(f, this) + (k === 'Q' ? 1 : 0) > 0)) { if (this.cast(f, k, skill, dir)) return; }
       } else if (!a || (k === 'F' && a.k === 'D' && a.hit && a.stance !== 'air')) {   // a punch that connects may become a kick
+        if (!a && k === 'D' && dir && !air && !low && this.gap(f) <= this.def(f).moves.grab.range && this.grabbable(foe) && this.cast(f, 'grab', common.grab, dir)) return;
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
       }
     }
@@ -210,7 +232,7 @@ export class Match {
     if (!away) return false;
     if (this.shots.some(s => s.i !== f.i && !s.gone && (f.x - s.x) * s.dir > 0 && Math.abs(f.x - s.x) < 420)) return true;
     const a = t.act, m = a && this.strike(t);
-    if (m) return a.t < secs(m.startup) + secs(m.active) && this.gap(f) < m.range + 40;
+    if (m) return a.t < secs(m.startup) + secs(m.active) && this.gap(f) < m.range + (m.step || 0) + 40;
     return !!a && this.skill(t, a.k).reach > 0 && this.gap(f) < this.skill(t, a.k).reach;
   }
   guard(f, t, h, dir) {
@@ -219,7 +241,7 @@ export class Match {
     if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
     dmg = Math.min(dmg, t.hp - 1); t.hp -= dmg;                    // guarding never loses the round
     t.block = secs(h.block ?? 0.25); t.crouch = !!t.in.d;
-    this.shove(f, t, dir, h.push || 20, h.normal);
+    this.shove(f, t, dir, h.push || 20, h.normal || h.wall);
     this.freeze = Math.max(this.freeze, Math.min(5, h.freeze || 0));
     this.emit('guard', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, x: t.x - dir * 48, y: Math.min(h.y ?? 160, t.crouch ? 130 : 210), dir });
     return 'guard';
@@ -249,7 +271,7 @@ export class Match {
     if (h.knock) {
       t.stun = 0; t.face = -dir;
       t.knock = { dir, v: h.knock.distance / h.knock.seconds, t: secs(h.knock.seconds), full: secs(h.knock.seconds), y0: t.y, lift: h.knock.lift ?? 130, bounce: h.knock.bounce || 0 };
-    } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
+    } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal || h.wall); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, h.freeze || 0);
     this.emit('hit', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
     if (t.hp <= 0) {

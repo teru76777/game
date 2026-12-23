@@ -7,6 +7,8 @@ const ok = (name, got, want, tol = 0) => { const pass = typeof want === 'number'
 const setup = (ax, bx, e = 5) => { const m = new Match([lee, lee], { training: true }); m.step([]); const [a, b] = m.f; a.x = ax; b.x = bx; a.face = bx > ax ? 1 : -1; b.face = -a.face; a.energy = b.energy = e; m.events = []; return [m, a, b]; };
 const run = (m, n, a = {}, b = {}) => { for (let i = 0; i < n; i++) m.step([{ ...noInput(), ...a }, { ...noInput(), ...b }]); };
 const tap = (m, k, more = {}) => { run(m, 1, { [k]: 1, ...more }); };
+const keysOf = (d, face) => { d = +d; const x = (d - 1) % 3 - 1, y = Math.floor((d - 1) / 3) - 1; return { r: x * face > 0 ? 1 : 0, l: x * face < 0 ? 1 : 0, u: y > 0 ? 1 : 0, d: y < 0 ? 1 : 0 }; };
+const roll = (m, seq, k, other = {}, each = 3) => { const face = m.f[0].face; [...seq].forEach((d, i) => { run(m, i === seq.length - 1 ? each - 1 : each, keysOf(d, face), other); }); run(m, 1, { ...keysOf(seq.at(-1), face), [k]: 1 }, other); };
 const until = (m, fn, max = 400) => { let n = 0; while (!fn() && n < max) { run(m, 1); if (!m.freeze) n++; } return n / TICKS; };
 const edge = (m, a, b) => m.gap(a, b);
 
@@ -53,7 +55,36 @@ const edge = (m, a, b) => m.gap(a, b);
 { const [m, a] = setup(1000, 2000); run(m, 2, { l: 1 }); run(m, 2); run(m, 1, { l: 1 }); ok('後後變後跳', a.act?.k, 'hop'); until(m, () => !a.act); ok('後跳距離', 1000 - a.x, lee.moves.hop.range + 11, 14); }
 { const [m, a] = setup(500, 2300); run(m, 2, { r: 1 }); run(m, 2); run(m, 5, { r: 1 }); const x = a.x; run(m, 30, { r: 1 }); ok('前前變跑步', (a.x - x) * 2, lee.moves.run.speed, 2); run(m, 1); run(m, 1); ok('放開就停', a.run, 0); }
 { const [m, a, b] = setup(1000, 1120); tap(m, 'D'); until(m, () => b.hp < 1000); tap(m, 'F'); let open = false; until(m, () => { if (!b.stun && !m.freeze && b.hp === 1000 - 28) open = true; return b.hp < 1000 - 28; }, 40); ok('拳接腳是連段', b.hp < 1000 - 28 && !open, true); tap(m, 'E'); let gap = false; const hp = b.hp; until(m, () => { if (!b.stun && !m.freeze && b.hp === hp) gap = true; return b.hp < hp; }, 40); ok('再接 E 還是連段', b.hp < hp && !gap, true); }
-{ const D = lee.data.A, all = D.damage + D.blows * D.blowDamage + D.lastDamage; let [m, a, b] = setup(800, 1200); tap(m, 'A'); until(m, () => b.knock, 200); ok('必殺全中傷害', 1000 - b.hp, all, 1); ok('必殺耗光能量', a.energy < 1, true); [m, a, b] = setup(800, 1200); tap(m, 'A'); for (let i = 0; i < 130; i++) m.step([noInput(), { ...noInput(), r: 1 }]); ok('必殺被防只吃一下', 1000 - b.hp, 30); [m, a, b] = setup(800, 1200, 4.5); tap(m, 'A'); ok('能量不滿不能放', a.act, null); }
+{ const D = lee.data.A, all = D.damage + D.blows * D.blowDamage + D.lastDamage; let [m, a, b] = setup(800, 1200); roll(m, '236236', 'D'); until(m, () => b.knock, 200); ok('必殺全中傷害', 1000 - b.hp, all, 1); ok('必殺耗光能量', a.energy < 1, true); [m, a, b] = setup(800, 1200); roll(m, '236236', 'D'); for (let i = 0; i < 130; i++) m.step([noInput(), { ...noInput(), r: 1 }]); ok('必殺被防只吃一下', 1000 - b.hp, 30); [m, a, b] = setup(800, 1200, 4.5); roll(m, '236236', 'D'); ok('能量不滿不能放必殺', a.act?.k !== 'A', true); }
+{ // motions, facing both ways and with the sloppy versions a keyboard gives
+  const names = { '236P': ['236', 'D'], '236K': ['236', 'F'], '214P': ['214', 'D'], '214K': ['214', 'F'], '623P': ['623', 'D'] };
+  for (const [name, [seq, k]] of Object.entries(names)) for (const flip of [0, 1]) { const [m, a] = flip ? setup(2000, 1000) : setup(500, 1500); roll(m, seq, k); ok('搓招 ' + seq + '+' + k + (flip ? '（面左）' : ''), a.act?.m, name); }
+  const got = (seq, k, each) => { const [m, a] = setup(500, 1500); roll(m, seq, k, {}, each); return a.act?.k || a.want?.k; };
+  ok('少按斜角 ↓→＋拳', got('26', 'D'), '236P'); ok('對空經過斜角 →↘↓↘', got('6323', 'D'), '623P'); ok('往前走再搓波不會變對空', got('6236', 'D'), '236P'); ok('慢慢搓也可以', got('236', 'D', 6), '236P'); ok('必殺用腳也可以', got('236236', 'F'), 'A'); ok('必殺不完美的搓法', got('2626', 'D'), 'A');
+  { const [m, a] = setup(500, 1500); run(m, 20, { d: 1 }); run(m, 12, {}); run(m, 6, { r: 1 }); run(m, 1, { r: 1, D: 1 }); ok('蹲完往前走出拳還是拳', a.act?.m, 'D'); }
+  { const [m, a] = setup(500, 1500, 2); roll(m, '236236', 'D'); ok('沒滿搓必殺會變 ↓↘→＋拳', a.act?.k, '236P'); ok('而且有提示能量不足', m.events.some(e => e.type === 'deny' && e.k === 'A'), true); }
+}
+{ // throws and rolling out of a guard
+  const back = { r: 1 };
+  let [m, a, b] = setup(1000, 1090); run(m, 3, {}, back); run(m, 1, { r: 1, D: 1 }, back); for (let i = 0; i < 60 && !b.knock; i++) run(m, 1, {}, back); ok('摔打得到正在防禦的人', 1000 - b.hp, 110); ok('往前摔', b.knock?.dir, 1);
+  [m, a, b] = setup(1000, 1110); run(m, 1, { l: 1, D: 1 }); until(m, () => b.knock, 60); ok('往後摔', b.knock?.dir, -1);
+  [m, a, b] = setup(1000, 1110); run(m, 1, { r: 1, D: 1 }); run(m, 6); run(m, 1, {}, { D: 1 }); run(m, 40); ok('馬上按拳可以拆摔', b.hp, 1000);
+  [m, a, b] = setup(1000, 1150); run(m, 1, { r: 1, D: 1 }); run(m, 40); ok('太遠就只是出拳', a.hp === 1000 && b.hp, 972);
+  [m, a, b] = setup(1000, 1110); b.y = 60; b.vy = 700; run(m, 1, { r: 1, D: 1 }); ok('摔不到跳起來的人', a.act?.k, 'D');
+  [m, a, b] = setup(1000, 1150, 3); run(m, 1, { F: 1 }, back); for (let i = 0; i < 30 && !b.block; i++) run(m, 1, {}, back); const e = b.energy; run(m, 6, {}, back); run(m, 1, {}, { ...back, D: 1, F: 1 }); run(m, 2, {}, back); ok('防禦中 D＋F 翻滾脫身', b.act?.k, 'roll'); ok('花 1 格', e - b.energy, 1, .1);
+}
+{ // what each one does
+  const use = (seq, k, gap, other = {}) => { const [m, a, b] = setup(1000, 1000 + gap); roll(m, seq, k, other); return [m, a, b]; };
+  let [m, a, b] = use('236', 'D', 380); until(m, () => !a.act); ok('踏步肘擊 380 內打得到', b.hp, 925);
+  [m, a, b] = setup(1000, 1150); b.y = 150; b.vy = 300; b.vx = -60; roll(m, '623', 'D', {}, 2); until(m, () => !a.act); ok('升龍肘打得到空中', b.hp < 1000, true);
+  [m, a, b] = setup(1000, 1160); run(m, 1, {}, { D: 1 }); roll(m, '623', 'D', {}, 1); until(m, () => !a.act); ok('升龍肘前面無敵', a.hp, 1000);
+  [m, a, b] = use('214', 'D', 230); until(m, () => a.act?.met); let gaps = 0; const link = () => { const n = b.hp; tap(m, 'D'); until(m, () => { if (!b.stun && !b.knock && !m.freeze && b.hp === n) gaps++; return b.hp < n; }, 60); }; link(); link(); ok('三連全中', 1000 - b.hp, 40 + Math.round(45 * .9) + 75 * .8, 1); ok('三連中間沒有空隙', gaps, 0); ok('三連最後打飛', !!b.knock, true); until(m, () => !a.act); ok('不會有第四下', a.act, null);
+  [m, a, b] = use('214', 'D', 230); until(m, () => !a.act); ok('只搓一次就只有一下', b.hp, 960);
+  const kick = other => { const [m, a, b] = use('214', 'F', 380, other); for (let i = 0; i < 60; i++) m.step([noInput(), { ...noInput(), ...other }]); return 1000 - b.hp; }; ok('下劈蹲防擋不住', kick({ r: 1, d: 1 }), 80); ok('下劈站防擋得住', kick({ r: 1 }), 16);
+  [m, a, b] = use('236', 'F', 380); until(m, () => b.knock); ok('飛膝兩段浮空', 1000 - b.hp, 45 + 54, 1); tap(m, 'Q'); let q = false; until(m, () => (q ||= !!b.status.mark), 60); ok('飛膝浮空後取消接 Q', q, true);
+  [m, a, b] = setup(1000, 1120); tap(m, 'D'); until(m, () => b.hp < 1000); tap(m, 'F'); until(m, () => b.hp < 972); roll(m, '214', 'D', {}, 2); let open = false; const hp = b.hp; until(m, () => { if (!b.stun && !m.freeze && b.hp === hp) open = true; return b.hp < hp; }, 50); ok('拳→腳→三連 是連段', b.hp < hp && !open, true);
+  for (const [seq, k] of [['236', 'D'], ['214', 'F']]) { const [m, a, b] = setup(1000, 1180); let on = 0, best = 0; for (let n = 0; n < 12; n++) { roll(m, seq, k, {}, 2); for (let i = 0; i < 26; i++) { run(m, 1); } } for (const e of m.events) if (e.type === 'hit') best = Math.max(best, e.combo); let chain = 0; ok('同一招連搓不會無限連 ' + seq + k, a.chain <= 2, true); }
+}
 { // determinism
-  const play = () => { const m = new Match([lee, lee]); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; const hold = [noInput(), noInput()]; for (let n = 0; n < 6000; n++) { for (const h of hold) if (r() < .12) { const k = Object.keys(h)[Math.floor(r() * 11)]; h[k] = h[k] ? 0 : 1; } m.step(structuredClone(hold)); m.events = []; } return JSON.stringify([m.f, m.wins, m.round]); }; ok('同樣輸入結果相同', play() === play(), true); }
+  const play = () => { const m = new Match([lee, lee]); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; const hold = [noInput(), noInput()]; for (let n = 0; n < 6000; n++) { for (const h of hold) if (r() < .12) { const k = Object.keys(h)[Math.floor(r() * 10)]; h[k] = h[k] ? 0 : 1; } m.step(structuredClone(hold)); m.events = []; } return JSON.stringify([m.f, m.wins, m.round]); }; ok('同樣輸入結果相同', play() === play(), true); }
 console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

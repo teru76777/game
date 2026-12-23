@@ -1,8 +1,8 @@
 // Live number editor. It lists the kit's own data, so a new character gets its panel for free.
-const NAMES = { hp: '血量', walk: '走路速度／秒', jump: '起跳速度／秒', range: '距離', speed: '速度／秒', damage: '傷害', startup: '前搖 秒', active: '判定 秒', recovery: '後搖 秒', stun: '對手硬直 秒', push: '推開', cost: '耗能', mark: '標記 秒', height: '高度', missingBonus: '殘血加成 倍', relock: '同招間隔 秒', shield: '護盾', shieldTime: '護盾 秒', lifesteal: '吸血 比例', lifestealTime: '吸血 秒', slow: '緩速 比例', slowTime: '緩速 秒', reveal: '顯形 秒', distance: '擊退距離', seconds: '持續 秒', bounce: '落地彈起 秒', block: '防禦硬直 秒', chip: '防禦後傷害 比例', trip: '絆倒距離', safe: '無敵 秒', blows: '連打次數', blowDamage: '連打每下傷害', lastDamage: '最後一擊傷害' };
+const NAMES = { hp: '血量', walk: '走路速度／秒', jump: '起跳速度／秒', range: '距離', speed: '速度／秒', damage: '傷害', startup: '前搖 秒', active: '判定 秒', recovery: '後搖 秒', stun: '對手硬直 秒', push: '推開', cost: '耗能', mark: '標記 秒', height: '高度', missingBonus: '殘血加成 倍', relock: '同招間隔 秒', shield: '護盾', shieldTime: '護盾 秒', lifesteal: '吸血 比例', lifestealTime: '吸血 秒', slow: '緩速 比例', slowTime: '緩速 秒', reveal: '顯形 秒', distance: '擊退距離', seconds: '持續 秒', bounce: '落地彈起 秒', block: '防禦硬直 秒', chip: '防禦後傷害 比例', trip: '絆倒距離', safe: '無敵 秒', blows: '連打次數', blowDamage: '連打每下傷害', lastDamage: '最後一擊傷害', step: '前進距離', rise: '跳起高度', airtime: '滯空 秒', takeoff: '離地前 秒', fling: '擊飛距離', flingTime: '擊飛 秒', lift: '擊飛高度', gap: '下一段間隔 秒', hold: '抓住 秒', escape: '可拆摔 秒' };
 const store = 'heroes.numbers.1';
 const pick = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof v === 'number' && k !== 'freeze'));
-const groups = kit => [['基本', kit.stats], ...[kit.data, kit.moves, kit.normals].flatMap(o => Object.values(o).map(d => [d.label, d]))];
+const groups = kit => [['基本', kit.stats], ...[kit.arts || {}, kit.data, kit.moves, kit.normals].flatMap(o => Object.values(o).map(d => [d.label, d]))];
 export class Tuner {
   constructor(box, kit) {
     this.box = box; this.kit = kit; this.base = groups(kit).map(([, o]) => pick(o));
@@ -16,7 +16,7 @@ export class Tuner {
   render() {
     this.box.textContent = '';
     groups(this.kit).forEach(([n, o], i) => {
-      const d = document.createElement('details'); d.open = i === 1; const s = document.createElement('summary'); s.textContent = n; d.append(s);
+      const d = document.createElement('details'); d.open = false; const s = document.createElement('summary'); s.textContent = n; d.append(s);
       for (const k in pick(o)) {
         const l = document.createElement('label'), t = document.createElement('span'), v = document.createElement('input'), id = 'n' + i + k;
         t.textContent = NAMES[k] || k; v.type = 'number'; v.id = id; l.htmlFor = id; v.value = o[k]; v.step = o[k] < 10 && !Number.isInteger(o[k]) || /秒|比例|倍/.test(NAMES[k] || '') ? 0.05 : o[k] >= 100 ? 25 : 1; v.min = 0;

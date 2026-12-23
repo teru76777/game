@@ -18,7 +18,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, wary: false, still: 0, chain: 0, scale: 1, seen: {}, alone: false, lastHit: -99, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, landAt: -99, duckAt: -99, wary: false, still: 0, chain: 0, scale: 1, seen: {}, alone: false, lastHit: -99, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -145,7 +145,7 @@ export class Match {
     if (f.safe) f.safe--;
     if (f.after && (f.act || f.stun || f.knock || --f.after.t <= 0)) f.after = null;
     if (f.stun && !--f.stun) f.act = null;
-    if (f.down && !--f.down) { f.safe = secs(RULES.rise); f.act = null; }
+    if (f.down && !--f.down) { f.landAt = this.tick; f.safe = secs(RULES.rise); f.act = null; }
     if (f.spent && !f.knock && !f.bounce && !f.down) f.spent = false;
     for (const k in f.relock) if (--f.relock[k] <= 0) delete f.relock[k];
     for (const k in f.status) if (--f.status[k].t <= 0) { delete f.status[k]; this.emit('statusEnd', { i: f.i, k }); }
@@ -188,6 +188,7 @@ export class Match {
     if (!air) {
       f.string = {};
       if (foe.x !== f.x) f.face = foe.x > f.x ? 1 : -1;
+      if (f.crouch !== !!n.d) f.duckAt = this.tick;
       f.crouch = !!n.d; f.wary = false;
       if (f.twice && !f.crouch) {
         const { dir } = f.twice; f.twice = null;
@@ -286,7 +287,7 @@ export class Match {
     if (this.shots.some(s => s.i !== f.i && !s.gone && (f.x - s.x) * s.dir > 0 && Math.abs(f.x - s.x) < 420)) return true;
     const a = t.act, m = a && this.strike(t);
     if (m) return a.t < secs(m.startup) + secs(m.active) && this.gap(f) < m.range + (m.step || 0) + 40;
-    return !!a && this.skill(t, a.k).reach > 0 && this.gap(f) < this.skill(t, a.k).reach;
+    const r = a && this.skill(t, a.k).reach, far = typeof r === 'function' ? r(t, a) : r; return far > 0 && this.gap(f) < far;
   }
   guard(f, t, h, dir) {
     let dmg = Math.round(h.dmg * (h.chip || 0)), soak = 0;
@@ -377,7 +378,7 @@ export class Match {
     f.walk = f.y <= 0 && f.vx && !f.act ? f.walk + f.vx * DT * f.face : 0;
     if (f.y > 0) {
       f.vy -= GRAVITY * DT; f.y += f.vy * DT;
-      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.act?.stance === 'air') f.act = null; if (!f.act) f.vx = 0; this.emit('land', { i: f.i }); }
+      if (f.y <= 0) { f.landAt = this.tick; f.y = 0; f.vy = 0; if (f.act?.stance === 'air') f.act = null; if (!f.act) f.vx = 0; this.emit('land', { i: f.i }); }
     }
   }
   push() {

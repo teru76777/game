@@ -17,6 +17,11 @@
 
 `src/view/opening.js`。角色在原地演，鏡頭、街景、對手和血條都不動。大圖在 `assets/jiu-ult.webp`，角色檔的 `show` 寫每張圖的位置、眼睛、手掌和身體幾個點的座標；沒有大圖的角色用一般的姿勢圖。
 
+## 必殺和蓄力 E
+
+- 必殺「眼盲心不盲」：動作、高度、間隔在 `src/chars/leesin.js` 的 `BLIND`，腳上的火在 `src/view/fire.js`（圖是 `assets/fx-3.webp`，程式算出來的），每張姿勢圖的腳尖位置在角色檔的 `feet`。
+- 按住 E 蓄力，最長 `charge` 秒，距離從 `range` 到 `fullRange`、傷害從 `damage` 到 `fullDamage`。蓄滿會震飛。
+
 ## 連線
 
 還沒有正式網址，程式只放在 `duel` 分支的 `duel/heroes/`。一個人開房間，另一個人輸入六位數房號。

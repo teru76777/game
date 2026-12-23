@@ -480,7 +480,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.7</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.8</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -821,26 +821,14 @@ function counterKey(i){
 // Slots 9 and 10 follow the four directions, four attacks and the counter.
 const skillKinds=['wave','rise','chain','spin','rush','storm','ultra','item'];
 const skillSlot=k=>({Skill0:[0,9],Skill1:[1,9],Super0:[0,10],Super1:[1,10],Ultimate0:[0,11],Ultimate1:[1,11]})[k];
-// Three facing-relative rolls, in order. Down has to be visited three
-// times; the corner and the flat part of one sweep count as one side.
-// A press always checks the history at button-down, never later movement.
+// Read the facing-relative double forward at button-down.
 const waferTitle='哲嘉能乎';
 const waferWardHint='蓄力時前兩擊減傷 50% 且不中斷，第三擊破甲。超必殺或究極必殺命中即破甲。';
 const ultimateById=[null,'wafer','date','catCross'];
-function catCrossReady(p,at=tick){
- const h=p?.hist;
- if(!h||h.length<6||at-h.at(-1).t>15)return false;
- let i=h.length-1;
- for(;i>=0;i--){
-   if(at-h[i].t>90||i+1<h.length&&h[i+1].t-h[i].t>26)break;
-   const d=h[i].r;
-   if(d<1||d>6||d===5)break
- }
- return /2+[36]+2+[14]+2+[36]+$/.test(h.slice(i+1).map(e=>e.r).join(''))
-}
+function ultimateMotion(p,at=tick){return !!p?.hist&&doubleForward(p,at)}
 function skillFor(a,j,x,y){
  if(j===11)return a.y?null:ultimateById[a.id];
- if(j===10&&ultimateById[a.id]&&!a.y&&x*a.f>=0&&(net.active&&net.guest?a.crossReady:catCrossReady(pads?.[a.i])))return ultimateById[a.id];
+ if(j===10&&ultimateById[a.id]&&!a.y&&x*a.f>=0&&(net.active&&net.guest?a.crossReady:ultimateMotion(pads?.[a.i])))return ultimateById[a.id];
  const f=x*a.f;
  if(j===10)return a.y>0||f<0||!f&&y>=0?'storm':'ultra';
  if(a.y>0&&a.id===3)return 'item';
@@ -897,13 +885,13 @@ function drawGuide(){
    const extra=[
     ['乾杯','喝完後攻擊力 +25%・8 秒',touchMode?['↓']:[down,down],touchMode?'翻滾':lk],
     ['三杯 Shot','三連射・可格擋',touchMode?[face===1?'↘':'↙']:[down,down],touchMode?'翻滾':hk],
-    ['曖昧助攻','究極必殺・兩格氣・25 擊扣 50',touchMode?[]:[down,f,down,b,down,f],touchMode?'究極':lk+' + '+hk]
+    ['曖昧助攻','究極必殺・兩格氣・25 擊扣 50',touchMode?[]:[down,f,down,f],touchMode?'究極':hp+' + '+hk]
    ];
    rows+=extra.map(([name,info,dirs,button],idx)=>'<div class="move nightMove'+(idx===2?' super crossMove':'')+'"><span>'+name+'<i>'+info+'</i></span><b>'+(dirs.length?dirs.map(d=>'<kbd>'+d+'</kbd>').join('')+' + ':'')+'<kbd class="atk">'+button+'</kbd></b></div>').join('')
   }
   if(id===3||id===1){
-    const seq=touchMode?'':[down,f,down,b,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
-    const chord=touchMode?(id===1?'按住究極':'究極'):lk+' + '+hk;
+    const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
+    const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
     const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交・十字踢<i>究極必殺・兩格氣・命中扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
@@ -922,7 +910,7 @@ function drawGuide(){
   $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平同時按住輕腳和重腳蓄力，放開任一鍵或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1108,8 +1096,8 @@ function parse(p,a,mask,input){
  // at button-down. A blocked player retains the original defensive cancel.
  else if(a.id===2&&!a.y&&!a.block&&mask===3&&input.low&&input.dir>=0)kind=input.dir?'shots':'toast';
  else if((mask&3)===3)kind='roll';
+ else if(mask===12&&ultimateById[a.id]&&!a.y&&ultimateMotion(motion,input.t))kind=ultimateById[a.id];
  else if((mask&12)===12)kind='blow';
- else if(mask===10&&ultimateById[a.id]&&!a.y&&catCrossReady(motion,input.t))kind=ultimateById[a.id];
  else if(a.id===2&&!a.y&&!punch&&m('22'))kind=heavy?'shots':'toast';
  else if((!a.y||a.id===2)&&punch&&doubleForward(motion,input.t))kind='storm';
  else if(!a.y&&punch&&m('2363214','236214','2624','23624'))kind='ultra';
@@ -1140,7 +1128,7 @@ function releasePhysicalKey(key){
    const m=a.act,p=pads[a.i];
    if(m?.k==='wafer'&&(m.key===key||m.chord===key))m.key=m.chord=null;
    if(p.queue?.kind==='wafer'&&(p.queue.key===key||p.queue.chord===key))p.queue.released=true;
-   for(const q of p.press)if((q.skill==='wafer'||q.mask&10)&&(q.key===key||q.chord===key))q.released=true
+   for(const q of p.press)if((q.skill==='wafer'||q.mask&12)&&(q.key===key||q.chord===key))q.released=true
  }
 }
 function keyboard(e,down){
@@ -1224,7 +1212,7 @@ function keyboard(e,down){
 }
 function attackButton(i,j,name,key){
    let p=pads[i];hint(p,name);
-   let q=p.press.at(-1);if(q&&!q.skill&&tick-q.t<=3&&!(q.mask&(1<<(j-4)))){q.mask|=1<<(j-4);if(q.mask===10)q.chord=key;if(j===4||j===6)q.key=key}
+   let q=p.press.at(-1);if(q&&!q.skill&&tick-q.t<=3&&!(q.mask&(1<<(j-4)))){q.mask|=1<<(j-4);if(q.mask===12)q.chord=key;else if(j===4||j===6)q.key=key}
    else p.press.push({key,mask:1<<(j-4),t:tick,sim:simTick,hist:p.hist.slice(),running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
 }
 addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyboard(e,false));
@@ -9974,7 +9962,7 @@ function sendFrame(sync=false){
  const conn=net.conn;
  if(!net.active||net.selecting||net.guest||!conn?.open||net.deadline&&!sync)return;
  if(!sync&&(conn.dataChannel?.bufferedAmount>24000||conn.bufferSize>0))return;
- const hintCross=ultimateById[actors[1].id]&&catCrossReady(pads[1]);
+ const hintCross=ultimateById[actors[1].id]&&ultimateMotion(pads[1]);
  const s={actors:hintCross?[actors[0],{...actors[1],crossReady:true}]:actors,balls:balls.map(o=>({...o,a:o.a.i})),fx:[],phase,tick,stop,round,seconds,shake,flash,elapsed,win,wins,msg,cut,shows:pads.map(p=>p.show),done:screen==='done'};
  const packet=['state',s];
  // A non-ASCII code unit uses at most three UTF-8 bytes.

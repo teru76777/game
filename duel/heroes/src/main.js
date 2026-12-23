@@ -8,7 +8,7 @@ import { Tuner } from './ui/tuner.js';
 import { wake, sound } from './view/sfx.js';
 
 const $ = id => document.getElementById(id), view = new View($('stage'));
-const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
+const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R', KeyA: 'A' };
 const held = new Set(), taps = new Set();
 let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = lee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
 
@@ -54,10 +54,10 @@ $('open').onclick = () => { const shut = document.body.classList.toggle('shut');
 $('boxes').onchange = e => { view.show.boxes = e.target.checked; $('stage').focus(); }; $('ranges').onchange = e => { view.show.ranges = e.target.checked; $('stage').focus(); };
 $('free').onchange = e => { sim.opt.freeEnergy = e.target.checked; $('stage').focus(); }; $('slow').onchange = e => { slow = e.target.checked; $('stage').focus(); };
 $('place').onclick = () => { begin('practice'); $('gapSet').onchange({ target: $('gapSet') }); };
-$('gapSet').onchange = e => { const g = Math.max(80, Math.min(2300, +e.target.value || 600)), [a, b] = sim.f; const mid = MAP / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = null; f.stun = f.down = 0; f.px = f.x; f.status = {}; } };
+$('gapSet').onchange = e => { const g = Math.max(80, Math.min(2300, +e.target.value || 600)), [a, b] = sim.f; const mid = MAP / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = f.bounce = null; f.stun = f.down = f.block = f.run = 0; f.vx = f.vy = 0; f.px = f.x; f.status = {}; } };
 for (const [k, d] of [...Object.entries(drills), ['cpu', { name: '電腦' }]]) $('drill').append(new Option(d.name, k)); $('drill').onchange = e => { drill = e.target.value; $('stage').focus(); };
 levels.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === level); b.onclick = () => { level = i; [...$('level').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('level').append(b); });
-for (const [i, k] of [lee, vayne].entries()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = k.name + (k.pending ? '（只有拳腳）' : ''); b.setAttribute('aria-pressed', !i); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('foe').append(b); }
+for (const [i, k] of [lee, vayne].entries()) { const b = document.createElement('button'); b.type = 'button'; b.textContent = k.name + (k.pending ? '（還沒有技能）' : ''); b.setAttribute('aria-pressed', !i); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); }; $('foe').append(b); }
 $('copy').onclick = async () => { const t = tuner.text(); try { await navigator.clipboard.writeText(t); $('copy').textContent = '已複製'; } catch { $('dump').hidden = false; $('dump').value = t; $('dump').select(); } setTimeout(() => { $('copy').textContent = '複製全部數值'; }, 1500); };
 $('reset').onclick = () => tuner.reset();
 document.querySelectorAll('[data-key]').forEach(b => { const k = b.dataset.key, up = () => held.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held.add(k); taps.add(k); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });

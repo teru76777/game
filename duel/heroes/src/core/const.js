@@ -5,7 +5,7 @@ export const WALL = 60;                  // closest a body centre gets to either
 export const GRAVITY = 3700;
 export const BODY = 38;                  // half width used when two bodies push each other
 export const RULES = {
-  roundSeconds: 90, winsNeeded: 2, energyMax: 5, energyStart: 3, energyEvery: 3, energyOnHit: 0.2,
+  roundSeconds: 90, winsNeeded: 2, energyMax: 5, energyStart: 3, energyEvery: 3, energyOnHit: 0.25,
 };
 export const secs = s => Math.max(0, Math.round(s * TICKS));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

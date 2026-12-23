@@ -5,23 +5,34 @@ import { DT, secs } from '../core/const.js';
 export const lee = {
   id: 'lee', name: '李星組', model: tang,
   stats: { hp: 1500, walk: 400, jump: 1500 },
+  // level: mid = any guard, low = crouch guard only, high = standing guard only. block = seconds the guard is held.
   normals: {
-    D: { label: '拳', range: 180, damage: 40, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.24, push: 34, freeze: 4, height: { stand: [203, 236], low: [104, 140], air: [100, 175] } },
-    F: { label: '腳', range: 230, damage: 60, startup: 0.15, active: 0.07, recovery: 0.24, stun: 0.3, push: 62, freeze: 6, height: { stand: [130, 182], low: [4, 60], air: [60, 182] } },
+    D: { label: '拳 D', range: 180, damage: 28, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.24, block: 0.15, push: 34, freeze: 4, level: 'mid', height: [203, 236] },
+    F: { label: '腳 F', range: 230, damage: 42, startup: 0.15, active: 0.07, recovery: 0.26, stun: 0.36, block: 0.22, push: 62, freeze: 6, level: 'mid', height: [130, 182] },
+    cD: { label: '蹲拳', range: 180, damage: 24, startup: 0.08, active: 0.05, recovery: 0.16, stun: 0.24, block: 0.15, push: 30, freeze: 4, level: 'mid', height: [104, 140] },
+    cF: { label: '掃腿', range: 235, damage: 45, startup: 0.17, active: 0.08, recovery: 0.34, stun: 0.3, block: 0.2, push: 40, trip: 110, freeze: 6, level: 'low', height: [4, 60] },
+    jD: { label: '跳拳', range: 175, damage: 35, startup: 0.07, active: 0.2, recovery: 0.5, stun: 0.34, block: 0.24, push: 20, freeze: 5, level: 'high', height: [60, 165] },
+    jF: { label: '跳腳', range: 225, damage: 50, startup: 0.1, active: 0.22, recovery: 0.5, stun: 0.4, block: 0.28, push: 26, freeze: 7, level: 'high', height: [20, 150] },
+  },
+  moves: {
+    run: { label: '跑步', speed: 760 },
+    hop: { label: '後跳', range: 280, seconds: 0.35, height: 60, safe: 0.15, relock: 0.25 },
+    roll: { label: '翻滾 D＋F', range: 380, seconds: 0.42, recovery: 0.1, safe: 0.36, relock: 0.5 },
   },
   data: {
-    Q: { label: 'Q 氣波', cost: 1, range: 1200, speed: 1800, startup: 0.25, damage: 70, mark: 3, height: 150 },
-    Q2: { label: 'Q2 追擊', range: 1250, speed: 1700, damage: 70, missingBonus: 1 },
+    Q: { label: 'Q 氣波', cost: 1, range: 1200, speed: 1800, startup: 0.25, damage: 70, stun: 0.3, chip: 0.5, mark: 3, height: 150 },
+    Q2: { label: 'Q2 追擊', range: 1250, speed: 1700, damage: 70, chip: 0.5, missingBonus: 1 },
     W: { label: 'W 位移', cost: 1, range: 600, speed: 1700, relock: 0.8, shield: 100, shieldTime: 2, lifesteal: 0.25, lifestealTime: 5 },
-    E: { label: 'E 拍地', cost: 1, range: 450, startup: 0.25, recovery: 0.25, damage: 80, slow: 0.6, slowTime: 4, reveal: 4 },
-    R: { label: 'R 踢飛', cost: 2, range: 375, startup: 0.25, damage: 160, distance: 800, seconds: 0.8 },
+    E: { label: 'E 拍地', cost: 1, range: 450, startup: 0.25, recovery: 0.25, damage: 80, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
+    R: { label: 'R 踢飛', cost: 2, range: 375, startup: 0.25, damage: 160, distance: 800, seconds: 0.8, bounce: 0.35 },
+    A: { label: 'A 必殺', cost: 5, range: 520, speed: 2300, startup: 0.12, damage: 60, chip: 0.5, blows: 6, blowDamage: 28, lastDamage: 172, distance: 900, recovery: 0.45 },
   },
   skills: {
     Q: {
       cost: (f, sim) => sim.foe(f).status.mark?.by === f.i ? 0 : lee.data.Q.cost,
       ready(f, sim) {
         const t = sim.foe(f);
-        if (t.status.mark?.by !== f.i) return '';
+        if (t.status.mark?.by !== f.i) return sim.shots.some(s => s.i === f.i && !s.gone) ? 'flying' : '';   // one wave at a time
         return sim.gap(f) > lee.data.Q2.range ? 'far' : '';
       },
       start(f, sim, a) {
@@ -32,7 +43,7 @@ export const lee = {
       tick(f, sim, a) {
         const d = lee.data.Q, t = sim.foe(f);
         if (!a.second) {
-          if (a.t >= secs(d.startup)) { sim.shoot(f, { kind: 'wave', dir: f.face, x: f.x + f.face * 40, y: f.y + d.height, speed: d.speed, left: d.range - 40 - 35 - sim.radius(t), size: [70, 44] }); sim.emit('shoot', { i: f.i }); sim.end(f); }
+          if (a.t >= secs(d.startup)) { sim.shoot(f, { kind: 'wave', dir: f.face, x: f.x + f.face * 40, y: f.y + d.height, speed: d.speed, left: d.range - 40 - 35 - sim.def(t).model.front(d.height - 22, d.height + 22), size: [70, 44] }); sim.emit('shoot', { i: f.i }); sim.end(f); }
           return;
         }
         // Chase the target wherever it goes; arriving means touching its body.
@@ -45,7 +56,7 @@ export const lee = {
           // Locked on: a target that is lying down or just getting up is hit all the same.
           if (sim.phase === 'play') {
             const miss = 1 - t.hp / sim.def(t).stats.hp;
-            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), stun: 0.3, push: 26, freeze: 8, y: t.down ? 50 : t.y + 170 });
+            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), chip: lee.data.Q2.chip, stun: 0.3, push: 26, freeze: 8, y: t.down ? 50 : t.y + 170 });
             f.after = { k: t.down ? 'Q2low' : 'Q2', t: 13 };
           }
           sim.end(f);
@@ -67,6 +78,7 @@ export const lee = {
       },
     },
     E: {
+      reach: 470,
       cost: () => lee.data.E.cost,
       ready: f => f.y > 0 ? 'wait' : '',
       start(f) { f.vx = 0; },
@@ -76,7 +88,7 @@ export const lee = {
           sim.emit('slam', { i: f.i, x: f.x, r: d.range });
           // The wave runs along the ground, so a jump clears it.
           if (sim.hittable(t) && t.y < 60 && sim.gap(f) <= d.range) {
-            sim.hit(f, t, { kind: 'E', dmg: d.damage, stun: 0.2, push: 0, freeze: 7, y: 60 });
+            sim.hit(f, t, { kind: 'E', dmg: d.damage, chip: d.chip, stun: 0.2, push: 0, freeze: 7, y: 60 });
             sim.mark(t, 'slow', d.slowTime, { power: d.slow }); sim.mark(t, 'reveal', d.reveal);
           }
         }
@@ -88,7 +100,7 @@ export const lee = {
       ready(f, sim) {
         if (f.y > 0) return 'wait';
         const t = sim.foe(f);
-        return !sim.hittable(t) || t.y > 200 ? 'target' : sim.gap(f) > lee.data.R.range ? 'far' : '';
+        return !sim.hittable(t, true) || t.y > 200 ? 'target' : sim.gap(f) > lee.data.R.range ? 'far' : '';
       },
       start(f, sim, a) {
         // Direction and distance are fixed at the key press; where the target drifts no longer matters.
@@ -101,17 +113,51 @@ export const lee = {
         const want = t.x - a.kick * 130, left = Math.max(1, s - a.t + 1);
         if ((want - f.x) * a.kick > 0) sim.dash(f, (want - f.x) / left);
         if (a.t >= s) {
-          if (sim.hittable(t)) sim.hit(f, t, { kind: 'R', dmg: d.damage, freeze: 12, dir: a.kick, y: t.y + 190, knock: { distance: a.distance, seconds: d.seconds } });
+          if (sim.hittable(t, true)) sim.hit(f, t, { kind: 'R', dmg: d.damage, level: 'none', freeze: 12, dir: a.kick, y: t.y + 190, knock: { distance: a.distance, seconds: d.seconds, bounce: d.bounce } });
           f.after = { k: 'R', t: 14 }; sim.end(f);
+        }
+      },
+    },
+    // Full bar: rush in, and if the first blow is not guarded the rest follows by itself.
+    A: {
+      reach: 700,
+      cost: () => lee.data.A.cost,
+      ready: f => f.y > 0 ? 'wait' : '',
+      start(f, sim, a) {
+        const d = lee.data.A; f.vx = 0; a.fixed = true; a.dir = f.face; a.safe = secs(d.startup) + 3; a.left = d.range; a.step = 'rush'; a.n = 0;
+        sim.freeze = Math.max(sim.freeze, 26); sim.emit('super', { i: f.i });
+      },
+      tick(f, sim, a) {
+        const d = lee.data.A, t = sim.foe(f), dist = (t.x - f.x) * a.dir;
+        if (a.step === 'rest') { if (a.t >= a.until) sim.end(f); return; }
+        if (sim.phase !== 'play') { sim.end(f); return; }
+        if (a.step === 'rush') {
+          if (a.t < secs(d.startup)) return;
+          if (dist > -40 && dist <= 125 && t.y < 150 && sim.hittable(t)) {
+            const r = sim.hit(f, t, { kind: 'A', dmg: d.damage, chip: d.chip, stun: 0.6, block: 0.3, push: 0, freeze: 7, dir: a.dir, y: t.y + 180 });
+            a.scale = f.scale; a.step = r === 'hit' ? 'blows' : 'rest'; a.from = a.t; a.until = a.t + secs(d.recovery); return;
+          }
+          const go = Math.min(a.left, d.speed * DT, dist > 100 ? dist - 100 : Infinity); a.left -= go; sim.dash(f, a.dir * go);
+          if (a.left <= 0) { a.step = 'rest'; a.until = a.t + secs(d.recovery); }
+          return;
+        }
+        // Stay glued to the target while the blows land.
+        t.y = 0; t.vy = 0; t.x = Math.max(60, Math.min(2440, t.x)); sim.dash(f, t.x - a.dir * 112 - f.x);
+        const n = a.t - a.from;
+        if (a.n < d.blows) {
+          if (n >= (a.n + 1) * 7) { a.n++; sim.hit(f, t, { kind: 'A', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 0.6, push: 0, freeze: 3, dir: a.dir, y: 130 + (a.n % 3) * 45 }); }
+        } else if (n >= (d.blows + 1) * 7 + 9) {
+          sim.hit(f, t, { kind: 'A2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 16, dir: a.dir, y: 190, knock: { distance: d.distance, seconds: 0.8 } });
+          f.after = { k: 'R', t: 20 }; sim.end(f);
         }
       },
     },
   },
   shots: {
     wave: {
-      hit(f, t, sim) {
+      hit(f, t, sim, s) {
         const d = lee.data.Q;
-        sim.hit(f, t, { kind: 'Q', dmg: d.damage, stun: 0.14, push: 10, freeze: 4, y: t.y + 160 });
+        sim.hit(f, t, { kind: 'Q', dmg: d.damage, chip: d.chip, dir: s.dir, stun: d.stun, push: 10, freeze: 4, y: t.y + 160 });
         sim.mark(t, 'mark', d.mark, { by: f.i }); sim.mark(t, 'reveal', d.mark);
       },
     },
@@ -123,6 +169,11 @@ export const lee = {
     if (a.k === 'W') return p(P.run, { tilt: 0.1 });
     if (a.k === 'E') return a.t < secs(lee.data.E.startup) - 3 ? p(P.upper) : p(P.lowPunch, { tilt: 0.42 });
     if (a.k === 'R') { const u = a.t / secs(lee.data.R.startup); return u < 0.34 ? p(P.knee) : u < 0.72 ? p(P.knee, { flip: true, tilt: 0.12 }) : p(P.high); }
+    if (a.k === 'A') {
+      if (a.step === 'rush') return a.t < secs(lee.data.A.startup) ? p(P.charge) : p(P.run, { tilt: 0.14 });
+      if (a.step === 'rest') return p(P.palm);
+      return a.n >= lee.data.A.blows ? p(P.knee, { flip: true, tilt: 0.12 }) : p([P.punch, P.cross, P.knee, P.upper, P.jab, P.front][a.n % 6], { lunge: a.n % 2 ? 14 : 0 });
+    }
     return null;
   },
 };

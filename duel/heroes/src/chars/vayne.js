@@ -3,5 +3,5 @@ import { tang } from './tang.js';
 import { lee } from './leesin.js';
 export const vayne = {
   id: 'vayne', name: '汎組', model: tang, pending: true,
-  stats: { ...lee.stats }, normals: structuredClone(lee.normals), data: {}, skills: {}, shots: {},
+  stats: { ...lee.stats }, normals: structuredClone(lee.normals), moves: structuredClone(lee.moves), data: {}, skills: {}, shots: {},
 };

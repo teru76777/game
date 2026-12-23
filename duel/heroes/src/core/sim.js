@@ -2,15 +2,17 @@
 // so matches can later be replayed or run on two computers at once.
 import { DT, MAP, WALL, GRAVITY, BODY, RULES, secs, clamp } from './const.js';
 import { place, touch, touchAny } from './boxes.js';
+import { common } from './moves.js';
 
-export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
-export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
-const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
-const BUFFER = secs(0.3);
+export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R', 'A'];
+export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0, A: 0 });
+const ACTIONS = ['A', 'R', 'E', 'W', 'Q', 'F', 'D'];
+const BUFFER = secs(0.3), DOUBLE = 15, TOGETHER = 5;   // ticks between the two taps, and between punch and kick for a roll
+const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, chain: 0, scale: 1, at: {}, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -35,13 +37,17 @@ export class Match {
   // ---- geometry -------------------------------------------------------------
   pose(f) { return this.def(f).model.pose(f, this); }
   hurtboxes(f) {
+    if (f.knock || f.bounce) return [[f.x - 75, f.y, f.x + 75, f.y + 185]];   // a tumbling body is one steady block
     const p = this.pose(f);
     return this.def(f).model.hurt(p).map(b => place(b, f.x, f.y, f.face * (p.flip ? -1 : 1)));
   }
   // Every range in the design sheet is centre to centre.
   gap(f, t = this.foe(f)) { return Math.abs(t.x - f.x); }
-  radius(f) { return this.def(f).model.radius; }
-  hittable(t) { return !t.down && !t.safe && this.phase === 'play'; }
+  // Rolls and hops slip past everything that is not locked on.
+  dodging(t) { return !!t.act?.safe && t.act.t < t.act.safe; }
+  hittable(t, locked = false) { return !t.down && !t.safe && this.phase === 'play' && (locked || !this.dodging(t)); }
+  skill(f, k) { return this.def(f).skills[k] || common[k]; }
+  strike(f) { return f.act && this.def(f).normals[f.act.m]; }
 
   // ---- one tick -------------------------------------------------------------
   step(inputs) {
@@ -80,11 +86,20 @@ export class Match {
   listen(f, n) {
     for (const k of ACTIONS) if (n[k] && !f.prev[k]) f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
     if (n.u && !f.prev.u) f.jump = 6;
+    for (const k of ['D', 'F']) if (n[k] && !f.prev[k]) {
+      f.at[k] = this.tick;
+      if (this.tick - (f.at[k === 'D' ? 'F' : 'D'] ?? -99) <= TOGETHER) { f.want = { k: 'roll', t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0) }; f.at = {}; }
+    }
+    for (const [k, dir] of [['l', -1], ['r', 1]]) if (n[k] && !f.prev[k]) {
+      if (f.tap.dir === dir && this.tick - f.tap.t <= DOUBLE) { f.twice = { dir, t: 8 }; f.tap = { dir: 0, t: -99 }; } else f.tap = { dir, t: this.tick };
+    }
     f.in = n; f.prev = { ...n };
   }
   timers(f) {
     if (f.want && !(f.act && !f.act.soft) && --f.want.t <= 0) f.want = null;   // waits out your own skill
     if (f.jump) f.jump--;
+    if (f.twice && --f.twice.t <= 0) f.twice = null;
+    if (f.block) f.block--;
     if (f.flinch) f.flinch--;
     if (f.safe) f.safe--;
     if (f.after && (f.act || f.stun || f.knock || --f.after.t <= 0)) f.after = null;
@@ -97,7 +112,7 @@ export class Match {
     if (this.opt.freeEnergy) f.energy = RULES.energyMax;
   }
   gain(f, n) { f.energy = Math.min(RULES.energyMax, f.energy + n); }
-  free(f) { return !f.stun && !f.down && !f.knock && f.hp > 0; }
+  free(f) { return !f.stun && !f.block && !f.down && !f.knock && !f.bounce && f.hp > 0; }
   speed(f) {
     const s = f.status.slow;
     return this.def(f).stats.walk * (s ? 1 - s.power * s.t / s.full : 1);
@@ -108,25 +123,30 @@ export class Match {
     if (!this.free(f) || this.phase !== 'play') return;
     const foe = this.foe(f), air = f.y > 0, n = f.in;
     if (f.want) {
-      const { k, dir, low } = f.want, skill = this.def(f).skills[k];
+      const { k, dir, low } = f.want, skill = this.skill(f, k), a = f.act;
       if (skill) {
-        if (!f.act || f.act.soft) { if (this.cast(f, k, skill, dir)) return; }
-      } else if (!f.act) {
+        if (!a || (a.soft && (k !== 'roll' || a.t < 8))) { if (this.cast(f, k, skill, dir)) return; }
+      } else if (!a || (k === 'F' && a.k === 'D' && a.hit && a.stance !== 'air')) {   // a punch that connects may become a kick
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
       }
     }
     if (f.act) return;
     if (!air) {
       if (foe.x !== f.x) f.face = foe.x > f.x ? 1 : -1;
-      f.crouch = !!n.d;
+      f.crouch = !!n.d; f.wary = false;
+      if (f.twice && !f.crouch) {
+        const { dir } = f.twice; f.twice = null;
+        if (dir === f.face) f.run = dir; else if (this.cast(f, 'hop', common.hop, dir)) return;
+      }
+      if (f.run && (f.crouch || f.run !== f.face || !(f.run > 0 ? n.r : n.l))) f.run = 0;
+      const pace = this.speed(f) * (f.run ? this.def(f).moves.run.speed / this.def(f).stats.walk : 1);
       if (f.jump && !f.crouch) {
-        f.jump = 0; f.vy = this.def(f).stats.jump; f.y = 0.01; f.vx = (n.r - n.l) * this.speed(f); f.crouch = false; this.emit('jump', { i: f.i });
-      } else f.vx = f.crouch ? 0 : (n.r - n.l) * this.speed(f);
-    } else f.vx += clamp((n.r - n.l) * this.speed(f) - f.vx, -30, 30);
+        f.jump = 0; f.vy = this.def(f).stats.jump; f.y = 0.01; f.vx = (n.r - n.l) * pace; f.pace = pace; f.run = 0; this.emit('jump', { i: f.i });
+      } else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
+    } else f.vx += clamp((n.r - n.l) * (f.pace || this.speed(f)) - f.vx, -30, 30);
   }
   normal(f, k, stance) {
-    const m = this.def(f).normals[k];
-    f.act = { k, stance, t: -1, soft: true, hit: false };
+    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false }; f.run = 0;
     if (stance !== 'air') f.vx = 0;
     f.crouch = stance === 'low';
     this.emit('swing', { i: f.i, k, stance });
@@ -138,7 +158,7 @@ export class Match {
     if (why === 'relock') return false;
     f.want = null;
     if (why) { this.emit('deny', { i: f.i, k, why }); return false; }
-    f.energy -= cost; f.crouch = false;
+    f.energy -= cost; f.crouch = false; f.run = 0;
     f.act = { k, t: -1, dir: dir || f.face };
     this.emit('cast', { i: f.i, k });
     skill.start(f, this, f.act);
@@ -150,25 +170,25 @@ export class Match {
     const a = f.act;
     if (!a || f.stun) return;
     a.t++;
-    const skill = this.def(f).skills[a.k];
+    const skill = this.skill(f, a.k);
     if (skill) { skill.tick(f, this, a); return; }
-    const m = this.def(f).normals[a.k], s = secs(m.startup), e = s + secs(m.active);
+    const m = this.strike(f), s = secs(m.startup), e = s + secs(m.active);
     if (a.t >= s && a.t < e && !a.hit) {
       const box = this.normalBox(f), t = this.foe(f);
       if (this.hittable(t) && touchAny(box, this.hurtboxes(t))) {
         a.hit = true;
-        this.hit(f, t, { kind: a.k, dmg: m.damage, stun: m.stun, push: m.push, freeze: m.freeze, energy: true, y: (box[1] + box[3]) / 2 });
+        this.hit(f, t, { kind: a.k, dmg: m.damage, stun: m.stun, block: m.block, level: m.level, push: m.push, freeze: m.freeze, normal: true, y: (box[1] + box[3]) / 2, knock: m.trip ? { distance: m.trip, seconds: 0.35, lift: 45 } : null });
       }
     }
     if (a.t >= e + secs(m.recovery)) f.act = null;
   }
   normalBox(f) {
-    const m = this.def(f).normals[f.act.k], [lo, hi] = m.height[f.act.stance];
-    // The box stops one body radius short, so it touches exactly when the two centres are `range` apart.
-    return place([0, lo, m.range - this.radius(this.foe(f)), hi], f.x, f.y, f.face);
+    // `range` is centre to centre against a standing opponent, so the box stops where that body begins.
+    const m = this.strike(f), [lo, hi] = m.height;
+    return place([0, lo, m.range - this.def(this.foe(f)).model.front(f.act.stance === 'air' ? 127 : lo, f.act.stance === 'air' ? 226 : hi), hi], f.x, f.y, f.face);
   }
   normalActive(f) {
-    const a = f.act, m = a && this.def(f).normals[a.k];
+    const a = f.act, m = this.strike(f);
     return !!m && a.t >= secs(m.startup) && a.t < secs(m.startup) + secs(m.active);
   }
   end(f) { f.act = null; }
@@ -178,8 +198,42 @@ export class Match {
   mark(t, k, seconds, extra = {}) { const n = secs(seconds); t.status[k] = { t: n, full: n, ...extra }; }
 
   // ---- landing a hit --------------------------------------------------------
+  // Standing still or stepping back with the stick held away from the attack. Low needs a crouch, high needs to stand.
+  guards(t, dir, level) {
+    if (level === 'none' || t.stun || t.knock || t.bounce || t.down || t.act || t.run || t.y > 0 || t.hp <= 0) return false;
+    if (!t.block && !(dir > 0 ? t.in.r && !t.in.l : t.in.l && !t.in.r)) return false;
+    return level === 'low' ? !!t.in.d : level === 'high' ? !t.in.d : true;
+  }
+  // Holding back while something is coming plants the feet instead of walking out of range.
+  threatened(f) {
+    const t = this.foe(f), n = f.in, away = t.x > f.x ? n.l && !n.r : n.r && !n.l;
+    if (!away) return false;
+    if (this.shots.some(s => s.i !== f.i && !s.gone && (f.x - s.x) * s.dir > 0 && Math.abs(f.x - s.x) < 420)) return true;
+    const a = t.act, m = a && this.strike(t);
+    if (m) return a.t < secs(m.startup) + secs(m.active) && this.gap(f) < m.range + 40;
+    return !!a && this.skill(t, a.k).reach > 0 && this.gap(f) < this.skill(t, a.k).reach;
+  }
+  guard(f, t, h, dir) {
+    let dmg = Math.round(h.dmg * (h.chip || 0)), soak = 0;
+    const sh = t.status.shield;
+    if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
+    dmg = Math.min(dmg, t.hp - 1); t.hp -= dmg;                    // guarding never loses the round
+    t.block = secs(h.block ?? 0.25); t.crouch = !!t.in.d;
+    this.shove(f, t, dir, h.push || 20, h.normal);
+    this.freeze = Math.max(this.freeze, Math.min(5, h.freeze || 0));
+    this.emit('guard', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, x: t.x - dir * 48, y: Math.min(h.y ?? 160, t.crouch ? 130 : 210), dir });
+    return 'guard';
+  }
+  // Someone pushed into the wall hands the push back, so a corner is not a trap for punches.
+  shove(f, t, dir, push, normal) {
+    if (normal && (t.x <= WALL + 2 || t.x >= MAP - WALL - 2) && f.y <= 0) f.slide = -dir * push * 8; else t.slide = dir * push * 8;
+  }
   hit(f, t, h) {
-    let dmg = Math.round(h.dmg), soak = 0;
+    const dir = h.dir || (t.x === f.x ? f.face : Math.sign(t.x - f.x));
+    if (this.guards(t, dir, h.level || 'mid')) return this.guard(f, t, h, dir);
+    // The longer the same combo runs, the less each hit does.
+    f.chain = t.stun || t.knock || t.bounce || t.down ? f.chain + 1 : 1; f.scale = h.scale ?? Math.max(0.5, 1 - 0.1 * (f.chain - 1));
+    let dmg = Math.round(h.dmg * f.scale), soak = 0;
     const sh = t.status.shield;
     if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
     dmg = Math.min(dmg, t.hp);
@@ -187,22 +241,22 @@ export class Match {
     const ls = f.status.lifesteal;
     let heal = 0;
     if (ls && dmg) { heal = Math.min(this.def(f).stats.hp - f.hp, Math.round(dmg * ls.power)); f.hp += heal; }
-    if (h.energy) this.gain(f, RULES.energyOnHit);
+    if (h.normal) this.gain(f, RULES.energyOnHit);
     f.combo = f.comboT ? f.combo + 1 : 1; f.comboDmg = (f.combo > 1 ? f.comboDmg : 0) + dmg + soak; f.comboT = secs(1.1);
     const lying = t.down && !h.knock;           // only lock-on attacks get here; they hurt but do not lift
-    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.flinch = 10;
+    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.flinch = 10;
     t.stun = lying ? 0 : secs(h.stun || 0);
-    const dir = h.dir || (t.x === f.x ? f.face : Math.sign(t.x - f.x));
     if (h.knock) {
       t.stun = 0; t.face = -dir;
-      t.knock = { dir, v: h.knock.distance / h.knock.seconds, t: secs(h.knock.seconds), full: secs(h.knock.seconds), y0: t.y };
-    } else if (!lying) { t.slide = dir * (h.push || 0) * 8; if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
+      t.knock = { dir, v: h.knock.distance / h.knock.seconds, t: secs(h.knock.seconds), full: secs(h.knock.seconds), y0: t.y, lift: h.knock.lift ?? 130, bounce: h.knock.bounce || 0 };
+    } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, h.freeze || 0);
     this.emit('hit', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
     if (t.hp <= 0) {
-      t.hp = 0; if (lying) t.down = 1e9; else if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y }; }
+      t.hp = 0; if (lying) t.down = 1e9; else if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y, lift: 130 }; }
       this.freeze = Math.max(this.freeze, 16); this.finish(f.i, 'ko');
     }
+    return 'hit';
   }
 
   // ---- bodies ---------------------------------------------------------------
@@ -211,8 +265,13 @@ export class Match {
     if (f.knock) {
       const k = f.knock, u = 1 - k.t / k.full;
       f.x = clamp(f.x + k.dir * k.v * DT, WALL, MAP - WALL);
-      f.y = Math.max(0, k.y0 * (1 - u) + 4 * 130 * u * (1 - u));
-      if (--k.t <= 0) { f.knock = null; f.y = 0; f.vy = 0; f.vx = 0; f.down = f.hp > 0 ? secs(0.45) : 1e9; this.emit('land', { i: f.i, hard: true }); }
+      f.y = Math.max(0, k.y0 * (1 - u) + 4 * k.lift * u * (1 - u));
+      if (--k.t <= 0) { f.knock = null; f.y = 0; f.vy = 0; f.vx = 0; if (k.bounce && f.hp > 0) f.bounce = { t: secs(k.bounce), full: secs(k.bounce) }; else f.down = f.hp > 0 ? secs(0.45) : 1e9; this.emit('land', { i: f.i, hard: true }); }
+      return;
+    }
+    if (f.bounce) {                              // one bounce off the floor: still open to a follow-up
+      const b = f.bounce, u = 1 - b.t / b.full; f.y = 4 * 95 * u * (1 - u);
+      if (--b.t <= 0) { f.bounce = null; f.y = 0; f.down = secs(0.35); this.emit('land', { i: f.i }); }
       return;
     }
     if (f.down) return;
@@ -228,7 +287,7 @@ export class Match {
   }
   push() {
     const [a, b] = this.f;
-    if (a.pass || b.pass || a.knock || b.knock || a.down || b.down || Math.abs(a.y - b.y) > 150) return;
+    if (a.pass || b.pass || a.knock || b.knock || a.bounce || b.bounce || a.down || b.down || Math.abs(a.y - b.y) > 150) return;
     const d = b.x - a.x, over = BODY * 2 - Math.abs(d);
     if (over <= 0) return;
     const s = d > 0 ? 1 : d < 0 ? -1 : (a.face > 0 ? 1 : -1);

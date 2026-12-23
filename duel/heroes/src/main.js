@@ -85,7 +85,7 @@ $('goPractice').onclick = () => begin('practice'); $('goCpu').onclick = () => be
 $('goNet').onclick = () => lobby(); $('host').onclick = () => { wake(); room.enter(''); }; $('stopNet').onclick = () => { room.leave(); lobby(); }; $('backNet').onclick = () => { quitNet(); menu(); };
 $('join').onclick = () => { const c = $('pin').value.trim(); if (!/^\d{6}$/.test(c)) { $('netSay').textContent = '房號是六個數字'; $('pin').focus(); return; } wake(); room.enter(c); };
 $('pin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
-$('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.code + '\n' + PAGE + '#' + room.code; try { await navigator.clipboard.writeText(t); $('copyLink').textContent = '已複製'; } catch { $('copyLink').textContent = '複製失敗，請直接念房號'; } setTimeout(() => { $('copyLink').textContent = '複製邀請'; }, 1800); };
+$('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.code + '\n' + location.href.split('#')[0] + '#' + room.code; try { await navigator.clipboard.writeText(t); $('copyLink').textContent = '已複製'; } catch { $('copyLink').textContent = '複製失敗，請直接念房號'; } setTimeout(() => { $('copyLink').textContent = '複製邀請'; }, 1800); };
 HEROES.forEach(([, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', i === hero); b.onclick = () => { hero = i; [...$('hero').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('hero').append(b); });
 $('away').href = PAGE; $('away').textContent = PAGE; addEventListener('pagehide', () => room.leave());
 $('pause').onclick = () => { paused = !paused; label(); $('stage').focus(); };

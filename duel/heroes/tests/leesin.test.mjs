@@ -134,6 +134,15 @@ const edge = (m, a, b) => m.gap(a, b);
   { const [m, a, b] = setup(1000, 1150); run(m, 1, { d: 1, S: 1 }); until(m, () => b.knock, 60); run(m, 6); run(m, 1, { S: 1 }); until(m, () => a.act?.k === 'chase', 30); ok('手機招式會變追上去', a.act?.k, 'chase'); until(m, () => !a.act, 60); run(m, 1, { S: 1 }); ok('空中招式是俯衝踢', a.act?.k, 'dive'); }
   { const [m, a] = setup(1000, 1300); run(m, 1, { B: 1 }); ok('究極開場停 1.5 秒左右', m.freeze > 80 && m.freeze <= 100, true); }
 }
+{ // 0.13: no free tricks, and a way out of a combo
+  const after = (k, gap) => { const [m, a, b] = setup(1000, 1000 + gap), g = { r: 1 }; a.want = { k, t: 18, dir: 1 }; let hit = 0, n = 0, ta = 0, tb = 0; while (n < 200 && !(ta && tb)) { m.step([noInput(), { ...noInput(), ...g }]); if (m.freeze) continue; n++; if (!hit && m.events.some(e => e.type === 'guard')) hit = n; if (hit && !ta && !a.act && a.y <= 0) ta = n; if (hit && !tb && !b.block && !b.act) tb = n; } return tb - ta; };
+  for (const [k, gap] of [['236P', 280], ['214K', 280], ['22P', 160]]) ok('擋下來有機會反擊 ' + k, after(k, gap) <= -11, true);
+  const stuck = () => { const [m, a, b] = setup(1000, 1140); tap(m, 'D'); until(m, () => b.hp < 1000); return [m, a, b]; };
+  { const [m, a, b] = stuck(), e = b.energy; run(m, 3); run(m, 1, {}, { D: 1, F: 1 }); until(m, () => !b.stun, 20); ok('被打時 D＋F 脫身', !b.stun && b.safe > 0 && a.stun > 0, true); ok('脫身花 2 格', e - b.energy, 2, .1); run(m, 40); ok('對手被震開', b.x - a.x > 220, true); }
+  { const [m, a, b] = setup(1000, 1140); let n = 0; for (let i = 0; i < 90; i++) { m.step([{ ...noInput(), D: i % 14 === 0 ? 1 : 0, F: i % 14 === 6 ? 1 : 0 }, { ...noInput(), D: i % 10 === 0 ? 1 : 0, F: i % 10 === 4 ? 1 : 0 }]); n += m.events.filter(e => e.type === 'escape').length; m.events = []; } ok('被打時亂按拳腳不會誤放', n, 0); }
+  { const [m, a, b] = setup(1000, 1300); roll(m, '236214', 'F'); until(m, () => a.act?.step === 'dance', 200); run(m, 1, {}, { D: 1, F: 1 }); run(m, 30); ok('究極中不能脫身', a.act?.step === 'dance' && b.energy > 4, true); }
+  { const [m, a, b] = stuck(); b.energy = 1; run(m, 3); run(m, 1, {}, { D: 1, F: 1 }); run(m, 2); ok('能量不夠不能脫身', b.safe, 0); }
+}
 { // the wall gives an R back, a counter holds longer
   const w = STAGE.width; let [m, a, b] = setup(w - 500, w - 350); tap(m, 'R'); until(m, () => m.events.some(e => e.type === 'wall'), 120); ok('R 踢到牆會彈回來', b.knock?.dir, -1); until(m, () => b.down); ok('彈回後不會飛過頭', b.x > a.x + 60 && b.x < w - 150, true);
   [m, a, b] = setup(1000, 1200); tap(m, 'R'); until(m, () => b.down); ok('沒碰到牆照樣退 560', b.x, 1760, 2);

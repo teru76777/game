@@ -59,7 +59,7 @@ export class View {
         // The end of the climbing super: the body and the foot on it meet the street.
         case 'crash': play('wall'); play('ko'); duck(0.9, 0.2); this.kick(30); this.punch(e.x, 40, 0.12); this.hush = { t: this.t, k: 0.5 }; this.quake = this.t; this.glow('aura', e.x, 0, 900, 0.7, { back: 1, alpha: 0.55 }); this.add({ k: 'slam', x: e.x, r: 480, life: 0.7, back: 1, soft: 0.5 }); this.glow('dust', e.x, 0, 900, 0.8, { alpha: 0.6, grow: 0.5, back: 1 }); for (const r of [260, 430]) this.add({ k: 'ring', x: e.x, y: 30, r, col: '#ffe0a0', life: 0.36, back: 1 }); for (let i = 0; i < 34; i++) this.add({ k: 'rock', x: e.x + spread(260), y: 4, vx: spread(1100), vy: 260 + rnd(820), s: 3 + rnd(9), life: 0.7 + rnd(0.6) }); break;
         case 'grab': play('land'); this.kick(3); this.add({ k: 'ring', x: e.x, y: 170, r: 90, col: SKILL.G, life: 0.2 }); break;
-        case 'escape': play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
+        case 'escape': if (e.roll === 2) { play('counter'); play('shield'); this.kick(12); this.hush = { t: this.t, k: 0.45 }; this.glow('aura', f.x, f.y, 700, 0.55, { back: 1 }); this.burst('light', f.x, f.y + 150, 620, 0.3, {}); for (const r of [200, 340]) this.add({ k: 'ring', x: f.x, y: f.y + 150, r, col: '#bfe9ff', life: 0.36 }); this.add({ k: 'num', x: f.x, y: f.y + 340, s: '脫身！', big: 1, life: 0.9 }); break; } play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
         case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.glow('guard', e.x, e.y, e.dmg ? 330 : 270, 0.26, { dir: -e.dir, grow: 0.12 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
         case 'super': play('super'); duck(e.big ? 1.6 : 0.8, 0.2); if (e.big) { this.big = e; this.act1 = 0; break; } this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
         case 'shoot': play('shoot'); break;
@@ -149,7 +149,9 @@ export class View {
   }
   // While a kicked-up target can still be chased, say so.
   hint(sim, pos) {
-    const f = sim.f[this.me], t = sim.foe(f); if (sim.phase !== 'play' || f.y > 0 || f.stun || f.knock || !sim.chasable(t)) return;
+    const f = sim.f[this.me], t = sim.foe(f);
+    if (t.combo >= 3 && t.comboT && sim.canBurst(f)) { const c = this.c, x = clamp(this.sx(pos[this.me].x), 130, W - 130), y = Math.max(130, this.sy(pos[this.me].y + 330)), s = this.touch ? '閃　脫身' : 'D＋F　脫身'; c.save(); c.textAlign = 'center'; c.font = '900 24px ' + FONT; c.lineWidth = 7; c.strokeStyle = '#0a0d1a'; c.strokeText(s, x, y); c.fillStyle = '#9fe3ff'; c.fillText(s, x, y); c.restore(); }
+    if (sim.phase !== 'play' || f.y > 0 || f.stun || f.knock || !sim.chasable(t)) return;
     const c = this.c, x = this.sx(pos[this.me].x), y = this.sy(pos[this.me].y + 330) + 6 * Math.sin(this.t * 14); c.save(); c.textAlign = 'center'; c.font = 'italic 900 34px ' + FONT; c.lineWidth = 8; c.strokeStyle = '#0a0d1a'; c.strokeText(this.touch ? '按招式 追上去' : '↑ 追上去', x, y); c.fillStyle = '#ffd257'; c.fillText(this.touch ? '按招式 追上去' : '↑ 追上去', x, y); c.restore();
   }
   stage() {

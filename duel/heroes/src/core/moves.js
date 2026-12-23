@@ -17,7 +17,7 @@ export const common = {
       if (sim.hittable(t) && touchAny(place([-10, -15, 135, 130], f.x, f.y, f.face), sim.hurtboxes(t))) {
         const up = !!(t.knock || t.bounce);
         const r = sim.hit(f, t, { kind: 'V', dmg: d.damage, stun: d.stun, block: d.block, chip: 0.2, level: 'high', push: 16, freeze: 13, dir: f.face, y: Math.max(40, f.y + 50), knock: up ? { distance: 70, seconds: 0.2, lift: 0, bounce: d.bounce, spike: true } : null });
-        a.back = true; a.hit = r === 'hit'; a.fixed = false; f.vy = a.hit ? 170 : 420; f.vx = -f.face * (a.hit ? 60 : 260); return;
+        a.back = true; a.hit = r === 'hit'; a.fixed = false; f.vy = a.hit ? 170 : 380; f.vx = -f.face * (a.hit ? 60 : 150); return;
       }
       if (f.y <= 0) { a.rest = secs(d.recovery); sim.emit('land', { i: f.i }); }
     },

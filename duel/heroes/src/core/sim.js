@@ -18,7 +18,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, wary: false, still: 0, chain: 0, scale: 1, seen: {}, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, wary: false, still: 0, chain: 0, scale: 1, seen: {}, alone: false, lastHit: -99, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -102,6 +102,7 @@ export class Match {
     if (n.u && !f.prev.u) { f.jump = 8; f.big = this.tick - f.downAt <= 9; f.upAt = this.tick; }        // down then up at once is a high jump
     for (const k of ['D', 'F']) if (n[k] && !f.prev[k]) {
       if (this.command(f, k)) continue;
+      f.alone = this.tick - (f.lastHit ?? -99) >= 12 || this.tick - (f.lastHit ?? -99) <= 3 && f.alone; f.lastHit = this.tick;      // a deliberate pair, not the middle of mashing
       f.at[k] = this.tick;
       if (this.tick - (f.at[k === 'D' ? 'F' : 'D'] ?? -99) <= TOGETHER) { f.want = { k: 'roll', t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0) }; f.at = {}; }
     }
@@ -161,6 +162,8 @@ export class Match {
 
   // ---- choosing an action ---------------------------------------------------
   choose(f) {
+    // Break out of a combo: costs energy, pushes the attacker off, and only once in a while. Supers and throws cannot be left this way.
+    if (f.want?.k === 'roll' && this.canBurst(f) && f.alone) { this.burst(f); return; }
     // Spend one energy to roll out of a guard, through the attacker.
     if (f.block && f.want?.k === 'roll' && this.phase === 'play' && f.energy >= RULES.guardRoll) { f.block = 0; f.energy -= RULES.guardRoll; delete f.relock.roll; this.emit('escape', { i: f.i, x: f.x, roll: 1 }); this.cast(f, 'roll', common.roll, this.foe(f).x >= f.x ? 1 : -1); return; }
     if (!this.free(f) || this.phase !== 'play') return;
@@ -198,6 +201,14 @@ export class Match {
       } else if (f.skid) { f.vx *= 0.8; f.skid -= Math.sign(f.skid); }
       else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
     } else f.vx += clamp((n.r - n.l) * (f.pace || this.speed(f)) - f.vx, -30, 30);
+  }
+  canBurst(f) { const a = this.foe(f).act; return this.phase === 'play' && !!(f.stun || f.knock || f.bounce) && !f.held && f.hp > 0 && !f.relock.burst && f.energy + 1e-6 >= RULES.burst && !(a && (a.k === 'grab' || 'AB'.includes(a.k) && a.step !== 'rest')); }
+  burst(f) {
+    const t = this.foe(f), dir = t.x >= f.x ? 1 : -1;
+    f.energy -= RULES.burst; f.relock.burst = secs(RULES.burstRest); f.want = null; f.stun = f.flinch = 0; f.knock = f.bounce = null; f.spent = false; f.vx = f.vy = 0; f.safe = secs(0.4); f.slide = 0; f.face = dir;
+    t.chain = 0; t.seen = {}; t.comboT = t.combo = t.comboDmg = 0; f.juggle = 0;
+    if (this.gap(f) < 320 && !t.knock && !t.down) { t.act = null; t.want = null; t.run = 0; t.stun = secs(0.3); t.flinch = 10; t.slide = dir * 1500; if (t.y > 0) { t.vy = 150; t.vx = dir * 320; } }
+    this.freeze = Math.max(this.freeze, 10); this.emit('escape', { i: f.i, x: f.x, y: f.y, roll: 2 });
   }
   airString(f, k) { return (f.string[k] || 0) < 2; }
   normal(f, k, stance) {

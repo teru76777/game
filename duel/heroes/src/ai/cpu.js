@@ -9,7 +9,7 @@ const LEVEL = [
 export const levels = LEVEL.map(l => l.name);
 const SHORT = { '236P': ['236', 'D'], '236K': ['236', 'F'], '214P': ['214', 'D'], '214K': ['214', 'F'], '623P': ['623', 'D'], '22P': ['252', 'D'], A: ['236236', 'D'], B: ['236214', 'D'] };
 export class Cpu {
-  constructor(i, level = 1, seed = 11) { this.i = i; this.L = LEVEL[level]; this.s = seed; this.wait = 0; this.queue = []; this.seen = {}; this.plan = null; this.habit = { D: 0, F: 0, Q: 0 }; this.turtle = 0; this.last = ''; }
+  constructor(i, level = 1, seed = 11) { this.i = i; this.L = LEVEL[level]; this.s = seed; this.wait = 0; this.queue = []; this.seen = {}; this.plan = null; this.habit = { D: 0, F: 0, Q: 0, '236P': 0, '236K': 0, '214P': 0, '214K': 0, '22P': 0, dive: 0 }; this.turtle = 0; this.last = ''; }
   rnd() { return (this.s = this.s * 16807 % 2147483647) / 2147483647; }
   chance(p) { return this.rnd() < p; }
   tap(k, dir = 0, after = 0, low = 0) { this.queue.push({ k, dir, t: after, low }); }
@@ -24,7 +24,7 @@ export class Cpu {
     const hold = dir => { if (dir > 0) o.r = 1; else if (dir < 0) o.l = 1; };
     // ---- noticing things, a human-sized delay late
     const shot = sim.shots.find(s => s.i !== f.i && !s.gone), near = shot && Math.abs(shot.x - f.x);
-    for (const [k, on] of [['shot', !!shot], ['slam', act?.k === 'E' && gap < 350], ['air', t.y > 30 && gap < 380 && !t.knock && !t.bounce], ['poke', !!act?.soft && gap < 260], ['super', act?.k === 'A' || act?.k === 'B'], ['roll', act?.k === 'roll']]) this.seen[k] = on ? (this.seen[k] || 0) + 1 : 0;
+    for (const [k, on] of [['shot', !!shot], ['slam', act?.k === 'E' && gap < 350], ['air', t.y > 30 && gap < 380 && !t.knock && !t.bounce], ['poke', !!act?.soft && gap < 260], ['over', act?.k === '214K' && gap < 430], ['super', act?.k === 'A' || act?.k === 'B'], ['roll', act?.k === 'roll']]) this.seen[k] = on ? (this.seen[k] || 0) + 1 : 0;
     if (act && act !== this.lastAct && act.k in this.habit) this.habit[act.k] = Math.min(6, this.habit[act.k] + 1);
     this.lastAct = act;
     if (t.block === 1) this.turtle = Math.min(1, this.turtle + 0.12);
@@ -37,10 +37,14 @@ export class Cpu {
       if (ready('shot', this.habit.Q) && near < 800 && this.chance(L.dodge + this.habit.Q * 0.08)) { const r = this.rnd(); if (r < 0.4) guard(Math.min(50, near / 28 + 10)); else if (r < 0.75 && near < 420) this.tap('DF', to); else { this.plan = null; this.queue.length = 0; o.u = 1; hold(to); } }
       else if (ready('slam') && this.chance(L.dodge)) { if (this.chance(0.5)) o.u = 1; else guard(16); }
       else if (ready('super') && this.chance(L.guard + 0.25)) guard(44);
+      else if (ready('over', this.habit['214K'] || 0) && this.chance(L.guard + 0.2)) guard(20);
       else if (ready('air') && this.chance(L.guard + 0.15)) { if (gap < 200 && this.chance(L.dodge)) this.roll('623P', to); else if (this.chance(0.4) && gap > 120) this.tap('F'); else guard(20); }
       else if (this.seen.poke === 4 && this.chance(L.guard + this.habit.F * 0.04)) guard(16 + this.rnd() * 14, this.chance(0.55) ? 1 : 0);
       else if (ready('roll') && gap < 420) this.tap(d.R && e >= d.R.cost && this.chance(L.skill) ? 'R' : 'F', 0, 6);
     }
+    // Something was guarded and the other side is still pulling the arm back: hit it.
+    if (this.wasBlock && !f.block && free && act && !act.safe && gap < N.F.range + 6 && t.y < 150 && this.chance(L.guard + 0.12)) { this.queue.length = 0; this.plan = null; this.tap(gap < N.D.range - 14 && this.chance(0.6) ? 'D' : 'F'); }
+    this.wasBlock = f.block;
     if (f.block && !this.plan) this.start('guard', -to, 10 + this.rnd() * 14, this.chance(0.6) ? 1 : 0);
 
     // ---- turning a hit into a combo
@@ -76,7 +80,10 @@ export class Cpu {
     if (--this.wait <= 0 && !this.queue.length && !this.plan && free) {
       this.wait = Math.round(L.think * (0.6 + this.rnd()));
       const skill = d.Q && this.chance(L.skill) && (!this.save || grand), pokeF = gap < N.F.range - 8, down = t.down;
-      if (marked && gap <= d.Q2.range && !f.act) {
+      // Someone who keeps doing the same trick gets waited for.
+      const trick = Math.max(...['236P', '236K', '214P', '214K', '22P', 'dive'].map(k => this.habit[k]));
+      if (trick > 2.2 && gap < 440 && !down && this.chance((trick - 2) * (0.1 + L.guard * 0.3))) this.start('guard', -to, 18 + this.rnd() * 16);
+      else if (marked && gap <= d.Q2.range && !f.act) {
         if (gap > 180 && gap < 430 && e >= 3 && this.chance(L.combo * 0.6) && !f.relock.W) { this.tap('W', to); this.tap('R', 0, 6); this.tap('Q', 0, 40); }
         else { this.tap('Q'); if (e >= 1) this.tap('E', 0, 14); }
       } else if (down) { if (gap < 260) this.start(this.chance(0.4) ? 'hop' : 'walk', -to, 14); else if (this.chance(0.5)) this.start('walk', to, 18); }
@@ -121,11 +128,13 @@ export class Cpu {
       else if (p.kind === 'jump') { hold(p.dir); if (n < 2) o.u = 1; if (f.y > 0 && f.vy < 150 && gap < N.jF.range - 10 && !p.hit) { p.hit = 1; this.tap(this.chance(0.7) ? 'F' : 'D'); } if (f.y > 0 && f.vy < 250 && gap > 130 && gap < 270 && f.y > 160 && !p.hit) { p.hit = 1; if (this.chance(0.45)) this.tap('F', 0, 0, 1); } if (n > 6 && f.y <= 0) p.t = 0; }
       if (p.n >= p.t || (p.kind === 'run' && gap < N.F.range - 15)) { if (p.kind === 'run') this.wait = 0; this.plan = null; }
     }
+    if (f.stun || f.knock || f.bounce) { this.queue.length = 0; this.plan = null; }
     const q = this.queue[0];
     if (q && q.t-- <= 0) { if (q.k === 'DF') o.D = o.F = 1; else o[q.k] = 1; if (q.dir) { o.l = q.dir < 0 ? 1 : 0; o.r = q.dir > 0 ? 1 : 0; } if (q.low) { o.d = 1; o.l = o.r = 0; } this.queue.shift(); if (p?.kind !== 'jump') this.plan = null; }
-    if (f.stun || f.knock || f.bounce) { this.queue.length = 0; this.plan = null; }
     // Breaking a throw, or rolling out of a long guard.
     if (act?.k === 'grab' && act.caught && act.t - act.caught === 5 && this.chance(L.guard * 0.7)) o.D = 1;
+    // Breaking out of a combo, sometimes.
+    if (t.combo >= 3 && t.combo !== this.sawCombo && sim.canBurst(f) && this.chance((L.guard - 0.15) * 0.13)) o.D = o.F = 1; this.sawCombo = t.combo;
     if (f.block === 6 && e >= 2 && this.chance(L.guard * 0.12)) o.D = o.F = 1;
     return o;
   }

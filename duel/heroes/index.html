@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>英雄格鬥試作場</title><meta name="claude:search" content="橫向一對一格鬥遊戲的試作版。鍵盤方向鍵移動，QWER 放技能，D 拳 F 腳。練習場可以看每招的距離尺和判定框，並即時修改招式數值；也能和電腦對打。畫面是夜晚的老街。"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<body>
+<main>
+<div id="field"><canvas id="stage" width="1280" height="720" tabindex="0" aria-label="對戰畫面"></canvas>
+<p id="loading">載入中</p>
+<section id="menu" hidden><h1>英雄格鬥<small>試作場 0.1</small></h1>
+<div class="go"><button id="goPractice">練習場</button><button id="goCpu">對打電腦</button></div>
+<div class="row"><span>電腦強度</span><div id="level" class="seg"></div></div><div class="row"><span>對手技能</span><div id="foe" class="seg"></div></div>
+<dl><div><dt>方向鍵</dt><dd>移動、跳、蹲</dd></div><div><dt>D　F</dt><dd>拳、腳</dd></div><div><dt>Q</dt><dd>氣波，打中後再按一次追過去</dd></div><div><dt>W</dt><dd>位移加護盾，可穿過對手。按住方向可以選邊</dd></div><div><dt>E</dt><dd>拍地，前後都打得到，跳起來能躲</dd></div><div><dt>R</dt><dd>踢飛，按下的瞬間就決定方向</dd></div></dl></section>
+<section id="over" hidden><h2 id="who"></h2><p id="score"></p><button id="again">再打一場</button><button id="home">回選單</button></section>
+<nav id="bar" hidden><button id="pause">暫停 P</button><button id="mute">音效 開</button><button id="open">收起 N</button><button id="leave">選單 Esc</button></nav></div>
+<aside id="panel" hidden><h2>練習設定</h2>
+<label class="line"><span>對手動作</span><select id="drill"></select></label><label class="line"><span>兩人中心距離</span><input id="gapSet" type="number" value="840" min="80" max="2300" step="50"></label>
+<div class="checks"><label><input type="checkbox" id="ranges" checked>技能範圍 G</label><label><input type="checkbox" id="boxes">判定框 H</label><label><input type="checkbox" id="free" checked>能量無限</label><label><input type="checkbox" id="slow">慢動作</label></div>
+<button id="place">重新站位 T</button>
+<h2>李星組數值</h2><p>改了馬上生效，黃色是改過的。暫停後按句號鍵可以一格一格看。</p><div id="numbers"></div><div class="two"><button id="copy">複製全部數值</button><button id="reset">還原</button></div><textarea id="dump" hidden readonly rows="6"></textarea></aside>
+<div id="touch"><div><button data-key="l">←</button><button data-key="d">蹲</button><button data-key="u">跳</button><button data-key="r">→</button></div><div><button data-key="D">拳</button><button data-key="F">腳</button><button data-key="Q">Q</button><button data-key="W">W</button><button data-key="E">E</button><button data-key="R">R</button></div></div>
+</main>
+<script type="module" src="src/main.js"></script>
+</body></html>

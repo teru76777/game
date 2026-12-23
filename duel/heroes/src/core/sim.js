@@ -1,0 +1,247 @@
+// The rules. No drawing, no sound, no Math.random: the same inputs always give the same fight,
+// so matches can later be replayed or run on two computers at once.
+import { DT, MAP, WALL, GRAVITY, BODY, RULES, secs, clamp } from './const.js';
+import { place, touch, touchAny, gapTo } from './boxes.js';
+
+export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
+export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
+const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
+const BUFFER = secs(0.3);
+
+const newFighter = (i, char, x) => ({
+  i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null,
+  crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
+});
+
+export class Match {
+  constructor(chars, opt = {}) {
+    this.chars = chars;
+    this.opt = { training: false, freeEnergy: false, ...opt };
+    this.wins = [0, 0]; this.round = 0; this.tick = 0; this.events = [];
+    this.nextRound();
+  }
+  nextRound() {
+    this.round++;
+    this.f = [newFighter(0, this.chars[0], MAP / 2 - 420), newFighter(1, this.chars[1], MAP / 2 + 420)];
+    this.shots = []; this.freeze = 0; this.phase = this.opt.training ? 'play' : 'intro'; this.phaseT = 0;
+    this.time = secs(RULES.roundSeconds); this.winner = -1;
+    this.emit('round', { n: this.round });
+  }
+  emit(type, data = {}) { this.events.push({ type, ...data }); }
+  def(f) { return this.chars[f.i]; }
+  foe(f) { return this.f[1 - f.i]; }
+
+  // ---- geometry -------------------------------------------------------------
+  pose(f) { return this.def(f).model.pose(f, this); }
+  hurtboxes(f) {
+    const p = this.pose(f);
+    return this.def(f).model.hurt(p).map(b => place(b, f.x, f.y, f.face * (p.flip ? -1 : 1)));
+  }
+  gap(f, t = this.foe(f)) { return gapTo(f.x, this.hurtboxes(t)); }
+  hittable(t) { return !t.down && !t.safe && this.phase === 'play'; }
+
+  // ---- one tick -------------------------------------------------------------
+  step(inputs) {
+    this.tick++;
+    for (const f of this.f) { f.px = f.x; f.py = f.y; }
+    for (const s of this.shots) s.px = s.x;
+    for (const f of this.f) this.listen(f, inputs[f.i] || noInput());
+    if (this.freeze > 0) { this.freeze--; return; }
+    this.phaseT++;
+    if (this.phase === 'intro') { if (this.phaseT >= secs(1.3)) { this.phase = 'play'; this.phaseT = 0; this.emit('go'); } return; }
+    for (const f of this.f) this.timers(f);
+    // Player order alternates so neither side always resolves first.
+    const order = this.tick % 2 ? [0, 1] : [1, 0];
+    for (const i of order) this.choose(this.f[i]);
+    for (const i of order) this.act(this.f[i]);
+    for (const i of order) this.move(this.f[i]);
+    this.push();
+    this.fly();
+    if (this.phase === 'play') {
+      if (!this.opt.training && --this.time <= 0) {
+        const [a, b] = this.f; this.finish(a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, 'time');
+      }
+    } else if (this.phase === 'end' && this.phaseT >= secs(2.6)) {
+      if (this.wins.some(w => w >= RULES.winsNeeded)) { if (this.phase !== 'over') { this.phase = 'over'; this.emit('over', { winner: this.winner }); } }
+      else this.nextRound();
+    }
+  }
+  finish(winner, how) {
+    if (this.phase !== 'play') return;
+    this.phase = 'end'; this.phaseT = 0; this.winner = winner;
+    if (winner >= 0) this.wins[winner]++;
+    this.emit('end', { winner, how });
+  }
+
+  // Presses are remembered briefly, also through hitstop, and fire at the first legal moment.
+  listen(f, n) {
+    for (const k of ACTIONS) if (n[k] && !f.prev[k]) f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
+    if (n.u && !f.prev.u) f.jump = 6;
+    f.in = n; f.prev = { ...n };
+  }
+  timers(f) {
+    if (f.want && !(f.act && !f.act.soft) && --f.want.t <= 0) f.want = null;   // waits out your own skill
+    if (f.jump) f.jump--;
+    if (f.flinch) f.flinch--;
+    if (f.safe) f.safe--;
+    if (f.after && (f.act || f.stun || f.knock || --f.after.t <= 0)) f.after = null;
+    if (f.stun && !--f.stun) f.act = null;
+    if (f.down && !--f.down) { f.safe = secs(0.35); f.act = null; }
+    for (const k in f.relock) if (--f.relock[k] <= 0) delete f.relock[k];
+    for (const k in f.status) if (--f.status[k].t <= 0) { delete f.status[k]; this.emit('statusEnd', { i: f.i, k }); }
+    if (f.comboT && !--f.comboT) { f.combo = 0; f.comboDmg = 0; }
+    if (this.phase === 'play') this.gain(f, DT / RULES.energyEvery);
+    if (this.opt.freeEnergy) f.energy = RULES.energyMax;
+  }
+  gain(f, n) { f.energy = Math.min(RULES.energyMax, f.energy + n); }
+  free(f) { return !f.stun && !f.down && !f.knock && f.hp > 0; }
+  speed(f) {
+    const s = f.status.slow;
+    return this.def(f).stats.walk * (s ? 1 - s.power * s.t / s.full : 1);
+  }
+
+  // ---- choosing an action ---------------------------------------------------
+  choose(f) {
+    if (!this.free(f) || this.phase !== 'play') return;
+    const foe = this.foe(f), air = f.y > 0, n = f.in;
+    if (f.want) {
+      const { k, dir, low } = f.want, skill = this.def(f).skills[k];
+      if (skill) {
+        if (!f.act || f.act.soft) { if (this.cast(f, k, skill, dir)) return; }
+      } else if (!f.act) {
+        f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
+      }
+    }
+    if (f.act) return;
+    if (!air) {
+      if (foe.x !== f.x) f.face = foe.x > f.x ? 1 : -1;
+      f.crouch = !!n.d;
+      if (f.jump && !f.crouch) {
+        f.jump = 0; f.vy = this.def(f).stats.jump; f.y = 0.01; f.vx = (n.r - n.l) * this.speed(f); f.crouch = false; this.emit('jump', { i: f.i });
+      } else f.vx = f.crouch ? 0 : (n.r - n.l) * this.speed(f);
+    } else f.vx += clamp((n.r - n.l) * this.speed(f) - f.vx, -30, 30);
+  }
+  normal(f, k, stance) {
+    const m = this.def(f).normals[k];
+    f.act = { k, stance, t: -1, soft: true, hit: false };
+    if (stance !== 'air') f.vx = 0;
+    f.crouch = stance === 'low';
+    this.emit('swing', { i: f.i, k, stance });
+  }
+  // A skill says whether it may start (ready), then owns the fighter through its own tick function.
+  cast(f, k, skill, dir) {
+    const cost = skill.cost(f, this), why = f.relock[k] ? 'relock' : skill.ready?.(f, this) || (f.energy + 1e-6 < cost ? 'energy' : '');
+    if (why === 'wait') return false;          // e.g. needs the ground: keep it buffered
+    if (why === 'relock') return false;
+    f.want = null;
+    if (why) { this.emit('deny', { i: f.i, k, why }); return false; }
+    f.energy -= cost; f.crouch = false;
+    f.act = { k, t: -1, dir: dir || f.face };
+    this.emit('cast', { i: f.i, k });
+    skill.start(f, this, f.act);
+    return true;
+  }
+
+  // ---- running an action ----------------------------------------------------
+  act(f) {
+    const a = f.act;
+    if (!a || f.stun) return;
+    a.t++;
+    const skill = this.def(f).skills[a.k];
+    if (skill) { skill.tick(f, this, a); return; }
+    const m = this.def(f).normals[a.k], s = secs(m.startup), e = s + secs(m.active);
+    if (a.t >= s && a.t < e && !a.hit) {
+      const box = this.normalBox(f), t = this.foe(f);
+      if (this.hittable(t) && touchAny(box, this.hurtboxes(t))) {
+        a.hit = true;
+        this.hit(f, t, { kind: a.k, dmg: m.damage, stun: m.stun, push: m.push, freeze: m.freeze, energy: true, y: (box[1] + box[3]) / 2 });
+      }
+    }
+    if (a.t >= e + secs(m.recovery)) f.act = null;
+  }
+  normalBox(f) {
+    const m = this.def(f).normals[f.act.k], [lo, hi] = m.height[f.act.stance];
+    return place([0, lo, m.range, hi], f.x, f.y, f.face);
+  }
+  normalActive(f) {
+    const a = f.act, m = a && this.def(f).normals[a.k];
+    return !!m && a.t >= secs(m.startup) && a.t < secs(m.startup) + secs(m.active);
+  }
+  end(f) { f.act = null; }
+  // Move a dashing body; dashes pass through the other fighter and stop at the walls.
+  dash(f, dx, dy = 0) { f.x = clamp(f.x + dx, WALL, MAP - WALL); f.y = Math.max(0, f.y + dy); f.vx = 0; f.vy = 0; f.pass = 2; }
+  shoot(f, s) { this.shots.push({ i: f.i, x: f.x, px: f.x, y: f.y, gone: 0, ...s }); }
+  mark(t, k, seconds, extra = {}) { const n = secs(seconds); t.status[k] = { t: n, full: n, ...extra }; }
+
+  // ---- landing a hit --------------------------------------------------------
+  hit(f, t, h) {
+    let dmg = Math.round(h.dmg), soak = 0;
+    const sh = t.status.shield;
+    if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
+    dmg = Math.min(dmg, t.hp);
+    if (this.opt.training && t.hp - dmg < 1) t.hp = this.def(t).stats.hp; else t.hp -= dmg;
+    const ls = f.status.lifesteal;
+    let heal = 0;
+    if (ls && dmg) { heal = Math.min(this.def(f).stats.hp - f.hp, Math.round(dmg * ls.power)); f.hp += heal; }
+    if (h.energy) this.gain(f, RULES.energyOnHit);
+    f.combo = f.comboT ? f.combo + 1 : 1; f.comboDmg = (f.combo > 1 ? f.comboDmg : 0) + dmg + soak; f.comboT = secs(1.1);
+    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.flinch = 10;
+    t.stun = secs(h.stun || 0);
+    const dir = h.dir || (t.x === f.x ? f.face : Math.sign(t.x - f.x));
+    if (h.knock) {
+      t.stun = 0; t.face = -dir;
+      t.knock = { dir, v: h.knock.distance / h.knock.seconds, t: secs(h.knock.seconds), full: secs(h.knock.seconds), y0: t.y };
+    } else { t.slide = dir * (h.push || 0) * 8; if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
+    this.freeze = Math.max(this.freeze, h.freeze || 0);
+    this.emit('hit', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
+    if (t.hp <= 0) {
+      t.hp = 0; if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y }; }
+      this.freeze = Math.max(this.freeze, 16); this.finish(f.i, 'ko');
+    }
+  }
+
+  // ---- bodies ---------------------------------------------------------------
+  move(f) {
+    if (f.pass) f.pass--;
+    if (f.knock) {
+      const k = f.knock, u = 1 - k.t / k.full;
+      f.x = clamp(f.x + k.dir * k.v * DT, WALL, MAP - WALL);
+      f.y = Math.max(0, k.y0 * (1 - u) + 4 * 130 * u * (1 - u));
+      if (--k.t <= 0) { f.knock = null; f.y = 0; f.vy = 0; f.vx = 0; f.down = f.hp > 0 ? secs(0.45) : 1e9; this.emit('land', { i: f.i, hard: true }); }
+      return;
+    }
+    if (f.down) return;
+    if (f.slide) { f.x = clamp(f.x + f.slide * DT, WALL, MAP - WALL); f.slide *= 0.86; if (Math.abs(f.slide) < 12) f.slide = 0; }
+    if (f.act?.fixed) return;                    // the action moves the body itself
+    if (f.stun && f.y <= 0) f.vx = 0;
+    f.x = clamp(f.x + f.vx * DT, WALL, MAP - WALL);
+    f.walk = f.y <= 0 && f.vx && !f.act ? f.walk + f.vx * DT * f.face : 0;
+    if (f.y > 0) {
+      f.vy -= GRAVITY * DT; f.y += f.vy * DT;
+      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.act?.stance === 'air') f.act = null; if (!f.act) f.vx = 0; this.emit('land', { i: f.i }); }
+    }
+  }
+  push() {
+    const [a, b] = this.f;
+    if (a.pass || b.pass || a.knock || b.knock || a.down || b.down || Math.abs(a.y - b.y) > 150) return;
+    const d = b.x - a.x, over = BODY * 2 - Math.abs(d);
+    if (over <= 0) return;
+    const s = d > 0 ? 1 : d < 0 ? -1 : (a.face > 0 ? 1 : -1);
+    a.x = clamp(a.x - s * over / 2, WALL, MAP - WALL); b.x = clamp(b.x + s * over / 2, WALL, MAP - WALL);
+    const left = BODY * 2 - Math.abs(b.x - a.x);
+    if (left > 0) { if (a.x <= WALL || a.x >= MAP - WALL) b.x += s * left; else a.x -= s * left; }
+  }
+  fly() {
+    for (const s of this.shots) {
+      if (s.gone) { s.gone++; continue; }
+      const f = this.f[s.i], t = this.foe(f), step = Math.min(s.speed * DT, s.left), from = s.x;
+      s.x += s.dir * step; s.left -= step;
+      const [w, h] = s.size, box = [Math.min(from, s.x) - w / 2, s.y - h / 2, Math.max(from, s.x) + w / 2, s.y + h / 2];
+      if (this.hittable(t) && touchAny(box, this.hurtboxes(t))) { s.gone = 1; this.def(f).shots[s.kind].hit(f, t, this, s); }
+      else if (s.left <= 0.01 || s.x < 0 || s.x > MAP) { s.gone = 1; this.emit('fizzle', { x: s.x, y: s.y, kind: s.kind }); }
+    }
+    this.shots = this.shots.filter(s => s.gone < 2);
+  }
+}
+export { touch, place, gapTo };

@@ -1,0 +1,30 @@
+// Live number editor. It lists the kit's own data, so a new character gets its panel for free.
+const NAMES = { hp: '血量', walk: '走路速度／秒', jump: '起跳速度／秒', range: '距離', speed: '速度／秒', damage: '傷害', startup: '前搖 秒', active: '判定 秒', recovery: '後搖 秒', stun: '對手硬直 秒', push: '推開', cost: '耗能', mark: '標記 秒', height: '高度', missingBonus: '殘血加成 倍', relock: '同招間隔 秒', shield: '護盾', shieldTime: '護盾 秒', lifesteal: '吸血 比例', lifestealTime: '吸血 秒', slow: '緩速 比例', slowTime: '緩速 秒', reveal: '顯形 秒', distance: '擊退距離', seconds: '擊退 秒' };
+const store = 'heroes.numbers.1';
+const pick = o => Object.fromEntries(Object.entries(o).filter(([k, v]) => typeof v === 'number' && k !== 'freeze'));
+const groups = kit => [['基本', kit.stats], ['拳 D', kit.normals.D], ['腳 F', kit.normals.F], ...Object.values(kit.data).map(d => [d.label, d])];
+export class Tuner {
+  constructor(box, kit) {
+    this.box = box; this.kit = kit; this.base = groups(kit).map(([, o]) => pick(o));
+    try { const s = JSON.parse(localStorage.getItem(store + kit.id)); if (s) groups(kit).forEach(([n, o]) => { for (const k in s[n] || {}) if (typeof o[k] === 'number' && isFinite(s[n][k])) o[k] = s[n][k]; }); } catch {}
+    this.render();
+  }
+  changed() { return groups(this.kit).flatMap(([n, o], i) => Object.keys(this.base[i]).filter(k => o[k] !== this.base[i][k]).map(k => [n, k, this.base[i][k], o[k]])); }
+  save() { const s = {}; for (const [n, k, , v] of this.changed()) (s[n] ||= {})[k] = v; try { localStorage.setItem(store + this.kit.id, JSON.stringify(s)); } catch {} }
+  reset() { groups(this.kit).forEach(([, o], i) => Object.assign(o, this.base[i])); this.save(); this.render(); }
+  text() { return this.kit.name + '\n' + groups(this.kit).map(([n, o]) => n + '：' + Object.entries(pick(o)).map(([k, v]) => (NAMES[k] || k) + ' ' + v).join('，')).join('\n'); }
+  render() {
+    this.box.textContent = '';
+    groups(this.kit).forEach(([n, o], i) => {
+      const d = document.createElement('details'); d.open = i > 2 && i < 5; const s = document.createElement('summary'); s.textContent = n; d.append(s);
+      for (const k in pick(o)) {
+        const l = document.createElement('label'), t = document.createElement('span'), v = document.createElement('input'), id = 'n' + i + k;
+        t.textContent = NAMES[k] || k; v.type = 'number'; v.id = id; l.htmlFor = id; v.value = o[k]; v.step = o[k] < 10 && !Number.isInteger(o[k]) || /秒|比例|倍/.test(NAMES[k] || '') ? 0.05 : o[k] >= 100 ? 25 : 1; v.min = 0;
+        const paint = () => l.classList.toggle('on', o[k] !== this.base[i][k]);
+        v.oninput = () => { const x = parseFloat(v.value); if (isFinite(x) && x >= 0) { o[k] = x; paint(); this.save(); } }; v.onblur = () => { v.value = o[k]; };
+        paint(); l.append(t, v); d.append(l);
+      }
+      this.box.append(d);
+    });
+  }
+}

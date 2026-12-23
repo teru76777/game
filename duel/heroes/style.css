@@ -1,0 +1,25 @@
+:root{color-scheme:dark;--ink:#eef2ff;--dim:#a3aecb;--bg:#080a14;--card:#0f1424;--line:#27304c;--gold:#ffd257;font:15px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh}
+main{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh;min-height:100dvh;align-content:center}
+.wide main{grid-template-columns:minmax(0,1fr) 292px;align-content:stretch}
+#field{position:relative;width:100%;max-width:calc(100vh*16/9);margin:auto;aspect-ratio:16/9;overflow:hidden;background:#05070f}
+canvas{width:100%;height:100%;display:block;outline:0}
+button,select,input,textarea{font:inherit;color:inherit;background:#171e34;border:1px solid var(--line);border-radius:4px}
+button{min-height:36px;padding:4px 14px;cursor:pointer}button:hover{border-color:#6b7aa8}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#loading{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-size:20px}
+#menu{position:absolute;inset:0;padding:clamp(12px,4%,46px) clamp(16px,6%,72px);overflow:auto;background:linear-gradient(90deg,#070a16f5 0,#070a16e0 46%,#070a1666 100%);display:flex;flex-direction:column;gap:clamp(8px,2%,18px)}
+h1{font-size:clamp(30px,6vw,68px);line-height:1.1;margin:0;font-weight:900;font-style:italic;letter-spacing:.02em}h1 small{display:block;font-size:.34em;font-style:normal;font-weight:600;color:var(--gold);letter-spacing:.06em;margin-top:.3em}
+.go{display:flex;gap:10px;flex-wrap:wrap}.go button{font-size:clamp(17px,2vw,24px);font-weight:800;padding:.45em 1.3em;background:var(--gold);color:#141007;border-color:var(--gold)}.go button+button{background:#171e34;color:var(--ink);border-color:#6b7aa8}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>span{color:var(--dim);min-width:5em}.seg{display:flex;flex-wrap:wrap}.seg button{border-radius:0;margin-left:-1px}.seg [aria-pressed=true]{background:#33406b;border-color:#8da0db;position:relative}
+dl{margin:0;display:grid;gap:3px;max-width:34em;font-size:14px}dl div{display:grid;grid-template-columns:4.6em 1fr}dt{font-weight:800;color:var(--gold)}dd{margin:0}
+#over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#070a16c9}#over h2{font-size:52px;margin:0;font-style:italic}#over p{margin:0;font-size:22px}#over button{min-width:11em}
+#bar{position:absolute;right:1%;bottom:1.6%;display:flex;gap:6px}#bar button{background:#0c1122cc;font-size:13px;min-height:32px;padding:2px 10px}
+#panel{background:var(--card);border-left:1px solid var(--line);padding:14px;max-height:100vh;overflow:auto;font-size:14px}.shut #panel{display:none}
+#panel h2{font-size:16px;margin:0 0 8px}#panel h2:not(:first-child){margin-top:18px}#panel p{margin:0 0 8px;color:var(--dim);font-size:13px}
+.line,#numbers label{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0}select,input[type=number]{width:104px;min-height:30px;padding:2px 6px}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}.checks label{display:flex;gap:6px;align-items:center;min-height:28px}input[type=checkbox]{accent-color:var(--gold);width:16px;height:16px}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:700;padding:4px 0}#numbers label.on{color:var(--gold)}#numbers label.on input{border-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:10px}#place{width:100%}textarea{width:100%;margin-top:8px}
+#touch{display:none}
+@media(max-width:900px){.wide main{grid-template-columns:minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--line);max-height:none}dl{font-size:13px}}
+@media(pointer:coarse){#touch{display:flex;justify-content:space-between;gap:8px;padding:8px;touch-action:none;user-select:none;-webkit-user-select:none}#touch>div{display:flex;flex-wrap:wrap;gap:6px}#touch button{min-width:46px;min-height:48px;padding:0}}

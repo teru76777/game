@@ -3,6 +3,7 @@
 import { secs } from '../core/const.js';
 const SET = {
   D: { stand: ['windup', 'punch', 'low'], low: ['crouch', 'lowPunch', 'crouch'], air: ['tuck', 'airPunch', 'airPunch'] },
+  F2: ['turn', 'heel', 'heel'], D2: ['tuck', 'drop', 'drop'],     // the second one of a string in the air
   F: { stand: ['knee', 'front', 'knee'], low: ['crouch', 'sweep', 'crouch'], air: ['tuck', 'airKick', 'airKick'] },
 };
 export function makeBody({ id, frames, scale, look, art, face, tumble, fidget }) {
@@ -31,7 +32,7 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget })
         if (d) { const s = secs(d.startup), e = s + secs(d.active); return a.t > e + 8 && f.y <= 0 ? p('low') : p(d.look[a.t >= s ? 1 : 0]); }
         const own = def.pose?.(f, a, p, sim);
         if (own) return own;
-        const m = sim.strike(f), s = secs(m.startup), e = s + secs(m.active) + 3, set = SET[a.k][a.stance];
+        const m = sim.strike(f), s = secs(m.startup), e = s + secs(m.active) + 3, set = a.again ? SET[a.k + 2] : SET[a.k][a.stance];
         return a.t < s ? p(set[0]) : a.t < e ? p(set[1], { lunge: 14 }) : p(set[2]);
       }
       if (sim.phase === 'end' || sim.phase === 'over') { if (sim.winner === f.i && sim.phaseT > secs(0.7)) return p(sim.decided ? 'win' : 'taunt'); }

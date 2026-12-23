@@ -89,7 +89,7 @@ export const common = {
       if (n >= secs(d.hold)) {
         if (a.dir !== f.face) { t.x = inside(f.x - f.face * 60); f.face = a.dir; }
         sim.hit(f, t, { kind: 'G', dmg: d.damage, scale: 1, level: 'none', freeze: 12, dir: a.dir, y: 160, knock: { distance: d.distance, seconds: 0.5, lift: 120 } });
-        f.after = { k: 'G', t: 16 }; f.block = secs(0.15); sim.end(f);
+        t.spent = true; f.after = { k: 'G', t: 16 }; f.block = secs(0.15); sim.end(f);
       }
     },
   },

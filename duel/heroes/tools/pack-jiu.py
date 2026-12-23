@@ -1,6 +1,6 @@
 # Cuts the pose sheets into one atlas for 小九, evens out size and trouser tone, measures hurtboxes, and makes the second colour.
 import cv2,numpy as np,json
-OUT='../'       # run inside tools/, with the ten sheets in tools/src as s1.png to s8.png, fx1.png, fx2.png;K=1.5;U=.02735          # atlas pixels per unit; sheet pixels per unit = blindfold length * U
+OUT='/home/claude/heroes/';K=1.5;U=.02735          # atlas pixels per unit; sheet pixels per unit = blindfold length * U
 # name: sheet, figure, blindfold length, x of the body centre, y of the ground (None = lowest pixel)
 T=dict(idle=(1,1,72.5,258,0),step=(1,2,72.5,757,0),step2=(1,3,72.5,1228,0),crouch=(1,4,73,246,0),tuck=(1,5,71,756,0),guard=(1,6,71,1278,0),
  lowGuard=(2,1,76,238,0),windup=(2,2,77,752,0),charge=(2,3,77,1270,0),turn=(2,4,69,276,0),hurt=(2,5,68,752,0),win=(2,6,62,1268,0),
@@ -9,9 +9,10 @@ T=dict(idle=(1,1,72.5,258,0),step=(1,2,72.5,757,0),step2=(1,3,72.5,1228,0),crouc
  raise_=(5,1,81,376,0),slam=(5,2,82,1096,0),airPunch=(5,3,82,372,0),airKick=(5,4,84,1000,0),
  down=(6,1,85,420,462),getup=(6,2,92,1130,0),flung=(6,3,75,410,900),roll=(6,4,92,1150,0),
  elbow=(7,1,71,262,0),rise=(7,2,67,742,0),flyKnee=(7,3,70,1222,505),clinch=(7,4,68,262,0),hop=(7,5,68,742,975),run=(7,6,73,1212,0),
- ready=(8,1,65,250,0),low=(8,2,63,738,0),hook=(8,3,63,1252,0),upper=(8,4,63,292,0),knee=(8,5,63,706,0),taunt=(8,6,62,1216,0))
+ ready=(8,1,65,250,0),low=(8,2,63,738,0),hook=(8,3,63,1252,0),upper=(8,4,63,292,0),knee=(8,5,63,706,0),taunt=(8,6,62,1216,0),
+ leap=(9,1,61,310,0),push=(9,2,61,728,0),drop=(9,3,61,1215,0),flat=(9,4,61,235,880),heel=(9,5,61,742,0),flip=(9,6,61,1195,0))
 sheets={}
-for s in range(1,9):
+for s in range(1,10):
     im=cv2.imread(f'src/s{s}.png',cv2.IMREAD_UNCHANGED);a=im[...,3];n,lab,st,_=cv2.connectedComponentsWithStats((a>60).astype('uint8'),connectivity=8)
     big=sorted([k for k in range(1,n) if st[k][4]>9000],key=lambda k:(st[k][1]+st[k][3]/2>512,st[k][0]))
     hsv=cv2.cvtColor(im[...,:3],cv2.COLOR_BGR2HSV);v=hsv[...,2];neutral=(hsv[...,1]<75)
@@ -59,7 +60,7 @@ for f in (1,2):
     im=np.maximum(im.astype('int16')-5,0).astype('float32')*np.tile(e,(2,3))[...,None];cv2.imwrite(OUT+f'assets/fx-{f}.webp',im.clip(0,255).astype('uint8'),[cv2.IMWRITE_WEBP_QUALITY,86])
 print(W,H,{n:(round(P[n][0].shape[0]/K),F[i]['hurt'][-1][2],round((P[n][0].shape[1]-P[n][1][0])/K)) for i,n in enumerate(names)})
 # review sheet on a dark ground, second colour below
-C=np.full((420*4,300*10,3),(58,44,38),'uint8')
+C=np.full((420*5,300*10,3),(58,44,38),'uint8')
 for i,n in enumerate(names):
     for im,dy in ((P[n][0],0),):
         h,w=im.shape[:2];f=.62;r=cv2.resize(im,None,fx=f,fy=f,interpolation=cv2.INTER_AREA);cx,cy=i%10*300+130,i//10*420+350;X=int(cx-P[n][1][0]*f);Y=int(cy-P[n][1][1]*f);h,w=r.shape[:2]

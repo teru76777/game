@@ -30,20 +30,22 @@ export const lee = {
     '214P': { label: '三連 第一下', range: 185, step: 120, damage: 40, startup: 0.12, active: 0.06, recovery: 0.3, hitRecovery: 0.2, stun: 0.68, block: 0.26, chip: 0.2, push: 20, freeze: 8, level: 'mid', height: [130, 236], look: ['windup', 'punch'], next: '214P2', nextK: '214X' },
     '214P2': { label: '三連 第二下', range: 190, step: 110, damage: 45, startup: 0.13, active: 0.06, recovery: 0.32, hitRecovery: 0.2, stun: 0.68, block: 0.26, chip: 0.2, push: 20, freeze: 9, level: 'mid', height: [120, 236], look: ['hook', 'elbow'], trail: [118, 206, 280, 0.55], next: '214P3', nextK: '214X' },
     '214P3': { label: '三連 第三下', range: 195, step: 120, damage: 75, startup: 0.16, active: 0.08, recovery: 0.4, hitRecovery: 0.2, block: 0.3, chip: 0.2, push: 40, freeze: 14, fling: 70, flingTime: 0.85, lift: 130, level: 'mid', height: [100, 290], look: ['crouch', 'upper'], trail: [92, 292, 360, -0.55] },
+    '22P': { label: '跪步推掌', range: 205, step: 130, damage: 60, startup: 0.14, active: 0.08, recovery: 0.4, hitRecovery: 0.26, block: 0.28, chip: 0.2, push: 34, freeze: 14, fling: 90, flingTime: 1.35, lift: 300, level: 'mid', height: [90, 230], look: ['charge', 'push'], blast: true, chase: true },
     '214X': { label: '挑空踢 三連途中按 F', range: 200, step: 110, damage: 55, startup: 0.15, active: 0.08, recovery: 0.42, hitRecovery: 0.26, block: 0.28, chip: 0.2, push: 30, freeze: 14, fling: 50, flingTime: 1.35, lift: 300, level: 'mid', height: [110, 320], look: ['turn', 'high'], trail: [150, 250, 400, -0.5], chase: true },
     '214K': { label: '躍起下劈', range: 215, step: 300, damage: 80, startup: 0.32, active: 0.14, recovery: 0.16, hitRecovery: 0.04, rise: 120, takeoff: 0.08, airtime: 0.46, stun: 0.6, block: 0.28, chip: 0.2, push: 22, freeze: 13, level: 'high', height: [20, 170], look: ['tuck', 'airKick'], trail: [172, 34, 330, 1.15] },
     // Three kicks climbing into the sky. Still in the air afterwards, so punch, kick or dive can follow.
     '236K': { label: '騰空三連踢 第一腳', range: 175, step: 250, damage: 40, startup: 0.2, active: 0.1, recovery: 0.24, to: 70, block: 0.35, chip: 0.2, push: 14, freeze: 9, fling: 26, flingTime: 1, lift: 250, level: 'mid', height: [60, 220], look: ['low', 'flyKnee'], trail: [98, 172, 300, -0.35], auto: '236K2', gap: 0.07, air: true, hitRecovery: 0.3 },
-    '236K2': { label: '騰空三連踢 第二腳', range: 215, step: 40, damage: 40, startup: 0.12, active: 0.08, recovery: 0.24, to: 165, block: 0.24, chip: 0.2, push: 14, freeze: 10, fling: 26, flingTime: 0.85, lift: 130, level: 'mid', height: [20, 260], look: ['turn', 'flyKick'], trail: [150, 130, 380, -0.3], auto: '236K3', gap: 0.07, air: true, hitRecovery: 0.3 },
-    '236K3': { label: '騰空三連踢 第三腳', range: 220, step: 40, damage: 55, startup: 0.15, active: 0.08, recovery: 0.24, to: 255, block: 0.24, chip: 0.2, push: 14, freeze: 14, fling: 40, flingTime: 1.05, lift: 150, level: 'mid', height: [20, 300], look: ['turn', 'high'], trail: [160, 230, 430, -0.45], air: true, hitRecovery: 0.05 },
+    '236K2': { label: '騰空三連踢 第二腳', range: 215, step: 40, damage: 40, startup: 0.12, active: 0.08, recovery: 0.24, to: 165, block: 0.24, chip: 0.2, push: 14, freeze: 10, fling: 26, flingTime: 0.85, lift: 130, level: 'mid', height: [20, 260], look: ['turn', 'flat'], trail: [150, 130, 380, -0.3], auto: '236K3', gap: 0.07, air: true, hitRecovery: 0.3 },
+    '236K3': { label: '騰空三連踢 第三腳', range: 220, step: 40, damage: 55, startup: 0.15, active: 0.08, recovery: 0.24, to: 255, block: 0.24, chip: 0.2, push: 14, freeze: 14, fling: 40, flingTime: 1.05, lift: 150, level: 'mid', height: [20, 300], look: ['turn', 'heel'], trail: [160, 230, 430, -0.45], air: true, hitRecovery: 0.05 },
   },
   data: {
     Q: { label: 'Q 氣波', cost: 1, range: 780, speed: 1300, startup: 0.25, damage: 70, stun: 0.3, chip: 0.5, mark: 3, height: 150 },
     Q2: { label: 'Q2 追擊', range: 870, speed: 1400, damage: 70, chip: 0.5, missingBonus: 1 },
     W: { label: 'W 位移', cost: 1, range: 420, speed: 1300, relock: 0.8, shield: 100, shieldTime: 2, lifesteal: 0.25, lifestealTime: 5 },
-    E: { label: 'E 拍地', cost: 1, range: 320, relock: 1.2, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
+    E: { label: 'E 拍地', cost: 1, range: 320, relock: 1.2, fall: 2100, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
     R: { label: 'R 踢飛', cost: 2, range: 280, relock: 1.2, startup: 0.25, damage: 160, distance: 560, seconds: 0.8, bounce: 0.35, wallBack: 180, wallTime: 0.65, wallLift: 130 },
-    A: { label: '必殺', cost: 5, range: 400, speed: 1800, startup: 0.12, damage: 60, chip: 0.5, blows: 6, blowDamage: 28, lastDamage: 172, distance: 620, recovery: 0.45 },
+    A: { label: '必殺 ↓↘→↓↘→', cost: 2.5, range: 400, speed: 1800, startup: 0.12, damage: 40, chip: 0.5, blows: 6, blowDamage: 18, lastDamage: 92, distance: 520, recovery: 0.45 },
+    B: { label: '究極必殺 ↓↘→↓↙←', title: '踏空連環踢', cost: 5, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, blows: 10, blowDamage: 26, lastDamage: 210, climb: 56, recovery: 0.55 },
   },
   skills: {
     Q: {
@@ -95,21 +97,30 @@ export const lee = {
         if (a.left <= 0.01 || f.x === x) { sim.end(f); f.vx = 0; }
       },
     },
+    // On the ground a wave along the floor; from the air a drop that takes a floating target down with it.
     E: {
       reach: 340,
       cost: () => lee.data.E.cost,
-      ready: f => f.y > 0 ? 'wait' : '',
-      start(f) { f.vx = 0; f.relock.E = secs(lee.data.E.relock); },
+      ready: () => '',
+      start(f, sim, a) { f.vx = 0; f.relock.E = secs(lee.data.E.relock); if (f.y > 0) { a.drop = true; a.fixed = true; f.vy = 0; } },
+      wave(f, sim, a) {
+        const d = lee.data.E, t = sim.foe(f);
+        sim.emit('slam', { i: f.i, x: f.x, r: d.range });
+        // The wave runs along the ground, so a jump clears it.
+        if (!a.hit && sim.hittable(t) && t.y < 60 && sim.gap(f) <= d.range && !t.knock) a.hit = sim.hit(f, t, { kind: 'E', dmg: d.damage, chip: d.chip, stun: d.stun, push: 0, freeze: 11, y: 60 }) === 'hit';
+        if (sim.gap(f) <= d.range && (a.hit || t.block)) { sim.mark(t, 'slow', d.slowTime, { power: d.slow }); sim.mark(t, 'reveal', d.reveal); }
+      },
       tick(f, sim, a) {
         const d = lee.data.E, t = sim.foe(f), s = secs(d.startup);
-        if (a.t === s) {
-          sim.emit('slam', { i: f.i, x: f.x, r: d.range });
-          // The wave runs along the ground, so a jump clears it.
-          if (sim.hittable(t) && t.y < 60 && sim.gap(f) <= d.range) {
-            sim.hit(f, t, { kind: 'E', dmg: d.damage, chip: d.chip, stun: d.stun, push: 0, freeze: 11, y: 60 }) === 'hit' && (a.hit = true);
-            sim.mark(t, 'slow', d.slowTime, { power: d.slow }); sim.mark(t, 'reveal', d.reveal);
-          }
+        if (a.drop) {
+          if (a.landed) { if (a.t >= a.landed + secs(a.hit ? 0.12 : d.recovery)) sim.end(f); return; }
+          if (a.t < 7) return;
+          sim.dash(f, 0, -d.fall * DT);
+          if (!a.hit && sim.hittable(t) && (t.y > 40 || t.knock) && sim.gap(f) < 150 && t.y < f.y + 150 && t.y + 200 > f.y) a.hit = sim.hit(f, t, { kind: 'E', move: 'jE', dmg: d.damage, level: 'none', freeze: 12, dir: f.face, y: f.y + 40, knock: { distance: 50, seconds: Math.max(0.1, t.y / 2200), lift: 0, bounce: 0.6, spike: true } }) === 'hit';
+          if (f.y <= 0) { a.landed = a.t; lee.skills.E.wave(f, sim, a); }
+          return;
         }
+        if (a.t === s) lee.skills.E.wave(f, sim, a);
         if (a.t >= s + secs(a.hit ? d.hitRecovery : d.recovery)) sim.end(f);
       },
     },
@@ -170,6 +181,50 @@ export const lee = {
         }
       },
     },
+    // The big one: get behind, kick, be on the other side before the body arrives, kick again, higher every time, then all the way down.
+    B: {
+      reach: 560,
+      cost: () => lee.data.B.cost,
+      ready: f => f.y > 0 ? 'wait' : '',
+      start(f, sim, a) {
+        const d = lee.data.B; f.vx = 0; a.fixed = true; a.dir = f.face; a.safe = secs(d.startup) + 4; a.left = d.range; a.step = 'rush'; a.n = 0;
+        sim.freeze = Math.max(sim.freeze, 50); sim.emit('super', { i: f.i, big: d.title, count: d.blows + 2 });
+      },
+      tick(f, sim, a) {
+        const d = lee.data.B, t = sim.foe(f), dist = (t.x - f.x) * a.dir;
+        if (a.step === 'rest') { if (f.y <= 0 && a.t >= a.until) sim.end(f); return; }
+        if (sim.phase !== 'play') { a.gone = false; a.fixed = false; a.step = 'rest'; a.until = a.t + 20; return; }
+        if (a.step === 'rush') {
+          if (a.t < secs(d.startup)) return;
+          if (dist > -40 && dist <= 125 && t.y < 230 && sim.hittable(t)) {
+            const r = sim.hit(f, t, { kind: 'B', dmg: d.damage, chip: d.chip, stun: 1.2, block: 0.35, push: 0, freeze: 14, dir: a.dir, y: t.y + 170 });
+            if (r !== 'hit') { a.step = 'rest'; a.until = a.t + secs(d.recovery); return; }
+            Object.assign(a, { scale: f.scale, step: 'dance', safe: 1e9, p: a.dir, from: a.t, x0: t.x, y0: t.y, mid: Math.max(300, Math.min(sim.width - 300, t.x)) }); a.x1 = t.x; a.y1 = t.y + 14; a.beat = 15;
+            return;
+          }
+          const go = Math.min(a.left, d.speed * DT, dist > 100 ? dist - 100 : Infinity); a.left -= go; sim.dash(f, a.dir * go);
+          if (a.left <= 0) { a.step = 'rest'; a.until = a.t + secs(d.recovery); }
+          return;
+        }
+        // p: the side he waits on. The target travels from (x0,y0) to (x1,y1) during one beat; he is gone for the first half of it.
+        const n = a.t - a.from, u = Math.min(1, n / a.beat), e = 1 - (1 - u) * (1 - u), last = a.n >= d.blows;
+        t.held = 3; t.stun = 0; t.vx = t.vy = 0; t.x = a.x0 + (a.x1 - a.x0) * e; t.y = a.y0 + (a.y1 - a.y0) * e;
+        t.knock ||= { dir: 1, v: 0, t: 30, full: 60, y0: t.y, lift: 0, bounce: 0, wall: null, splat: true }; t.knock.t = 30;
+        a.gone = n < a.beat * 0.45; f.pass = 2; f.face = -a.p; t.face = a.p;
+        f.x = inside(a.x1 + a.p * (last ? 40 : 112)); f.y = Math.max(0, a.y1 + (last ? 150 : 0));
+        if (n < a.beat) return;
+        if (!last) {
+          a.n++;
+          sim.hit(f, t, { kind: 'B', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 1, push: 0, freeze: a.n % 4 === 0 ? 9 : 5, dir: -a.p, y: t.y + 150 });
+          a.p = -a.p; a.from = a.t; a.x0 = t.x; a.y0 = t.y; const end = a.n >= d.blows;
+          a.x1 = end ? a.mid : inside(a.mid + a.p * 112); a.y1 = 40 + a.n * d.climb + (end ? 40 : 0); a.beat = end ? 20 : Math.max(8, 13 - (a.n >> 1));
+        } else {
+          t.held = 0;
+          sim.hit(f, t, { kind: 'B2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 24, dir: f.face, y: t.y + 170, knock: { distance: 90, seconds: 0.26, lift: 0, bounce: 0.5, spike: true } });
+          a.step = 'rest'; a.until = a.t + 34; a.fixed = false; a.gone = false; f.vy = 260; f.vx = 0;
+        }
+      },
+    },
   },
   shots: {
     wave: {
@@ -181,13 +236,20 @@ export const lee = {
     },
   },
   // Shown after an attack that has no recovery. Only a picture: the player can already act.
-  afterPose: { Q: 'palm', R: 'high', Q2: 'flyKick', Q2low: 'sweep', G: 'palm' },
+  afterPose: { Q: 'palm', R: 'high', Q2: 'flat', Q2low: 'sweep', G: 'palm' },
   pose(f, a, p) {
     const d = lee.data;
-    if (a.k === 'Q') return a.second ? p('flyKick') : p('charge');
+    if (a.k === 'Q') return a.second ? p('flat') : p('charge');
     if (a.k === 'W') return p('leap');
+    if (a.k === 'E' && a.drop) return p(a.landed ? 'slam' : 'drop');
     if (a.k === 'E') return p(a.t < secs(d.E.startup) - 2 ? 'raise' : 'slam');
     if (a.k === 'R') { const u = a.t / secs(d.R.startup); return p(u < 0.3 ? 'knee' : u < 0.8 ? 'turn' : 'high'); }
+    if (a.k === 'B') {
+      if (a.step === 'rush') return p(a.t < secs(d.B.startup) ? 'charge' : 'dash');
+      if (a.step === 'rest') return p(f.y <= 0 ? 'low' : a.until - a.t > 26 ? 'flip' : 'tuck');
+      const n = a.t - a.from, last = a.n >= d.B.blows;
+      return p(n < a.beat - 4 ? last ? 'drop' : 'turn' : last ? 'flip' : ['high', 'flat', 'heel', 'flat', 'flip'][a.n % 5]);
+    }
     if (a.k === 'A') {
       if (a.step === 'rush') return p(a.t < secs(d.A.startup) ? 'charge' : 'dash');
       if (a.step === 'rest') return p('palm');

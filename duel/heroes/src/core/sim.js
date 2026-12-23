@@ -8,6 +8,7 @@ import { motion, remember } from './motion.js';
 
 export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
 export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
+const SUPER = { 236236: 'A', 236214: 'B' };
 const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
 const BUFFER = secs(0.3), DOUBLE = 15, TOGETHER = 4;   // ticks between the two taps, and between punch and kick for a roll
 const fade = (v, n) => { let r = 1; while (n-- > 0) r *= v; return r; };            // plain multiplying gives the same bits in every browser
@@ -15,7 +16,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, still: 0, chain: 0, scale: 1, seen: {}, juggle: 0, spent: false, follow: null, upAt: -99, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, wary: false, still: 0, chain: 0, scale: 1, seen: {}, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -37,6 +38,8 @@ export class Match {
   get decided() { return this.wins.some(w => w >= RULES.winsNeeded); }
   def(f) { return this.chars[f.i]; }
   foe(f) { return this.f[1 - f.i]; }
+
+  get width() { return STAGE.width; }
 
   // ---- geometry -------------------------------------------------------------
   pose(f) { return this.def(f).model.pose(f, this); }
@@ -93,7 +96,8 @@ export class Match {
   listen(f, n) {
     remember(f, n, this.tick);
     for (const k of ACTIONS) if (n[k] && !f.prev[k]) f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
-    if (n.u && !f.prev.u) { f.jump = 6; f.upAt = this.tick; }
+    if (n.d) f.downAt = this.tick;
+    if (n.u && !f.prev.u) { f.jump = 8; f.big = this.tick - f.downAt <= 9; f.upAt = this.tick; }        // down then up at once is a high jump
     for (const k of ['D', 'F']) if (n[k] && !f.prev[k]) {
       if (this.command(f, k)) continue;
       f.at[k] = this.tick;
@@ -108,8 +112,8 @@ export class Match {
   // A motion that ends with punch or kick becomes a move, if this character has one for it.
   command(f, k) {
     for (const m of motion(f, this.tick)) {
-      let name = m === '236236' ? 'A' : m + (k === 'D' ? 'P' : 'K');
-      if (name === 'A' && this.def(f).skills.A && f.energy + 1e-6 < this.def(f).skills.A.cost(f, this)) { this.emit('deny', { i: f.i, k: 'A', why: 'energy' }); name = m.slice(3) + (k === 'D' ? 'P' : 'K'); }
+      let name = SUPER[m] || m + (k === 'D' ? 'P' : 'K');
+      if (SUPER[m] && this.def(f).skills[name] && f.energy + 1e-6 < this.def(f).skills[name].cost(f, this)) { this.emit('deny', { i: f.i, k: name, why: 'energy' }); name = m.slice(3) + (k === 'D' ? 'P' : 'K'); }
       if (!this.def(f).skills[name] && !this.def(f).arts?.[name]) continue;
       f.want = { k: name, t: BUFFER, dir: f.face }; f.used = this.tick; f.at = {};
       return true;
@@ -118,7 +122,7 @@ export class Match {
   }
   timers(f) {
     if (f.want && !(f.act && !f.act.soft) && --f.want.t <= 0) f.want = null;   // waits out your own skill
-    if (f.jump) f.jump--;
+    if (f.jump && !f.act?.soft) f.jump--;          // kept while your own punch or kick finishes
     if (f.follow && (--f.follow.t <= 0 || f.stun || f.knock)) f.follow = null;
     if (f.twice && --f.twice.t <= 0) f.twice = null;
     if (f.block) f.block--;
@@ -157,13 +161,16 @@ export class Match {
         // Punches and kicks cancel into anything. A motion move that connected can be cut short by spending energy.
         if (!a || (a.soft && (k !== 'roll' || a.t < 8)) || (a.art && a.hit && skill.cost(f, this) + (k === 'Q' ? 1 : 0) > 0)) { if (this.cast(f, k, skill, dir)) return; }
       } else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', common.dive, f.face)) return; }
-      else if (!a || a.soft && a.hit && a.k === 'D' && (k === 'F' || air)) {   // a punch that connects may become a kick, in the air another punch too
+      else if (!a || a.soft && a.hit && (air ? this.airString(f, k) : a.k === 'D' && k === 'F')) {   // a punch that connects may become a kick; in the air they mix, each at most twice
         if (!a && k === 'D' && dir && !air && !low && this.gap(f) <= this.def(f).moves.grab.range && this.grabbable(foe) && this.cast(f, 'grab', common.grab, dir)) return;
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
       }
     }
+    // A blow that landed can be cut short by jumping.
+    if (f.jump && !air && f.act?.soft && f.act.hit && !f.act.trip) f.act = null;
     if (f.act) return;
     if (!air) {
+      f.string = {};
       if (foe.x !== f.x) f.face = foe.x > f.x ? 1 : -1;
       f.crouch = !!n.d; f.wary = false;
       if (f.twice && !f.crouch) {
@@ -173,12 +180,14 @@ export class Match {
       if (f.run && (f.crouch || f.run !== f.face || !(f.run > 0 ? n.r : n.l))) f.run = 0;
       const pace = this.speed(f) * (f.run ? this.def(f).moves.run.speed / this.def(f).stats.walk : 1);
       if (f.jump && !f.crouch) {
-        f.jump = 0; f.vy = this.def(f).stats.jump; f.y = 0.01; f.vx = (n.r - n.l) * pace; f.pace = pace; f.run = 0; this.emit('jump', { i: f.i });
+        f.jump = 0; f.vy = this.def(f).stats.jump * (f.big ? 1.22 : 1); f.y = 0.01; f.vx = (n.r - n.l) * pace; f.pace = pace; f.run = 0; this.emit('jump', { i: f.i, big: f.big });
       } else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
     } else f.vx += clamp((n.r - n.l) * (f.pace || this.speed(f)) - f.vx, -30, 30);
   }
+  airString(f, k) { return (f.string[k] || 0) < 2; }
   normal(f, k, stance) {
-    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false }; f.run = 0;
+    const again = stance === 'air' ? (f.string[k] = (f.string[k] || 0) + 1) - 1 : 0;
+    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; f.run = 0;
     if (stance !== 'air') f.vx = 0;
     f.crouch = stance === 'low';
     this.emit('swing', { i: f.i, k, stance });
@@ -233,7 +242,7 @@ export class Match {
   exposed(t) {
     const a = t.act; if (!a || a.hit || a.met || ['roll', 'hop', 'W', 'chase'].includes(a.k)) return false;
     const m = this.strike(t); if (m) return a.t < secs(m.startup) + secs(m.active);
-    return a.k === 'grab' ? !a.caught : a.k === 'A' ? a.step === 'rush' : !!a.second || a.t <= secs(this.def(t).data[a.k]?.startup || 0);
+    return a.k === 'grab' ? !a.caught : a.k === 'A' || a.k === 'B' ? a.step === 'rush' : !!a.second || a.t <= secs(this.def(t).data[a.k]?.startup || 0);
   }
 
   // ---- landing a hit --------------------------------------------------------
@@ -314,6 +323,7 @@ export class Match {
 
   // ---- bodies ---------------------------------------------------------------
   move(f) {
+    if (f.held) { f.held--; return; }             // someone else is moving this body
     if (f.pass) f.pass--;
     if (f.knock) {
       const k = f.knock, u = 1 - k.t / k.full;

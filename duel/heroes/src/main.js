@@ -36,7 +36,7 @@ function tick() {
 function over() { $('over').hidden = false; $('who').textContent = sim.winner === 0 ? '你贏了' : '電腦贏了'; $('score').textContent = sim.wins.join(' 比 '); $('again').disabled = false; $('again').textContent = '再打一場'; $('again').focus(); }
 // ---- online: both sides run the match, see net/rollback.js ----
 let session = null, hero = 0, mineNumbers = null, sure = 0;
-const HEROES = [[lee, '小九'], [tangLee, '堂堂']], PAGE = 'https://raw.githack.com/teru76777/game/duel/duel/heroes/index.html', boxed = /claude/.test(location.hostname);
+const HEROES = [[lee, '小九'], [tangLee, '堂堂']], PAGE = 'https://teru76777.github.io/game/heroes/', boxed = /claude/.test(location.hostname);
 const room = new Room({
   say(text, code) { $('netSay').textContent = text; $('code').hidden = !code; $('code').textContent = code || ''; $('copyLink').hidden = !code; $('entry').hidden = true; $('stopNet').hidden = false; },
   hello: () => ({ hero, numbers: room.guest ? 0 : tuner.all() }),

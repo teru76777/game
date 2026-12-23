@@ -54,7 +54,7 @@ export const lee = {
     E: { label: 'E 拍地', cost: 1, range: 320, relock: 1.2, fall: 2100, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
     R: { label: 'R 踢飛', cost: 2, range: 280, relock: 1.2, startup: 0.25, damage: 160, distance: 560, seconds: 0.8, bounce: 0.35, wallBack: 180, wallTime: 0.65, wallLift: 130 },
     A: { label: '必殺 ↓↘→↓↘→', cost: 2.5, range: 400, speed: 1800, startup: 0.12, damage: 40, chip: 0.5, blows: 6, blowDamage: 18, lastDamage: 92, distance: 520, recovery: 0.45 },
-    B: { label: '究極必殺 ↓↘→↓↙←', title: '踏空連環踢', cost: 5, open: 94, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, pause: 24, blows: 22, blowDamage: 12, lastDamage: 206, top: 600, recovery: 0.55 },
+    B: { label: '究極必殺 ↓↘→↓↙←', title: '絕境老李', cost: 5, open: 84, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, pause: 24, blows: 22, blowDamage: 12, lastDamage: 206, top: 600, recovery: 0.55 },
   },
   skills: {
     Q: {
@@ -271,7 +271,7 @@ export const lee = {
     if (a.k === 'E') return p(a.t < secs(d.E.startup) - 2 ? 'raise' : 'slam');
     if (a.k === 'R') { const u = a.t / secs(d.R.startup); return p(u < 0.3 ? 'knee' : u < 0.8 ? 'turn' : 'high'); }
     if (a.k === 'B') {
-      if (a.step === 'rush') return p(a.t <= 0 && sim.freeze ? sim.freeze > d.B.open * 0.73 ? 'raise' : 'knee' : a.t < 3 ? 'knee' : 'dash');
+      if (a.step === 'rush') return p(a.t <= 0 && sim.freeze ? sim.freeze > d.B.open * 0.67 ? 'raise' : 'knee' : a.t < 3 ? 'knee' : 'dash');
       if (a.step === 'rest') return p(f.y > 0 ? 'tuck' : 'low');
       if (a.step === 'ride') return p('stomp');
       const n = a.t - a.from, kick = KICKS[a.n % KICKS.length];

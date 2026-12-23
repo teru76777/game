@@ -3,7 +3,7 @@ import { STAGE, RULES, secs, clamp } from '../core/const.js';
 import { play } from './sfx.js';
 import { duck, hurry } from './music.js';
 import { arrows, digit } from '../core/motion.js';
-import { opening, lens, backdrop, actor, front, title, SNAP, IGNITE } from './opening.js';
+import { opening, behind, actor, front, title, growBolts, SNAP, IGNITE } from './opening.js';
 export const W = 1280, H = 720, GY = 622;
 const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', B: '#ffe066', B2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0' };
 export const skillColor = SKILL;
@@ -19,13 +19,13 @@ const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
 
 export class View {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.act1 = 0; this.cine = false; this.touch = false; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.spring = [null, null]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.act1 = 0; this.touch = false; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.spring = [null, null]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
     this.show = { boxes: false, ranges: true }; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
     await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2'].map(k => get(k, 'assets/' + k + '.webp')));
-    this.cell = {};
+    growBolts(); this.cell = {};
     const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
     for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
     for (const [k, [from, col]] of Object.entries(TINT)) { const { v, ox, oy } = this.cell[from], t = canvas(512, 512), g = t.getContext('2d'); g.drawImage(v, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = col; g.fillRect(0, 0, 512, 512); this.cell[k] = { v: t, ox, oy }; }
@@ -123,29 +123,29 @@ export class View {
     this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + (show >= 0 ? 150 : 80), 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
     if (opt.quiet) { this.cam.z = 1; this.cam.x = pos[0].x - 265; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
-    // During the opening of the big super another camera takes over; the ordinary one waits where it was.
-    const o = opening(sim), look = o && sim.def(o.f).model.show, own = this.cam, cine = look && lens(o, look, W, GY), op = cine ? cine.w : 0; this.cine = op > 0.5;
-    if (cine) { this.cam = { x: lerp(own.x, cine.x, op), y: lerp(own.y, cine.y, op), z: lerp(own.z, cine.z, op) }; const n = o.u >= IGNITE ? 2 : o.u >= SNAP ? 1 : 0; if (n > this.act1 && dt) { play(n > 1 ? 'ignite' : 'stance'); this.kick(n > 1 ? 9 : 14); } this.act1 = Math.max(n, dt ? this.act1 : 0); if (n === 2 && !this.calm) this.shake = Math.max(this.shake, 2.4); }
+    // The opening of the big super is played on the stage, without touching the camera.
+    const o = opening(sim), cast = o && sim.def(o.f).model.show;
+    if (cast) { const n = o.u >= IGNITE ? 2 : o.u >= SNAP ? 1 : 0; if (n > this.act1 && dt) { play(n > 1 ? 'ignite' : 'stance'); this.kick(n > 1 ? 7 : 17); if (n === 1) { this.dust(o.f.x, 10); this.glow('dust', o.f.x, 0, 620, 0.6, { alpha: 0.6, grow: 0.5 }); } } this.act1 = Math.max(n, dt ? this.act1 : 0); }
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
     const p = this.zap, near = p ? 1 + p.k * Math.max(0, 1 - (this.t - p.t) / 0.22) : 1; if (near > 1.001) { const X = this.sx(p.x), Y = this.sy(p.y); c.translate(X, Y); c.scale(near, near); if (p.a) c.rotate(p.a * Math.max(0, 1 - (this.t - p.t) / 0.22)); c.translate(-X, -Y); }
-    this.stage(); if (!cine && this.show.ranges && sim.opt.training && !opt.quiet) this.ranges(sim, pos[0].x);
-    const busy = sim.f.some(f => 'AB'.includes(f.act?.k ?? '-') && f.act.step !== 'rest'), grand = sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rest'); this.bars += ((grand ? 1 : 0) - this.bars) * (1 - Math.exp(-dt * 10)); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
-    if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${0.72 * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
+    this.stage(); if (this.show.ranges && sim.opt.training && !opt.quiet) this.ranges(sim, pos[0].x);
+    const busy = sim.f.some(f => 'AB'.includes(f.act?.k ?? '-') && f.act.step !== 'rest'), grand = !o && sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rest'); this.deep = (this.deep ?? 0.72) + ((o ? 0.46 : 0.72) - (this.deep ?? 0.72)) * (1 - Math.exp(-dt * 9)); this.bars += ((grand ? 1 : 0) - this.bars) * (1 - Math.exp(-dt * 10)); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
+    if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${this.deep * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
     const h = this.hush, dark = h ? h.k * Math.max(0, 1 - (this.t - h.t) / 0.3) : 0; if (dark > 0.01) { c.fillStyle = `rgba(5,4,16,${dark})`; c.fillRect(-60, -60, W + 120, H + 120); }
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.42 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
     this.effects(dt, true); sim.f.forEach((f, i) => this.trails(sim, f, pos[i], 1));
-    if (cine) { this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); backdrop(this, o, op); actor(this, o, look, pos[o.f.i]); front(this, o, look, pos[o.f.i], cine.h); }
+    if (cast) { const p = pos[o.f.i]; this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); behind(this, o, cast, p); actor(this, o, cast, p); front(this, o, cast, p); }
     else for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
     for (const s of sim.shots) if (!s.gone) this.wave(lerp(s.px, s.x, u), s.y, s.dir);
-    if (!cine) this.effects(dt);
+    this.effects(dt);
     this.hint(sim, pos);
     if (this.show.boxes) this.boxes(sim);
     c.restore();
-    if (this.bars > 0.01) { c.fillStyle = '#04050c'; c.fillRect(0, H - 54 * this.bars, W, 54); if (op > 0.01) c.fillRect(0, 0, W, 54 * op); }
-    if (!opt.quiet && op < 0.5) this.hud(sim, dt, opt);
-    if (cine) { title(o, c, sim.def(o.f).data.B.title, sim.def(o.f).data.B.blows + 2); this.cam = own; }
+    if (this.bars > 0.01) { c.fillStyle = '#04050c'; c.fillRect(0, H - 54 * this.bars, W, 54); }
+    if (!opt.quiet) this.hud(sim, dt, opt);
+    if (cast) title(o, c, sim.def(o.f).name, sim.def(o.f).data.B.title, sim.def(o.f).data.B.blows + 2);
   }
   // While a kicked-up target can still be chased, say so.
   hint(sim, pos) {

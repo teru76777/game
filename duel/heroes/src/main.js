@@ -118,7 +118,7 @@ document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.
 // The buttons say what they would do now, and go dim when they cannot.
 const slots = [...document.querySelectorAll('#acts [data-key]')].map(b => [b.dataset.key, b, b.querySelector('small')]);
 function buttons() {
-  if (!view.touch || mode === 'menu') return; if (document.body.classList.contains('cine') !== view.cine) document.body.classList.toggle('cine', view.cine); const f = sim.f[view.me], kit = sim.def(f);
+  if (!view.touch || mode === 'menu') return; const f = sim.f[view.me], kit = sim.def(f);
   for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if (k === 'Q') { const n = sim.foe(f).status.mark?.by === f.i ? '追擊' : '氣波'; if (t.textContent !== n) t.textContent = n; } }
 }
 

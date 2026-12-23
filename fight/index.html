@@ -480,7 +480,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.11</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.12</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -533,7 +533,7 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
-const photos=["cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
+const photos=["cat-kicks112","cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
 const imageSource=n=>spectralSprites.includes(n)?'arcade/zp104-'+n+'.webp':n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 // Sheets download only when a selected fighter or outfit needs them.
 for(const n of photos){art[n]=new Image();art[n].sheet=n}
@@ -892,7 +892,7 @@ function drawGuide(){
   if(id===3||id===1){
     const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
     const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
-    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交 踢拿<i>究極必殺・兩格氣・五連摔共扣 50';
+    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交 踢拿<i>究極必殺・兩格氣・五摔五踢共扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
@@ -1251,6 +1251,7 @@ async function start(){
  }
  $('play').title='';
  if(!net.active)void streamArt(all.filter(n=>deferredArt.has(n)));
+ if(hero===3||rival===3)fetchArt(['cat-kicks112'],'low');
  loadModels();
  soundOn();if(mode===2)beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;
@@ -1465,6 +1466,20 @@ function beep(k,x=640,dir=1){
   layer('bandpass',275,3050,.25,.34,.095,0,pan-dir*.29,.82);
   layer('bandpass',3220,487,.19,.35,.037,.11,pan+dir*.29,.52);
   return
+ }
+ if(k==='heelDraw'){
+  layer('bandpass',140,3470,.157,.31,.121,0,pan-dir*.12,1.15);
+  layer('sine',96,430,.165,.12,.135);return
+ }
+ if(k==='heelBreak'){
+  // Two short transients, then the low hit and its reflection. Keep
+  // some mid-band energy for a phone speaker.
+  layer('bandpass',2280,660,.076,.62,.001,0,pan,.84);
+  layer('lowpass',1080,94,.39,.63,.006,.014);
+  layer('sine',192,49,.47,.49,.005,.007);
+  layer('sine',380,136,.24,.19,.002,.015);
+  layer('bandpass',716,183,.33,.33,.014,.078,pan+dir*.25,1.21);
+  layer('sine',105,37,.37,.22,.006,.102,pan-dir*.29);return
  }
  if(k==='crossCut'){
   for(const [j,n] of [1174.66,1760].entries()){
@@ -2086,8 +2101,9 @@ const lotusDyes=[
  ['#ac60eb','#ffbcdf'],['#b87352','#ffefcf'],['#7731bb','#e4caff']
 ];
 function lotusCatch(a,b,m){
+ fetchArt(['cat-kicks112']);
  const f=a.f,p=clamp(b.x-f*26,245,1035);
- m.grip={lotus:true,t:0,span:lotusTrack[lotusTrack.length-1][0],ax:a.x,bx:b.x,by:b.y,pivot:p,d:f,f};
+ m.grip={lotus:true,t:0,span:heelStart+heelTimes[4],ax:a.x,bx:b.x,by:b.y,pivot:p,d:f,f};
  cancelChargedFan(b);
  for(const o of [a,b]){
   o.inv=1;o.vx=o.vy=o.walk=o.jt=0;o.guard=o.run=o.crouch=false;
@@ -2171,8 +2187,285 @@ function lotusPose(g){
  return {cx:g.pivot+(g.bx-g.pivot)*start+g.f*at(1),high:at(2)+g.by*(1-smooth(t/14)),
    side:t>=48&&t<90||t>=127&&t<168?-1:1,roll:at(3),hip:at(4),x:at(5),y:at(6),flex:at(7),zoom:at(8)}
 }
+// The five kicks are a continuation of the confirmed grab. The authoritative
+// clock holds on each impact. Only the last one goes through impact().
+const heelStart=254,heelTimes=[7,20,31,47,70];
+const heelTips=[
+ // sweep, mid, high, aerial. The last strike uses the high kick at full reach.
+ [[162,54],[172,212],[202,218],[145,17]],
+ [[162,54],[172,212],[202,218],[145,17]],
+ [[161,57],[174,214],[205,224],[135,22]],
+ [[159,57],[172,213],[199,222],[143,20]],
+ [[162,61],[170,215],[191,218],[139,19]],
+ [[158,56],[171,218],[198,232],[141,20]]
+];
+const heelSteps=[
+ // time, attacking foot support X, lift, tilt, knee bend,
+ // defender centre X, centre height, recoil at the hips
+ [ 0,-91,0,0,0, 91,33,0],
+ [ 4,-118,0,-.13,.92, 91,33,0],
+ [ 7,-101,0,0,0, 91,38,0],
+ [10,-98,0,-.08,.14,103,98,.49],
+ [14,-94,0,0,0,88,168,1.22],
+ [16,-91,0,0,1.36,74,169,1.42],
+ [20,-91,0,.075,.44,64,154,-.09],
+ [23,-91,0,.04,.76,85,174,.27],
+ [26,-90,0,.02,1.39,83,182,.12],
+ [31,-82,0,-.15,0,72,174,-.07],
+ [34,-82,0,-.18,.62,96,212,.29],
+ [38,-89,0,.04,0,106,236,.18],
+ [42,-77,49,-.19,1.27,98,242,.05],
+ [47,-35,126,-.62,.03,80,221,-.02],
+ [50,-22,107,-.46,.73,125,244,.31],
+ [55,-40,22,-.19,0,142,252,.47],
+ [58,-59,0,0,0,140,245,.38],
+ [62,-93,0,.04,0,128,222,.23],
+ [66,-83,0,.12,1.55,111,193,.04],
+ [70,-57,0,-.025,0,103,170,-.06],
+ [73,-57,0,-.085,.09,103,170,0],
+ [77,-57,0,0,1.42,103,170,0],
+ [82,-57,0,0,0,103,170,0]
+];
+function heelRig(t,l){
+ let i=0;
+ while(i<heelSteps.length-2&&heelSteps[i+1][0]<t)i++;
+ const p=heelSteps[i],q=heelSteps[i+1],u=sat((t-p[0])/(q[0]-p[0]));
+ const at=k=>p[k]+(q[k]-p[k])*(k===2||k===6?u:smooth(u));
+ const x=at(1),h=at(2),roll=at(3),bend=at(4);
+ const n=t<3?25:t<11?13:t<13?3:t<16?6:t<24?7:t<27?6:t<35?24:t<37?6:t<40?3:t<43?11:t<52?27:t<56?10:t<60?25:t<63?31:t<65?30:t<67?6:t<77?24:t<80?6:32;
+ const j=n===13?0:n===7?1:n===24?2:n===27?3:-1;
+ const [kx,ky]=[[83,-66],[88,-180],[111,-188],[75,-61]][Math.max(0,j)];
+ const [tx,ty]=heelTips[l][Math.max(0,j)];
+ const X=kx+(tx-kx)*Math.cos(bend)+(ty+ky)*Math.sin(bend);
+ const Y=ky+(tx-kx)*Math.sin(bend)-(ty+ky)*Math.cos(bend);
+ return {t,n,x,h,roll,bend,kx,ky,j,bx:at(5),bh:at(6),lean:at(7),
+   tipX:x+X*Math.cos(roll)-(Y+(j===3?100:0))*Math.sin(roll),tipH:h-X*Math.sin(roll)-Y*Math.cos(roll)+(j===3?100:0)*(1-Math.cos(roll))}
+}
+function heelCarry(a,b,m,g){
+ const t=g.t-heelStart,beat=heelTimes.indexOf(t),f=g.f;
+ const pose=heelRig(t,catOutfit(a.i));
+ a.x=g.pivot+f*pose.x;b.x=g.pivot+f*pose.bx;b.y=Math.max(0,pose.bh-146);
+ if(t===4||t===17||t===28)beep('swing',a.x,f);
+ if(t===39||t===59)beep('crossSpin',a.x,f);
+ if(t===61)beep('heelDraw',a.x,f);
+ if(beat<0)return;
+ const x=g.pivot+f*pose.tipX,y=575-pose.tipH;
+ if(beat<4){
+  g.kicks=beat+1;g.kickAt=tick;
+  shake=[4.6,5.8,6.7,8][beat];stop=[4,4,5,6][beat];
+  beep(['boot','kick','boot','boom'][beat],x,f);
+  if(beat===0||beat===3)fx.unshift({ripple:true,x,y:575,vx:0,vy:0,birth:tick,life:16});
+  return
+ }
+ b.caught=null;b.y=a.inv=b.inv=0;m.grip=null;
+ for(const o of [a,b])clearThrowPad(o.i);
+ m.slam=true;m.t=44;m.hit=false;m.count=0;
+ impact(a,b,m,f,x,y);
+ b.contact.heel=g.pivot;b.vx=f*19;b.vy=9.2;b.y=24;b.knock=true;
+ shake=11;beep('heelBreak',x,f);
+ fx.unshift({ripple:true,x:a.x,y:575,vx:0,vy:0,birth:tick,life:23})
+}
+
+// A single transparent sheet of poses baked by the fighter renderer. It
+// is optional and never gates the bell. A missing sheet keeps the player's
+// own playable outfit for this finisher. No costume changes in match state.
+const heelSlots=[13,3,6,7,24,11,27,10,25,31,30];
+const heelAxes=[157,169,154,130,118,167,185,155,162,177,171];
+function heelLook(base,t){
+ const phase=t<3||t>=79?0:t<13?1:t<24?2:t<37?3:t<60?4:5;
+ return (base+phase)%catLooks.length
+}
+// Latch the cosmetic sheet for the entire sequence. A late download can
+// be used next time without switching outfits halfway through a kick.
+let heelSheet=null;
+function heelScene(owner,h,age){
+ const g=owner?.act?.grip;
+
+ const end=!g&&h?.heel!=null&&age<39;
+ if(g?g.t<heelStart:!end){heelSheet=null;return null}
+ if(heelSheet===null)heelSheet=drawn(art['cat-kicks112']);
+ const a=g?owner:actors[h.owner],b=actors[1-a.i];
+ const t=g?g.t-heelStart:70+Math.max(0,age-27),base=catOutfit(a.i);
+ const l=heelSheet?heelLook(base,t):base;
+ const count=g?g.kicks||0:5;
+ const dt=g?tick-(g.kickAt??-99):age;
+ return {a,b,base,l,t,f:g?g.f:h.dir,x:g?g.pivot:h.heel,count,dt,end,pose:heelRig(t,l)}
+}
+function heelBody(v,l,base){
+ const {n,x,h,roll,bend,kx,ky,j}=v;
+ const slot=heelSlots.indexOf(n),usePlate=l!==base&&slot>=0&&drawn(art['cat-kicks112']);
+ const k=(l===4&&catBag?6:l)*heelSlots.length+slot;
+ const part=()=>{
+  if(usePlate)c.drawImage(art['cat-kicks112'],k%9*356,Math.floor(k/9)*321,356,321,-heelAxes[slot],-315,356,321);
+  else paintFrame(c,n===25&&l===4&&ok(art['cat-silk'])?silkFrame(29):catPropFrame(catSkins[l][n]),0)
+ };
+ c.save();c.translate(x,-h);
+ const pivot=j===3?100:0;
+ c.translate(0,-pivot);c.rotate(roll);c.translate(0,pivot);
+ if(j>=0&&bend>.015){
+  // Both pieces overlap at the knee. Only the shin rotates, keeping the
+  // supporting foot in place and the toe on the measured sweep arc.
+  c.save();c.beginPath();c.rect(-220,-360,kx+229,415);c.clip();part();c.restore();
+  c.translate(kx,ky);c.rotate(bend);c.translate(-kx,-ky);
+  c.beginPath();c.rect(kx-9,ky-64,205,145);c.clip();part()
+ }else part();
+ c.restore()
+}
+function heelRival(s){
+ const {b,pose:v,t,end,x,f}=s;
+ const fr=n=>b.id===3?catPropFrame(catSkins[catOutfit(b.i)][n]):actionFrames[b.id][n];
+ const scale=modelScale[b.id],r=t-70;
+ c.save();
+ if(t<15){
+  const body=fr(16);
+  c.translate(v.bx,-v.bh);c.rotate(v.lean);c.scale(scale,scale);c.translate(0,body[6]*.46);
+  paintFrame(c,body,0)
+ }else if(r>=6){
+  const flat=fr(16),turn=1-smooth((r-5)/7);
+  c.translate((b.x-x)*f,-b.y-32-102*turn);c.rotate(-turn*.74);c.scale(-scale,scale);
+  c.translate(0,flat[6]*.46);paintFrame(c,flat,0)
+ }else{
+  const body=fr(8),center=body[6]*scale*.53;
+  const flung=end?sat(r/6):0;
+  const recoil=s.count?Math.sin(pi*sat((s.dt+1)/9)):0;
+  c.translate((end?(b.x-x)*f:v.bx)+7*recoil,-v.bh-(end?b.y-24:0));
+  c.rotate(v.lean+flung*.86+.065*recoil);
+  c.scale(-scale,scale);
+  c.translate(8,center/scale);paintFrame(c,body,0)
+ }
+ c.restore()
+}
+function heelBurst(x,y,f,l,i,age,front){
+ const last=i===5,duration=last?31:14;
+ if(age<0||age>=duration)return;
+ const [ink,foil]=lotusDyes[l],p=age/duration,open=1-(1-p)**3;
+ const theta=[0,-.85,-.13,-.56,.12,-.28][i];
+ const r=(last?1.45:.63+.067*i)*(reduceMotion?.59:1);
+ c.save();c.translate(x,y);c.scale(f*r,r);c.rotate(theta);
+ c.globalAlpha=(1-smooth(p))*(reduceMotion?.48:1);
+ if(!front){
+  glow(6,0,last?247:166,ink+'b0');
+  if(!reduceMotion){
+   // Follow the arc of the striking foot, then fall back under gravity.
+   c.save();
+   for(let k=0;k<(last?31:9);k++){
+    const spin=seed(88+k)*6.28;
+    const theta=(seed(k+39)-.5)*4.15;
+    const reach=(83+seed(129+k)*199)*open;
+    const px=reach*Math.cos(theta),py=reach*Math.sin(theta)+128*p*p;
+    crossPetal(px,py,spin+p*6,3+seed(k+67)*6,k%8===0)
+   }
+   c.restore()
+  }
+  if(last&&!reduceMotion){
+   // A pleated fan opens out behind the opponent on the final kick.
+   c.save();c.scale(1,.91);
+   for(let k=0;k<17;k++){
+    const a=(k-8)*.125*(.24+.76*smooth((age+1)/8));
+    const len=(187+(k%2)*20)*(open*.48+.6);
+    c.save();c.rotate(a);
+    poly(grad(0,0,len,0,ink+'9f',ink+'5b',foil+'7e'),5,0,len,-len*.062,len,len*.062);
+    sweepStroke(12,0,len*.6,-1,len,0,1.3,foil);
+    crossPetal(len*.85,0,1.6,6,k%3===0);c.restore()
+   }
+   c.restore()
+  }
+ }else{
+  c.globalCompositeOperation='lighter';
+  const burst=1-smooth(age/(last?11:6));
+  glow(0,0,16+57*burst,'#ffbb73e3');glow(0,0,8+27*burst,'#fff8d3ff');
+  if(!reduceMotion){
+   c.save();c.scale(.41,1);
+   for(let j=0;j<2;j++){
+    c.beginPath();c.arc(0,0,(24+open*(115-j*17)),0,2*pi);
+    c.strokeStyle=j?ink+'a5':foil+'da';c.lineWidth=1+burst*(j?11:3.4);c.stroke()
+   }
+   c.restore();
+   for(let j=0;j<(last?37:18);j++){
+    const a=(seed(j+23)-.5)*(j%3===0?5.9:1.85);
+    const len=(44+seed(j+71)*162)*(.33+.67*open);
+    c.save();c.rotate(a);
+    sweepStroke(len*p,0,len*(.54+.42*p),-1.2,len,0,(1-p)*(1.4+5*seed(j+8)),j%4?foil:'#fffcec');
+    c.restore()
+   }
+  }
+ }
+ c.restore()
+}
+// Petals are reconstructed from the match clock, including during hitstop.
+// Wind catches in two depth planes. Keep the central sightline clear.
+function blossomRain(at,wind,fade,front){
+ if(fade<=0)return;
+ const count=reduceMotion?8:front?23:92;
+ c.save();
+ for(let j=0;j<count;j++){
+  const k=j+(front?131:8),depth=seed(k*3+88),speed=(front?4.2:1.9)+2.2*depth;
+  const time=at*(reduceMotion?.2:1);
+  const x=(seed(k*11)*1550+time*(.72+depth*1.64)+wind*depth*127+1550)%1550-136+Math.sin(k+time*.045)*36;
+  const y=(seed(k*19+7)*868+time*speed)%868-65-48*wind*Math.sin(k+time*.07);
+  const near=front&&x>413&&x<870&&y>113&&y<557;
+  c.globalAlpha=fade*(near?.19:front?.81:.46+.48*depth);
+  crossPetal(x,y,k+time*(front?.087:.054),front?10+depth*8:4.4+depth*5.2)
+ }
+ c.restore()
+}
+function heelDraw(s){
+ const {a,b,l,base,x,t,pose:v,dt,f,count,end}=s;
+ const [ink,foil]=lotusDyes[l];
+ c.save();c.translate(x,575);c.scale(f,1);
+ c.save();c.scale(1,.14);glow(v.x,0,114,'#070213ce');glow((b.x-x)*f,0,132,'#070213b9');c.restore();
+ const hitLook=heelSheet&&count?heelLook(base,heelTimes[count-1]):base;
+ const hit=count?heelRig(heelTimes[count-1],hitLook):null;
+ if(hit&&dt<14&&!end)heelBurst(hit.tipX,-hit.tipH,1,hitLook,count,dt,false);
+ if(!reduceMotion){
+  const spin=t>=59&&t<=69;
+  const next=heelTimes.find(n=>n>=t-1);
+  if(next!=null&&next-t<6){
+   const u=smooth((6-next+t)/6);
+   const p=heelRig(next,l),angle=next===7?.42:next===47?-.42:-.17;
+   c.save();c.translate(p.tipX,-p.tipH);c.rotate(angle);
+   c.globalAlpha=s.end?.28:.79*u;
+   const len=next===70?330:207;
+   for(let j=0;j<3;j++){
+    const curve=(next===47?-1:1)*(132-21*j);
+    sweepStroke(-len,curve*.46,-len*.4,curve,6,0,[18,6,2][j],j?foil:ink+'b5')
+   }
+   c.restore()
+  }
+  if(spin){
+   const q=(t-59)/11;
+   c.save();c.translate(v.x,-148);c.scale(1,.58);
+   for(let j=0;j<17;j++){
+    const theta=2.4*j+q*4,r=(1-q)*(183+90*seed(j))+29;
+    crossPetal(Math.cos(theta)*r,Math.sin(theta)*r,theta,11,j%4===0)
+   }
+   c.restore()
+  }
+  const t0=[3,13,24,37,60,79].find(n=>n<=t&&t<n+5);
+  if(t0!=null){
+    const u=(t-t0)/5;c.save();c.translate(v.x,-142-v.h);
+    glow(0,0,173,ink+'54');
+    for(let j=0;j<15;j++){
+     const angle=2.39*j+u*1.1,r=59+u*128;
+     crossPetal(r*Math.cos(angle),r*Math.sin(angle),angle,7+seed(j)*8,j%5===0)
+    }
+    c.restore()
+  }
+ }
+ heelRival(s);
+ if(!reduceMotion&&v.j>=0&&v.bend<.8&&dt<7){
+  c.save();c.globalAlpha=.21;
+  const echo={...v,x:v.x-12,bend:v.bend+.46};heelBody(echo,l,base);c.restore()
+ }
+ heelBody(v,l,base);
+ if(hit&&dt<14&&!end)heelBurst(hit.tipX,-hit.tipH,1,hitLook,count,dt,true);
+ c.restore()
+}
+
 function lotusCarry(a,b,m){
- const g=m.grip,n=++g.t,f=g.f,v=lotusPose(g),u=smooth(n/13);
+ const g=m.grip,n=++g.t,f=g.f;
+ if(n>heelStart)return heelCarry(a,b,m,g);
+ const v=lotusPose(g),u=smooth(n/13);
  a.x=g.ax+(v.cx-f*91-g.ax)*u;
  b.x=g.bx+(v.cx+f*91-g.bx)*u;
  b.y=Math.max(0,v.high-212);
@@ -2187,14 +2480,7 @@ function lotusCarry(a,b,m){
  }
  if(n===183)beep('crossCut',v.cx,-f);
  if(n===212){g.rehook=tick;beep('hit',v.cx,f);stop=7}
- if(n<g.span)return;
- b.caught=null;b.y=a.inv=b.inv=0;m.grip=null;
- for(const o of [a,b])clearThrowPad(o.i);
- m.slam=true;m.t=44;m.hit=false;m.count=0;
- impact(a,b,m,f,g.pivot,556);
- b.vx=f*5;b.vy=5.2;b.y=2;b.knock=true;
- dust(b);beep('slam',g.pivot,f);
- fx.unshift({ripple:true,x:g.pivot,y:575,vx:0,vy:0,birth:tick,life:22})
+
 }
 function lotusBloom(x,y,p,look,landing){
  const [ink,foil]=lotusDyes[look];
@@ -2373,9 +2659,10 @@ function lotusPair(a,b,v){
 }
 // The five petals count landings, independently of the combat combo counter.
 function lotusCount(a,g){
- const n=g.drops,age=tick-g.lastDrop;
+ const n=g.kicks||g.drops,age=tick-(g.kicks?g.kickAt:g.lastDrop);
  if(!n)return;
- const [ink,foil]=lotusDyes[catOutfit(a.i)];
+ const base=catOutfit(a.i);
+ const [ink,foil]=lotusDyes[g.kicks&&heelSheet?heelLook(base,heelTimes[n-1]):base];
  const pop=reduceMotion?0:1-smooth(age/11);
  const dir=a.i?-1:1;
  c.save();c.translate(a.i?1177:103,193);
@@ -2389,7 +2676,7 @@ function lotusCount(a,g){
    c.fill();c.lineWidth=1.5;c.strokeStyle=active?foil:'#ffffff80';c.stroke();c.restore()
  }
  word(n,-37,-9,60,foil,'center',true,6);
- word('連摔',21,-4,26,'#fff','center',true,4);c.restore()
+ word(g.kicks?'連踢':'連摔',21,-4,26,'#fff','center',true,4);c.restore()
 }
 
 function carryThrow(a,b,m){
@@ -4065,7 +4352,7 @@ function poseIndex(a){
  const u=m.t-m.pre,end=u-m.active;
  if(k==='catCross'){
    const t=m.t;
-   if(m.slam&&t<54)return t<49?25:35;
+   if(m.slam&&t<60)return t<49?24:t<55?6:32;
    return t<5?36:t<10?35:t<15?47:t<24?25:t<28?46:t<31?10:t<43?27:t<48?10:t<56?47:t<63?35:32
  }
  if(m.dive){
@@ -4889,7 +5176,7 @@ function silkView(a,v){
      anchor=97;r=-.14-.24*kick+.27*release;
      dx=-14+8*kick-9*release-clamp(180-span,0,72)*.79*kick;
      dy=-88-9*kick+34*release;
-   }else if(m.slam&&t<55)cell=29;else if(t<49){cell=bag?29:49;dy=bag?0:-53*(1-smooth((t-43)/6))}
+   }else if(m.slam&&t<60)cell=t<55?10:guard;else if(t<49){cell=bag?29:49;dy=bag?0:-53*(1-smooth((t-43)/6))}
    else if(t<55)cell=29;
    else if(t<61)cell=bag?35:40;
    else cell=guard
@@ -4976,7 +5263,7 @@ function spriteView(a){
  // without reversing attack direction, velocity, inputs or hit detection.
  const rising=a.roll>0&&a.roll<4&&n===3;
  const carry=a.caught&&throwView(a);
- const face=a.contact?.slam&&n===16&&(a.knock||a.fall)?a.contact.dir:carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
+ const face=a.contact?.slam&&n===16&&(a.knock||a.fall)?(a.contact.heel!=null?-a.contact.dir:a.contact.dir):carry?carry.dir:still||walking||rising||(!m&&n===10&&!a.back)?sign(actors[1-a.i].x-a.x)||a.f:a.f;
  // Fold the elbow at point blank so an extended hand never passes through
  // the target. Only the cosmetic follow-through depends on spacing.
  const reach=flick>=20?clamp((actors[1-a.i].x-a.x)*face/modelScale[id]-57,45,107):107;
@@ -8048,6 +8335,10 @@ function crossWake(a){
  c.restore()
 }
 function crossBurst(h,age,front){
+ if(h.heel!=null){
+  const l=heelSheet?heelLook(catOutfit(h.owner),70):catOutfit(h.owner),hit=heelRig(70,l);
+  heelBurst(h.heel+h.dir*hit.tipX,575-hit.tipH,h.dir,l,5,age,front);return
+ }
  if(h.slam){
   if(!front&&age<33)lotusBloom(h.x,h.y,age/33,catOutfit(h.owner),true);
   if(front&&age<13){c.save();c.globalAlpha=1-age/13;glow(h.x,h.y,117,lotusDyes[catOutfit(h.owner)][1]+'af');c.restore()}
@@ -9637,7 +9928,8 @@ function fight(delta=1000/60){
  cam=clamp(cam+(target+(carrying?carrying.f*89:0)+focus-cam)*ease(.18),-maxCam,maxCam);
  const lockCat=actors.find(o=>o.act?.grip?.lotus),grip=lockCat?.act.grip;
  const pin=grip&&lotusPose(grip);
- const dropAge=grip?.lastDrop!=null?tick-grip.lastDrop:age;
+ const volley=heelScene(lockCat,h,age);
+ const dropAge=grip?.kickAt!=null?tick-grip.kickAt:grip?.lastDrop!=null?tick-grip.lastDrop:age;
  const bounce=reduceMotion?0:shake*(stop>0?Math.max(.1,1-dropAge*.088):.66);
  const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+(followAir?0:clamp((high-56)*.32,0,65));
  const weight=shot&&!reduceMotion?shot.mix:0;
@@ -9708,7 +10000,7 @@ function fight(delta=1000/60){
    lens+=(focus.lens-lens)*w;sceneCam+=(640-focus.x-sceneCam)*w;
    sceneY+=(focus.y-sceneY)*w
  }
- if(pin){
+ if(pin&&!volley){
    const t=grip.t,blend=smooth(t/12)*(1-smooth((t-244)/10));
    const centre=pin.cx+grip.f*(Math.cos(pin.roll)*51-22);
    const reach=pin.high+Math.max(182,82-166*Math.sin(pin.roll));
@@ -9723,12 +10015,34 @@ function fight(delta=1000/60){
     matte=blend*.46
    }
  }
+ if(volley){
+  const {t,f,x,end,dt,pose:v}=volley;
+  const w=smooth(t/6)*(1-smooth((t-72)/9));
+  const charge=smooth((t-55)/12)*(1-smooth((t-68)/6));
+  const impact=reduceMotion?0:1-smooth(dt/(end?20:9));
+  const fly=smooth((t-36)/8)*(1-smooth((t-48)/9));
+  let mag=reduceMotion?1.06:1.34-.29*fly+.11*charge+(end?.21:.065)*impact;
+  mag=Math.min(mag,461/Math.max(305,v.bh+173,v.h+267));
+  if(touchMode)mag*=.91;
+  lens+=(mag-lens)*w;
+  sceneY+=((touchMode?549:595)-sceneY)*w;
+  const toward=reduceMotion?0:22*impact+smooth((t-40)/20)*34;
+  sceneCam+=(640-x-f*toward-sceneCam)*w;
+  if(!reduceMotion){
+   shade=(.15+charge*.45+(end?.46:.16)*impact)*w;
+   matte=(.25+.27*charge)*w
+  }
+ }
+ const petals=grip?.drops===5||h?.heel!=null;
+ const fallClock=grip?tick-grip.lastDrop:age+116;
+ const bloom=petals?(grip?smooth((fallClock+4)/14):1-smooth((age-12)/26)):0;
+ const gust=volley&&!reduceMotion?volley.f*smooth(volley.dt/6)*(1-smooth((volley.dt-6)/10)):0;
  fill('#070b1b',0,0,1280,720);
  c.save();c.translate(640+shakeX,sceneY+shakeY);
  c.rotate(angle);c.scale(lens,lens);c.translate(-640+sceneCam,-575);
  // At wide angles extend the photo itself, not the silhouette or floor
  // collision coordinates. This preserves a continuous skyline and paving.
- const cover=frame||team||smiths.length||pin?Math.max(1,(640/lens+Math.abs(sceneCam-cam*.18)+20)/715,
+ const cover=frame||team||smiths.length||pin||volley?Math.max(1,(640/lens+Math.abs(sceneCam-cam*.18)+20)/715,
      ((sceneY+Math.abs(shakeY)+Math.abs(Math.sin(angle))*640)/lens+12)/617):1;
  stage(dolly,cover);
  if(actors.some(o=>o.act?.superMove&&o.act.t<o.act.pre)||balls.some(o=>o.superMove))fill('#05091c41',-140,-120,1600,960);
@@ -9750,7 +10064,11 @@ function fight(delta=1000/60){
     for(const smith of smiths)dieAvatar(smith,shot)
  }
  for(const puff of fx)if(puff.plume)plumeBehind(puff);
- if(!pin){
+ if(bloom){
+  c.save();c.translate(640-sceneCam,575);c.scale(1/lens,1/lens);c.translate(-640,-sceneY);
+  blossomRain(fallClock,gust,bloom,false);c.restore()
+ }
+ if(!pin&&!volley){
   for(const f of actors)floorReflection(f,views[f.i]);
   for(let f of actors){shadow(f,views[f.i]);if(f.max)glow(f.x,440-f.y,119,'#ffc34135');trails(f)}
  }
@@ -9764,7 +10082,8 @@ function fight(delta=1000/60){
  const supers=actors.filter(f=>f.act?.k==='ultra'&&!f.act.blocked);
  const car=supers.find(f=>f.id===0&&(f.act.lock||f.act.finishing));
  const drawFighter=f=>sprite(f,views[f.i]);
- if(lockCat)lotusPair(lockCat,actors[1-lockCat.i],pin);
+ if(volley)heelDraw(volley);
+ else if(lockCat)lotusPair(lockCat,actors[1-lockCat.i],pin);
  else if(shot){
    drawFighter(actors[1-shot.a.i]);casting(shot,false);drawFighter(shot.a);casting(shot,true)
  }else{
@@ -9800,13 +10119,14 @@ function fight(delta=1000/60){
   halo.addColorStop(1,parry?'#07172fa6':'#28100c91');
   c.save();c.globalAlpha=defensePulse*(parry?.73:.61);c.fillStyle=halo;c.fillRect(0,0,1280,720);c.restore()
  }
+ if(bloom)blossomRain(fallClock,gust,bloom,true);
  if(flash&&!reduceMotion)fill('#ffe2ba0b',0,0,1280,720);
  if(shot?.a.id===2&&shot.a.act?.k==='date'){c.save();c.globalAlpha=reduceMotion?1:shot.mix;fill('#060513f0',0,0,1280,720);c.restore()}
  if(matte<.86&&!ko){
    c.save();c.globalAlpha=1-smooth(matte/.86);hud();
    if(pin)lotusCount(lockCat,grip);
-   else if(h?.slam&&h.kind==='catCross'&&age<24)lotusCount(actors[h.owner],{drops:5,lastDrop:h.at-28});
-   if(!pin&&hero===rival&&!cut&&phase!=='end')mirrorTags(sceneCam,sceneY,lens);
+   else if(h?.slam&&h.kind==='catCross'&&age<24)lotusCount(actors[h.owner],{kicks:5,kickAt:h.at});
+   if(!pin&&!volley&&hero===rival&&!cut&&phase!=='end')mirrorTags(sceneCam,sceneY,lens);
    c.restore()
  }
  if(matte>0){
@@ -9822,7 +10142,10 @@ function fight(delta=1000/60){
    for(const a of actors)if(a.armorBreak)dieWardBreak(a)
  }
  if(shot?.a.id===2&&shot.a.act?.k==='date')duetIntro(shot);
- if(ko)hud();
+ if(ko){
+   hud();
+   if(h?.heel!=null&&age<24)lotusCount(actors[h.owner],{kicks:5,kickAt:h.at})
+ }
  // Spread cold flame texture generation across live frames of the move.
  if(!reduceMotion&&warmTile<24&&actors.some(f=>f.act?.ember))fireTile(Math.ceil(warmTile++/.68));
  const banner=roundBanner();announce(banner);
@@ -10235,7 +10558,7 @@ function attach(conn,gen){
   if(op==='key'&&!net.guest&&Number.isInteger(v)&&v>=0&&v<12&&typeof w==='boolean'&&!net.hold&&!paused&&!book)netInput(1,v,w);
   if(op==='reset'&&!net.guest)releaseNet(1);
   if(op==='state'&&net.guest)readFrame(v);
-  if(op==='sound'&&net.guest&&typeof v==='string'&&(Object.hasOwn(impactLevels,v)||['start','power','release','clash','breakMetal','cheers','glass0','glass1','glass2','heart','heartHit','ice','crossFan','crossSpin','crossCut','dieWake','dieLock','diePunch','dieCrack'].includes(v)))beep(v,Number.isFinite(w)?w:640,data[3]===-1?-1:1);
+  if(op==='sound'&&net.guest&&typeof v==='string'&&(Object.hasOwn(impactLevels,v)||['start','power','release','clash','breakMetal','cheers','glass0','glass1','glass2','heart','heartHit','ice','crossFan','crossSpin','crossCut','heelDraw','heelBreak','dieWake','dieLock','diePunch','dieCrack'].includes(v)))beep(v,Number.isFinite(w)?w:640,data[3]===-1?-1:1);
   if(op==='again'&&screen==='done'){net.readyOther=true;if(screen==='done')$('detail').textContent='對手已準備再戰';checkReady()}
   if(op==='restart'&&net.guest&&net.ready)beginNet()
  })

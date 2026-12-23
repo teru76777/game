@@ -5,8 +5,10 @@ export const P = { idle: 3, step: 4, crouch: 6, punch: 7, cross: 8, knee: 9, hig
 const cache = {};
 export const tang = {
   frames: FRAMES, scale: SCALE,
-  // Limbs that only reach out for show do not widen the target: an attacking arm or leg counts, but trimmed.
-  hurt(p) { return cache[p.n] ||= FRAMES[p.n].hurt; },
+  // Half the width of the body for every hit check. Fixed, so a reach never depends on the pose.
+  radius: 45,
+  // Height follows the picture (crouching ducks a punch), width does not.
+  hurt(p) { const h = FRAMES[p.n].hurt; return cache[p.n] ||= [[-this.radius, Math.min(...h.map(b => b[1])), this.radius, Math.max(...h.map(b => b[3]))]]; },
   pose(f, sim) {
     const p = (n, extra) => ({ n, ...extra });
     if (f.down) return f.down < secs(0.18) && f.hp > 0 ? p(P.getup) : p(P.down);

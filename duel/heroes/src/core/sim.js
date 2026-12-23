@@ -1,7 +1,7 @@
 // The rules. No drawing, no sound, no Math.random: the same inputs always give the same fight,
 // so matches can later be replayed or run on two computers at once.
 import { DT, MAP, WALL, GRAVITY, BODY, RULES, secs, clamp } from './const.js';
-import { place, touch, touchAny, gapTo } from './boxes.js';
+import { place, touch, touchAny } from './boxes.js';
 
 export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
 export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
@@ -38,7 +38,9 @@ export class Match {
     const p = this.pose(f);
     return this.def(f).model.hurt(p).map(b => place(b, f.x, f.y, f.face * (p.flip ? -1 : 1)));
   }
-  gap(f, t = this.foe(f)) { return gapTo(f.x, this.hurtboxes(t)); }
+  // Every range in the design sheet is centre to centre.
+  gap(f, t = this.foe(f)) { return Math.abs(t.x - f.x); }
+  radius(f) { return this.def(f).model.radius; }
   hittable(t) { return !t.down && !t.safe && this.phase === 'play'; }
 
   // ---- one tick -------------------------------------------------------------
@@ -162,7 +164,8 @@ export class Match {
   }
   normalBox(f) {
     const m = this.def(f).normals[f.act.k], [lo, hi] = m.height[f.act.stance];
-    return place([0, lo, m.range, hi], f.x, f.y, f.face);
+    // The box stops one body radius short, so it touches exactly when the two centres are `range` apart.
+    return place([0, lo, m.range - this.radius(this.foe(f)), hi], f.x, f.y, f.face);
   }
   normalActive(f) {
     const a = f.act, m = a && this.def(f).normals[a.k];
@@ -186,17 +189,18 @@ export class Match {
     if (ls && dmg) { heal = Math.min(this.def(f).stats.hp - f.hp, Math.round(dmg * ls.power)); f.hp += heal; }
     if (h.energy) this.gain(f, RULES.energyOnHit);
     f.combo = f.comboT ? f.combo + 1 : 1; f.comboDmg = (f.combo > 1 ? f.comboDmg : 0) + dmg + soak; f.comboT = secs(1.1);
+    const lying = t.down && !h.knock;           // only lock-on attacks get here; they hurt but do not lift
     t.want = null; t.crouch = false; t.act = null; t.knock = null; t.flinch = 10;
-    t.stun = secs(h.stun || 0);
+    t.stun = lying ? 0 : secs(h.stun || 0);
     const dir = h.dir || (t.x === f.x ? f.face : Math.sign(t.x - f.x));
     if (h.knock) {
       t.stun = 0; t.face = -dir;
       t.knock = { dir, v: h.knock.distance / h.knock.seconds, t: secs(h.knock.seconds), full: secs(h.knock.seconds), y0: t.y };
-    } else { t.slide = dir * (h.push || 0) * 8; if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
+    } else if (!lying) { t.slide = dir * (h.push || 0) * 8; if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, h.freeze || 0);
     this.emit('hit', { i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
     if (t.hp <= 0) {
-      t.hp = 0; if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y }; }
+      t.hp = 0; if (lying) t.down = 1e9; else if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y }; }
       this.freeze = Math.max(this.freeze, 16); this.finish(f.i, 'ko');
     }
   }
@@ -244,4 +248,4 @@ export class Match {
     this.shots = this.shots.filter(s => s.gone < 2);
   }
 }
-export { touch, place, gapTo };
+export { touch, place };

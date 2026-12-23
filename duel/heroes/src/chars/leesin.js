@@ -4,10 +4,10 @@ import { DT, secs } from '../core/const.js';
 
 export const lee = {
   id: 'lee', name: '李星組', model: tang,
-  stats: { hp: 1500, walk: 400, jump: 1330 },
+  stats: { hp: 1500, walk: 400, jump: 1500 },
   normals: {
-    D: { label: '拳', range: 125, damage: 40, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.24, push: 34, freeze: 4, height: { stand: [203, 236], low: [104, 140], air: [100, 175] } },
-    F: { label: '腳', range: 175, damage: 60, startup: 0.15, active: 0.07, recovery: 0.24, stun: 0.3, push: 62, freeze: 6, height: { stand: [130, 182], low: [4, 60], air: [60, 182] } },
+    D: { label: '拳', range: 180, damage: 40, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.24, push: 34, freeze: 4, height: { stand: [203, 236], low: [104, 140], air: [100, 175] } },
+    F: { label: '腳', range: 230, damage: 60, startup: 0.15, active: 0.07, recovery: 0.24, stun: 0.3, push: 62, freeze: 6, height: { stand: [130, 182], low: [4, 60], air: [60, 182] } },
   },
   data: {
     Q: { label: 'Q 氣波', cost: 1, range: 1200, speed: 1800, startup: 0.25, damage: 70, mark: 3, height: 150 },
@@ -26,13 +26,13 @@ export const lee = {
       },
       start(f, sim, a) {
         const t = sim.foe(f);
-        if (t.status.mark?.by === f.i) { delete t.status.mark; a.second = true; a.fixed = true; a.left = lee.data.Q2.range * 1.5; f.face = t.x >= f.x ? 1 : -1; sim.emit('dash', { i: f.i, k: 'Q2' }); }
+        if (t.status.mark?.by === f.i) { delete t.status.mark; a.second = true; a.fixed = true; a.left = 5000; f.face = t.x >= f.x ? 1 : -1; sim.emit('dash', { i: f.i, k: 'Q2' }); }
         else f.vx = 0;
       },
       tick(f, sim, a) {
         const d = lee.data.Q, t = sim.foe(f);
         if (!a.second) {
-          if (a.t >= secs(d.startup)) { sim.shoot(f, { kind: 'wave', dir: f.face, x: f.x + f.face * 40, y: f.y + d.height, speed: d.speed, left: d.range - 40 - 35, size: [70, 44] }); sim.emit('shoot', { i: f.i }); sim.end(f); }
+          if (a.t >= secs(d.startup)) { sim.shoot(f, { kind: 'wave', dir: f.face, x: f.x + f.face * 40, y: f.y + d.height, speed: d.speed, left: d.range - 40 - 35 - sim.radius(t), size: [70, 44] }); sim.emit('shoot', { i: f.i }); sim.end(f); }
           return;
         }
         // Chase the target wherever it goes; arriving means touching its body.
@@ -42,10 +42,11 @@ export const lee = {
         const go = Math.min(step, Math.max(0, dist - stop));
         if (dist > 0) sim.dash(f, dx / dist * go, dy / dist * go);
         if (dist - go <= stop + 1) {
-          if (sim.hittable(t)) {
+          // Locked on: a target that is lying down or just getting up is hit all the same.
+          if (sim.phase === 'play') {
             const miss = 1 - t.hp / sim.def(t).stats.hp;
-            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), stun: 0.3, push: 26, freeze: 8, y: t.y + 170 });
-            f.after = { k: 'Q2', t: 13 };
+            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), stun: 0.3, push: 26, freeze: 8, y: t.down ? 50 : t.y + 170 });
+            f.after = { k: t.down ? 'Q2low' : 'Q2', t: 13 };
           }
           sim.end(f);
         } else if (a.left <= 0) sim.end(f);
@@ -116,7 +117,7 @@ export const lee = {
     },
   },
   // Shown after an attack that has no recovery. Only a picture: the player can already act.
-  afterPose: { R: { n: 10 }, Q2: { n: 10, tilt: 0.18 } },
+  afterPose: { R: { n: 10 }, Q2: { n: 10, tilt: 0.18 }, Q2low: { n: 16 } },
   pose(f, a, p, P) {
     if (a.k === 'Q') return a.second ? p(P.high, { tilt: 0.3, lift: 30 }) : a.t < 9 ? p(P.charge) : p(P.palm);
     if (a.k === 'W') return p(P.run, { tilt: 0.1 });

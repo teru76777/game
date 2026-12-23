@@ -2,7 +2,7 @@
 import { Match, noInput } from '../src/core/sim.js';
 import { lee } from '../src/chars/leesin.js';
 import { TICKS } from '../src/core/const.js';
-let bad = 0; lee.stats.hp = 1000;
+let bad = 0; lee.stats.hp = 1000; const J = lee.stats.jump;
 const ok = (name, got, want, tol = 0) => { const pass = typeof want === 'number' ? Math.abs(got - want) <= tol : got === want; if (!pass) bad++; console.log((pass ? 'ok  ' : 'FAIL') + ' ' + name + ' = ' + (typeof got === 'number' ? +got.toFixed(3) : got) + (pass ? '' : '  want ' + want + '±' + tol)); };
 const setup = (ax, bx, e = 5) => { const m = new Match([lee, lee], { training: true }); m.step([]); const [a, b] = m.f; a.x = ax; b.x = bx; a.face = bx > ax ? 1 : -1; b.face = -a.face; a.energy = b.energy = e; m.events = []; return [m, a, b]; };
 const run = (m, n, a = {}, b = {}) => { for (let i = 0; i < n; i++) m.step([{ ...noInput(), ...a }, { ...noInput(), ...b }]); };
@@ -11,10 +11,10 @@ const until = (m, fn, max = 400) => { let n = 0; while (!fn() && n < max) { run(
 const edge = (m, a, b) => m.gap(a, b);
 
 { // reach of punch and kick, measured to the nearest edge of the target
-  for (const [k, range] of [['D', 125], ['F', 175]]) { let far = 0; for (let d = 90; d < 330; d++) { const [m, a, b] = setup(1000, 1000 + d); const g = d - m.hurtboxes(b).filter(h => h[1] > 100 && h[3] < 240).map(h => b.x - h[0])[0]; tap(m, k); run(m, 30); if (b.hp < 1000) far = Math.max(far, g); } ok(k + ' 最遠打到', far, range, 1.5); }
+  for (const [k, range] of [['D', 180], ['F', 230]]) { let far = 0; for (let d = 90; d < 330; d++) { const [m, a, b] = setup(1000, 1000 + d); const g = d; tap(m, k); run(m, 30); if (b.hp < 1000) far = Math.max(far, g); } ok(k + ' 最遠打到', far, range, 1.5); }
 }
 { const [m, a, b] = setup(400, 400 + 1150); tap(m, 'Q'); const wind = until(m, () => m.shots.length); ok('Q1 前搖', wind, .25, .02); const x = m.shots[0].x, n = m.tick; run(m, 20); ok('Q1 速度', (m.shots[0].x - x) / 20 * 60, 1800, 1); until(m, () => b.status.mark); ok('Q1 掛標記', !!b.status.mark, true); ok('標記秒數', b.status.mark.t / 60, 3, .05); }
-{ let far = 0; for (let d = 1000; d < 1500; d += 5) { const [m, a, b] = setup(300, 300 + d); const g = m.gap(a); tap(m, 'Q'); run(m, 70); if (b.hp < 1000) far = Math.max(far, g); } ok('Q1 最遠打到', far, 1200, 45); }
+{ let far = 0; for (let d = 1000; d < 1500; d += 5) { const [m, a, b] = setup(300, 300 + d); const g = m.gap(a); tap(m, 'Q'); run(m, 70); if (b.hp < 1000) far = Math.max(far, g); } ok('Q1 最遠打到', far, 1200, 5); }
 { const [m, a, b] = setup(300, 1500); m.mark(b, 'mark', 3, { by: 0 }); const x = a.x; tap(m, 'Q'); run(m, 10); ok('Q2 速度', (a.x - x) / 11 * 60, 1700, 2); ok('Q2 不耗能', a.energy, 5, .001); until(m, () => b.hp < 1000); ok('Q2 滿血傷害', 1000 - b.hp, 70); }
 { const [m, a, b] = setup(300, 1700); m.mark(b, 'mark', 3, { by: 0 }); tap(m, 'Q'); ok('Q2 超過 1250 不會放', a.act, null); }
 { const [m, a, b] = setup(300, 900); b.hp = 200; m.mark(b, 'mark', 3, { by: 0 }); tap(m, 'Q'); until(m, () => b.hp < 200); ok('Q2 剩 20% 血傷害', 200 - b.hp, 126); }
@@ -27,6 +27,13 @@ const edge = (m, a, b) => m.gap(a, b);
 { let far = 0; for (let d = 250; d < 600; d++) { const [m, a, b] = setup(600, 600 + d); const g = m.gap(a); tap(m, 'R'); if (a.act) far = Math.max(far, g); } ok('R 範圍', far, 375, 1.5); const [m, a, b] = setup(800, 1000); tap(m, 'R'); const t = until(m, () => b.knock); ok('R 前搖', t, .25, .02); const x = 1000; const s = until(m, () => !b.knock); ok('R 擊退距離', b.x - x, 800, 1); ok('R 擊退時間', s, .8, .03); ok('R 傷害', 1000 - b.hp, 160); }
 { const [m, a, b] = setup(800, 900); tap(m, 'R'); b.x = 700; run(m, 40); ok('R 方向按下就鎖定', b.x > 800, true); }
 { const [m, a, b] = setup(800, 1000, 1); tap(m, 'R'); ok('能量不足不能 R', a.act, null); }
+{ // Q2 is locked on: lying down or getting up is no escape, Q1 still flies over
+  let [m, a, b] = setup(800, 1000); tap(m, 'R'); until(m, () => b.down); a.x = b.x - 400; m.mark(b, 'mark', 3, { by: 0 }); let hp = b.hp; tap(m, 'Q'); until(m, () => !a.act, 90); ok('Q2 打得到倒地的人', b.hp < hp, true); ok('打完還是躺著', b.down > 0, true);
+  [m, a, b] = setup(800, 1000); tap(m, 'R'); until(m, () => b.safe); m.mark(b, 'mark', 3, { by: 0 }); hp = b.hp; tap(m, 'Q'); until(m, () => !a.act, 90); ok('Q2 打得到剛起身的人', b.hp < hp, true);
+  [m, a, b] = setup(400, 600); tap(m, 'R'); until(m, () => b.down); hp = b.hp; tap(m, 'Q'); run(m, 45); ok('Q1 太慢會從倒地的人上面飛過', b.hp, hp);
+  [m, a, b] = setup(800, 1000); b.hp = 200; tap(m, 'R'); until(m, () => b.down); m.opt.training = false; b.hp = 20; m.mark(b, 'mark', 3, { by: 0 }); tap(m, 'Q'); until(m, () => !a.act, 90); ok('Q2 可以收掉倒地的人', m.phase, 'end');
+  [m, a, b] = setup(800, 1700); m.mark(b, 'mark', 3, { by: 0 }); hp = b.hp; tap(m, 'Q'); run(m, 1, {}, { W: 1, r: 1 }); until(m, () => !a.act, 200); ok('Q2 追得到用 W 逃的人', b.hp < hp || !b.status.shield || b.status.shield.hp < 100, true); }
+{ const [m, a] = setup(1000, 2000); let top = 0; run(m, 1, { u: 1 }); const t = until(m, () => { top = Math.max(top, a.y); return a.y <= 0; }); ok('跳躍最高', top, J * J / 7400, 14); console.log('     滯空', t.toFixed(2), '秒'); }
 { // the whole point of the kit: Q, dash behind, kick back the way you came, follow up
   let win = []; for (let d = 100; d < 1100; d += 10) { const [m, a, b] = setup(500, 500 + d, 4); m.mark(b, 'mark', 3, { by: 0 }); a.energy = 3; tap(m, 'W'); tap(m, 'R'); until(m, () => b.knock, 60); if (!b.knock || b.knock.dir !== -1) continue; const hp = b.hp; tap(m, 'Q'); until(m, () => b.hp < hp, 80); if (b.hp < hp) win.push(d); } ok('Q→W→R→Q2 可行距離下限', win[0], 100, 200); console.log('     可行距離', win[0], '到', win.at(-1)); }
 { // no infinite with punches and kicks

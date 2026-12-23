@@ -1,6 +1,38 @@
 // Moves every fighter has. Their distances and times come from the fighter's own file (`moves`).
-import { secs, inside } from './const.js';
+import { DT, secs, inside } from './const.js';
+import { place, touchAny } from './boxes.js';
 export const common = {
+  // In the air, down and kick: a steep dive. Slams a floating target into the floor, where it bounces once.
+  dive: {
+    reach: 240,
+    cost: () => 0,
+    ready: f => f.y > 0 ? '' : 'wait',
+    start(f, sim, a) { a.fixed = true; f.vx = f.vy = 0; const t = sim.foe(f); if (t.x !== f.x) f.face = Math.sign(t.x - f.x); sim.emit('dash', { i: f.i, k: 'dive' }); },
+    tick(f, sim, a) {
+      const d = sim.def(f).moves.dive, t = sim.foe(f);
+      if (a.rest) { if (!--a.rest) sim.end(f); return; }
+      if (a.back) { if (f.y <= 0) { f.vx = 0; sim.end(f); } return; }      // falls off the target; what you press now comes out on landing
+      if (a.t < secs(d.startup)) return;
+      sim.dash(f, f.face * d.speed * 0.64 * DT, -d.speed * 0.77 * DT);
+      if (sim.hittable(t) && touchAny(place([-10, -15, 135, 130], f.x, f.y, f.face), sim.hurtboxes(t))) {
+        const up = !!(t.knock || t.bounce);
+        const r = sim.hit(f, t, { kind: 'V', dmg: d.damage, stun: d.stun, block: d.block, chip: 0.2, level: 'high', push: 16, freeze: 13, dir: f.face, y: Math.max(40, f.y + 50), knock: up ? { distance: 70, seconds: 0.2, lift: 0, bounce: d.bounce, spike: true } : null });
+        a.back = true; a.hit = r === 'hit'; a.fixed = false; f.vy = a.hit ? 170 : 420; f.vx = -f.face * (a.hit ? 60 : 260); return;
+      }
+      if (f.y <= 0) { a.rest = secs(d.recovery); sim.emit('land', { i: f.i }); }
+    },
+  },
+  // Jump after someone you just kicked up.
+  chase: {
+    cost: () => 0,
+    ready: () => '',
+    start(f, sim, a) { a.fixed = true; f.vx = f.vy = 0; sim.emit('dash', { i: f.i, k: 'chase' }); },
+    tick(f, sim, a) {
+      const t = sim.foe(f), left = Math.max(1, secs(sim.def(f).moves.chase.seconds) - a.t);
+      sim.dash(f, (t.x - a.dir * 100 - f.x) / left, (Math.max(60, t.y - 5) - f.y) / left);
+      if (left <= 1) { f.vy = 380; sim.end(f); }
+    },
+  },
   // Punch and kick together. Goes through the opponent; only locked-on attacks catch it.
   roll: {
     cost: () => 0,

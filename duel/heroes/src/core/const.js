@@ -1,7 +1,7 @@
 // World units are the numbers in the design sheet. Feet on the ground = y 0, y grows upwards.
 export const TICKS = 60, DT = 1 / TICKS;
-// Left edge 0, right edge `width`. zoom is the closest the camera gets. Both show up in the number panel.
-export const STAGE = { width: 1600, zoom: 1.2 };
+// Left edge 0, right edge `width`. The two can never be further than `apart`, so nobody gets small. zoom is the closest the camera gets.
+export const STAGE = { width: 1600, apart: 800, zoom: 1.5 };
 export const WALL = 60;                  // closest a body centre gets to either edge
 export const right = () => Math.max(800, STAGE.width) - WALL;
 export const inside = x => Math.max(WALL, Math.min(right(), x));
@@ -10,7 +10,7 @@ export const BODY = 38;                  // half width used when two bodies push
 export const RULES = {
   roundSeconds: 90, winsNeeded: 2, energyMax: 5, energyStart: 3, energyEvery: 3, energyOnHit: 0.25, guardRoll: 1,
   // Combos: the same move again keeps `worn` of its stun, a floating body can be hit `juggle` times, and `longest` hits end any combo.
-  worn: 0.55, juggle: 4, longest: 12, counter: 1.35,
+  worn: 0.55, juggle: 7, longest: 15, counter: 1.35,
   down: 0.35, rise: 0.3,                 // seconds on the floor, and untouchable while getting up
 };
 export const secs = s => Math.max(0, Math.round(s * TICKS));

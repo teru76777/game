@@ -27,7 +27,7 @@ export class Match {
   }
   nextRound() {
     this.round++;
-    this.f = [newFighter(0, this.chars[0], STAGE.width / 2 - 300), newFighter(1, this.chars[1], STAGE.width / 2 + 300)];
+    this.f = [newFighter(0, this.chars[0], STAGE.width / 2 - 220), newFighter(1, this.chars[1], STAGE.width / 2 + 220)];
     this.shots = []; this.freeze = 0; this.phase = this.opt.training ? 'play' : 'intro'; this.phaseT = 0;
     this.time = secs(RULES.roundSeconds); this.winner = -1;
     this.emit('round', { n: this.round });
@@ -150,7 +150,8 @@ export class Match {
       if (skill) {
         // Punches and kicks cancel into anything. A motion move that connected can be cut short by spending energy.
         if (!a || (a.soft && (k !== 'roll' || a.t < 8)) || (a.art && a.hit && skill.cost(f, this) + (k === 'Q' ? 1 : 0) > 0)) { if (this.cast(f, k, skill, dir)) return; }
-      } else if (!a || (k === 'F' && a.k === 'D' && a.hit && a.stance !== 'air')) {   // a punch that connects may become a kick
+      } else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', common.dive, f.face)) return; }
+      else if (!a || a.soft && a.hit && a.k === 'D' && (k === 'F' || air)) {   // a punch that connects may become a kick, in the air another punch too
         if (!a && k === 'D' && dir && !air && !low && this.gap(f) <= this.def(f).moves.grab.range && this.grabbable(foe) && this.cast(f, 'grab', common.grab, dir)) return;
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
       }
@@ -202,7 +203,7 @@ export class Match {
       const box = this.normalBox(f), t = this.foe(f);
       if (this.hittable(t) && touchAny(box, this.hurtboxes(t))) {
         a.hit = true;
-        this.hit(f, t, { kind: a.k, dmg: m.damage, stun: m.stun, block: m.block, level: m.level, push: m.push, freeze: m.freeze, normal: true, move: a.m, y: (box[1] + box[3]) / 2, knock: m.trip ? { distance: m.trip, seconds: 0.35, lift: 45 } : null });
+        this.hit(f, t, { kind: a.k, dmg: m.damage, stun: m.stun, block: m.block, level: m.level, push: m.push, freeze: m.freeze, normal: true, move: a.m, hang: a.stance === 'air', y: (box[1] + box[3]) / 2, knock: m.trip ? { distance: m.trip, seconds: 0.35, lift: 45 } : null });
       }
     }
     if (a.t >= e + secs(m.recovery)) f.act = null;
@@ -224,7 +225,7 @@ export class Match {
 
   // Caught before your own blow landed: the hit counts as a counter.
   exposed(t) {
-    const a = t.act; if (!a || a.hit || a.met || ['roll', 'hop', 'W'].includes(a.k)) return false;
+    const a = t.act; if (!a || a.hit || a.met || ['roll', 'hop', 'W', 'chase'].includes(a.k)) return false;
     const m = this.strike(t); if (m) return a.t < secs(m.startup) + secs(m.active);
     return a.k === 'grab' ? !a.caught : a.k === 'A' ? a.step === 'rush' : !!a.second || a.t <= secs(this.def(t).data[a.k]?.startup || 0);
   }
@@ -286,13 +287,15 @@ export class Match {
     if (!lying && !set) {
       if (air) t.juggle++;
       // A floating body is popped up again by anything that does not send it flying.
-      if (air && !k) k = { distance: 10 + (h.push || 0) * 0.6, seconds: 0.56 - 0.06 * t.juggle, lift: 96 - 16 * t.juggle };
+      if (air && !k) k = { distance: 10 + (h.push || 0) * 0.6, seconds: Math.max(0.4, 0.6 - 0.03 * t.juggle), lift: Math.max(36, 92 - 9 * t.juggle) };
+      // Whoever hits a floating body in mid-air hangs there with it.
+      if (air && h.hang && f.y > 0) { f.vy = Math.max(f.vy, 360); f.vx = dir * clamp((this.gap(f) - 95) * 4, -120, 360); }
       else if (!k && f.chain >= RULES.longest) k = { distance: 110, seconds: 0.5, lift: 90 };
       if (t.juggle >= RULES.juggle || f.chain >= RULES.longest) t.spent = true;
     }
     if (k) {
       t.stun = 0; t.face = -dir;
-      t.knock = { dir, v: k.distance / k.seconds, t: secs(k.seconds), full: secs(k.seconds), y0: t.y, lift: k.lift ?? 130, bounce: k.bounce || 0, wall: k.wall || null };
+      t.knock = { dir, v: k.distance / k.seconds, t: secs(k.seconds), full: secs(k.seconds), y0: t.y, lift: k.lift ?? 130, bounce: k.bounce || 0, wall: k.wall || null, spike: !!k.spike };
     } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal || h.wall); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, (h.freeze || 0) + (counter ? 5 : 0));
     this.emit('hit', { counter, freeze: h.freeze || 0, i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
@@ -315,7 +318,7 @@ export class Match {
         // Comes back off the wall, never past the one who sent it there.
         if (k.wall) { const n = secs(k.wall.seconds), back = Math.max(40, Math.min(k.wall.distance, this.gap(f) - 90)); f.knock = { dir: -k.dir, v: back / k.wall.seconds, t: n, full: n, y0: f.y, lift: k.wall.lift, bounce: k.bounce, wall: null, splat: true }; return; }
       }
-      if (--k.t <= 0) { f.knock = null; f.y = 0; f.vy = 0; f.vx = 0; if (k.bounce && f.hp > 0) f.bounce = { t: secs(k.bounce), full: secs(k.bounce) }; else f.down = f.hp > 0 ? secs(RULES.down) : 1e9; this.emit('land', { i: f.i, hard: true }); }
+      if (--k.t <= 0) { f.knock = null; f.y = 0; f.vy = 0; f.vx = 0; if (k.bounce && f.hp > 0) f.bounce = { t: secs(k.bounce), full: secs(k.bounce) }; else f.down = f.hp > 0 ? secs(RULES.down) : 1e9; this.emit('land', { i: f.i, hard: true, spike: k.spike }); }
       return;
     }
     if (f.bounce) {                              // one bounce off the floor: still open to a follow-up
@@ -336,6 +339,9 @@ export class Match {
   }
   push() {
     const [a, b] = this.f;
+    // One screen is all there is: whoever was moving away is held back.
+    const far = Math.abs(b.x - a.x) - STAGE.apart;
+    if (far > 0) { const s = Math.sign(b.x - a.x), oa = Math.max(0, (a.px - a.x) * s), ob = Math.max(0, (b.x - b.px) * s), sum = oa + ob, u = sum ? oa / sum : 0.5; a.x += s * far * u; b.x -= s * far * (1 - u); }
     if (a.pass || b.pass || a.knock || b.knock || a.bounce || b.bounce || a.down || b.down || Math.abs(a.y - b.y) > 150) return;
     const d = b.x - a.x, over = BODY * 2 - Math.abs(d);
     if (over <= 0) return;

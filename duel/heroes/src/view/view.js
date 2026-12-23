@@ -1,9 +1,10 @@
 // Everything on the canvas. Reads the match, never changes it.
 import { STAGE, RULES, secs, clamp } from '../core/const.js';
 import { play } from './sfx.js';
+import { duck, hurry } from './music.js';
 import { arrows, digit } from '../core/motion.js';
-export const W = 1280, H = 720, GY = 548;
-const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', S: '#ff9d4a', G: '#ffd9b0' };
+export const W = 1280, H = 720, GY = 622;
+const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0' };
 export const skillColor = SKILL;
 const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif', TAU = Math.PI * 2;
 const lerp = (a, b, u) => a + (b - a) * u, rnd = n => Math.random() * n, spread = n => (Math.random() - 0.5) * n;
@@ -50,14 +51,14 @@ export class View {
       switch (e.type) {
         case 'swing': play('swing'); break;
         case 'jump': play('jump'); this.dust(f.x, 5); break;
-        case 'land': play(e.hard ? 'thud' : 'land'); this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
+        case 'land': play(e.spike ? 'crash' : e.hard ? 'thud' : 'land'); if (e.spike) { this.kick(15); this.punch(f.x, 40, 0.05); this.glow('blast', f.x, 60, 520, 0.4, { rot: -Math.PI / 2, back: 1 }); this.glow('heavy', f.x, 30, 380, 0.26); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: f.x + spread(120), y: 4, vx: spread(620), vy: 200 + rnd(480), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); } this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
         case 'cast': if (e.k === 'Q' && !f.act?.second) play('charge'); if (e.k === 'W') play('shield'); break;
         case 'dash': play(e.k === 'roll' || e.k === 'hop' ? 'swing' : 'dash'); this.dust(f.x, 3); this.glow('dust', f.x, 0, e.k === 'hop' ? 220 : 320, 0.45, { alpha: 0.5, grow: 0.4 }); break;
         case 'art': play(e.rise > 100 ? 'jump' : 'swing'); play('swing'); this.dust(f.x, 6); if (e.i === 0) this.moveSay = { s: e.label, t: this.t }; break;
         case 'grab': play('land'); this.kick(3); this.add({ k: 'ring', x: e.x, y: 170, r: 90, col: SKILL.G, life: 0.2 }); break;
         case 'escape': play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
         case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.glow('guard', e.x, e.y, e.dmg ? 330 : 270, 0.26, { dir: -e.dir, grow: 0.12 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
-        case 'super': play('super'); this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
+        case 'super': play('super'); duck(0.8, 0.2); this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
         case 'shoot': play('shoot'); break;
         case 'slam': play('slam'); this.kick(9); this.add({ k: 'slam', x: e.x, r: e.r, life: 0.6 }); for (let i = 0; i < 16; i++) this.add({ k: 'rock', x: e.x + spread(e.r * 1.9), y: 2, vx: spread(260), vy: 180 + rnd(430), s: 2 + rnd(5), life: 0.5 + rnd(0.35) }); break;
         case 'fizzle': this.add({ k: 'ring', x: e.x, y: e.y, r: 60, col: SKILL.Q, life: 0.22 }); break;
@@ -66,9 +67,9 @@ export class View {
         case 'hit': this.onHit(sim, e); break;
         // Slammed into the edge of the stage.
         case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 560, 0.4, { dir: -e.dir, back: 1 }); this.glow('heavy', e.x - e.dir * 24, e.y, 420, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
-        case 'round': this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.hpLag = [1, 1]; break;
+        case 'round': hurry(false); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.hpLag = [1, 1]; break;
         case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); break;
-        case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; if (e.how === 'ko') { play('ko'); this.kick(16); } break;
+        case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; hurry(false); if (e.how === 'ko') { play('ko'); duck(1.6, 0.15); this.kick(16); } break;
       }
     }
   }
@@ -79,8 +80,10 @@ export class View {
   glow(name, x, y, size, life, o = {}) { this.add({ k: 'glow', name, x, y, size, life, dir: 1, rot: 0, alpha: 1, grow: 0.25, sy: 1, ...o }); }
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
-    const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, S: 1.1, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
-    play({ A: 'F', A2: 'R', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, S: 8, G: 10 }[e.kind]);
+    const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, S: 1.1, V: 1.6, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
+    play({ A: 'F', A2: 'R', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, S: 8, V: 13, G: 10 }[e.kind]);
+    if (e.freeze >= 16) duck(0.25);
+    if (!sim.opt.training && sim.phase === 'play' && sim.f[e.t].hp < sim.def(sim.f[e.t]).stats.hp * 0.25) hurry(true);
     if (e.freeze >= 11) this.punch(e.x, e.y, e.freeze >= 16 ? 0.08 : 0.04);
     if (e.counter) { play('counter'); this.kick(9); this.punch(e.x, e.y, 0.07); this.glow('heavy', e.x, e.y, 520, 0.34, { rot: rnd(TAU) }); this.add({ k: 'ring', x: e.x, y: e.y, r: 230, col: '#ff5a4d', life: 0.32 }); this.shout = { i: e.i, t: this.t }; }
     const turn = { rot: rnd(TAU) }, d = { dir: e.dir };
@@ -88,7 +91,7 @@ export class View {
       D: () => this.glow('light', e.x, e.y, 330, 0.2, turn), F: () => this.glow('heavy', e.x, e.y, 270, 0.22, turn), Q: () => this.glow('light', e.x, e.y, 420, 0.26, turn), E: () => this.glow('light', e.x, e.y, 260, 0.2, turn),
       Q2: () => { this.glow('blast', e.x + e.dir * 40, e.y, 430, 0.3, d); this.glow('light', e.x, e.y, 460, 0.22, turn); },
       R: () => { this.glow('blast', e.x + e.dir * 170, e.y + 10, 760, 0.5, { ...d, back: 1 }); this.glow('light', e.x, e.y, 520, 0.26, turn); this.glow('arc', e.x + e.dir * 60, e.y + 30, 460, 0.3, { ...d, rot: -0.1, alpha: 0.8 }); },
-      A: () => this.glow(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 360, 0.3, { ...turn, back: 1 }); this.glow('light', e.x, e.y, 360, 0.2, turn); }, G: () => { this.glow('heavy', e.x, e.y, 300, 0.24, turn); },
+      A: () => this.glow(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 360, 0.3, { ...turn, back: 1 }); this.glow('light', e.x, e.y, 360, 0.2, turn); }, G: () => { this.glow('heavy', e.x, e.y, 300, 0.24, turn); }, V: () => { this.glow('blast', e.x + e.dir * 30, e.y - 20, 520, 0.34, { ...d, rot: 0.8 }); this.glow('light', e.x, e.y, 480, 0.24, turn); },
       A2: () => { this.glow('blast', e.x + e.dir * 230, e.y, 980, 0.62, { ...d, back: 1 }); this.glow('aura', e.x, 0, 760, 0.7, { back: 1, alpha: 0.8 }); this.glow('light', e.x, e.y, 700, 0.3, turn); this.glow('arc', e.x + e.dir * 80, e.y + 40, 540, 0.34, { ...d, rot: -0.1, alpha: 0.85 }); },
     })[e.kind]?.();
     for (let i = 0; i < 9 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
@@ -101,14 +104,14 @@ export class View {
   draw(sim, u, dt, opt = {}) {
     const c = this.c; this.resize(); this.t += dt; this.sim = sim;
     const pos = sim.f.map(f => ({ x: lerp(f.px, f.x, u), y: lerp(f.py, f.y, u) }));
-    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 460), 660 / (top + 310)), 0.42, STAGE.zoom), z0 = this.cam.z;
+    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(...sim.f.map((f, i) => { const h = f.knock ? 265 : f.act?.k === 'dive' ? 250 : Math.max(...sim.hurtboxes(f).map(b => b[3] - f.y)); return pos[i].y + h; })), low = Math.min(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 200), 604 / (top - low)), 0.6, STAGE.zoom), z0 = this.cam.z;
     const ease = 1 - Math.exp(-dt * 7);
     this.cam.z += (wantZ - z0) * ease;
     const half = (W / 2) / this.cam.z, mid = (pos[0].x + pos[1].x) / 2 + side / 2 / this.cam.z;
-    const lim = STAGE.width + 160 + side / this.cam.z, lo = half - 160, hi = lim - half;
+    const lim = STAGE.width + 110 + side / this.cam.z, lo = half - 110, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
-    this.cam.y += (clamp((top + 300) * this.cam.z - 450, 0, 130) - this.cam.y) * ease;
-    if (opt.quiet) { this.cam.z = 0.9; this.cam.x = pos[0].x - 240; this.cam.y = 0; }
+    this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + 80, 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
+    if (opt.quiet) { this.cam.z = 1; this.cam.x = pos[0].x - 265; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
@@ -126,7 +129,7 @@ export class View {
     c.restore(); if (!opt.quiet) this.hud(sim, dt, opt);
   }
   stage() {
-    const c = this.c, im = this.img.night, s = 1.03 + (this.cam.z - 0.44) * 0.16, h = 955 * s, w = h * im.width / im.height, spare = w - W, p = clamp(this.cam.x / STAGE.width, 0, 1);
+    const c = this.c, im = this.img.night, s = 1.1 + (this.cam.z - 0.9) * 0.24, h = 955 * s, w = h * im.width / im.height, spare = w - W, p = clamp(this.cam.x / STAGE.width, 0, 1);
     c.drawImage(im, -spare * (0.12 + p * 0.76), GY + this.cam.y * 0.5 - h * 0.82, w, h);
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#060a1ad8'); g.addColorStop(0.3, '#0a102866'); g.addColorStop(0.7, '#0a102850'); g.addColorStop(1, '#05070fee'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     // The floor carries a ruler: a tick every 100, a number every 500.
@@ -152,8 +155,9 @@ export class View {
     const L = this.last[f.i]; if (!L || L.p.n !== pose.n) this.last[f.i] = { p: pose, was: L?.p, face: f.face, t: this.t };
     const N = this.last[f.i], age = (this.t - N.t) / 0.07;
     if (N.was && age < 1 && !this.calm) this.sprite(N.was, p.x, p.y, f.face, f.i, 0.4 * (1 - age));
-    const a = f.act, go = a && (a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'A' && a.step === 'rush' && a.t >= 8 ? 'rushA' : '');
-    if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 640 : 520, { dir: f.face, alpha: 0.85, sy: go === 'rush' ? 0.75 : 1 });
+    const a = f.act, go = a && (a.k === 'dive' && a.t >= 6 && !a.rest && !a.back ? 'dive' : a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'A' && a.step === 'rush' && a.t >= 8 ? 'rushA' : '');
+    if (go === 'dive') this.light('rushA', p.x + f.face * 95, p.y + 40, 560, { dir: f.face, rot: 0.88, alpha: 0.9 });
+    else if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 640 : 520, { dir: f.face, alpha: 0.85, sy: go === 'rush' ? 0.75 : 1 });
     const jitter = f.flinch > 4 && sim.freeze ? spread(6 + sim.freeze) : 0, flash = 1 - (this.t - this.hitAt[f.i]) / 0.09;
     this.sprite(pose, p.x + jitter, p.y, f.face, f.i);
     if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.75 * flash, true);

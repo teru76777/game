@@ -4,6 +4,7 @@ const boot = () => {
   if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = 0.55; out.connect(g).connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 };
+export const audio = () => ac && ac.state !== 'closed' ? ac : null;
 export const wake = () => { try { boot(); if (ac.state === 'suspended') ac.resume(); } catch {} };
 const env = (g, v, a, d) => { const t = ac.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
 const tone = (type, f0, f1, v, d, a = 0.003) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0 * up, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * up), t + d); env(g, v, a, d); o.connect(g).connect(out); o.start(); o.stop(t + d + a + 0.05); };
@@ -11,6 +12,8 @@ const hiss = (f0, f1, q, v, d, a = 0.003) => { const s = ac.createBufferSource()
 const S = {
   swing: () => hiss(900, 2400, 1.4, 0.16, 0.09), jump: () => hiss(400, 900, 1, 0.1, 0.1), land: () => hiss(300, 120, 0.8, 0.22, 0.1), thud: () => { tone('sine', 110, 38, 0.7, 0.22); hiss(260, 90, 0.7, 0.5, 0.2); },
   S: () => { hiss(1500, 220, 0.6, 0.95, 0.15); tone('sine', 175, 40, 1, 0.24); tone('square', 240, 70, 0.12, 0.09); },
+  V: () => { hiss(2600, 200, 0.6, 1, 0.2); tone('sine', 260, 36, 1, 0.3); tone('sawtooth', 420, 90, 0.2, 0.14); },
+  crash: () => { tone('sine', 140, 26, 1, 0.45); hiss(900, 80, 0.5, 1, 0.35); },
   counter: () => { hiss(4200, 900, 1.2, 0.8, 0.16); tone('sawtooth', 880, 110, 0.3, 0.26); tone('sine', 120, 30, 0.9, 0.34); },
   wall: () => { tone('sine', 150, 28, 1, 0.5); hiss(1100, 70, 0.5, 1, 0.42); tone('triangle', 90, 34, 0.6, 0.3); },
   D: () => { hiss(1900, 420, 0.7, 0.8, 0.09); tone('sine', 230, 62, 0.8, 0.13); }, F: () => { hiss(1300, 240, 0.6, 0.95, 0.14); tone('sine', 165, 42, 1, 0.2); },

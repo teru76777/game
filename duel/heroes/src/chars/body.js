@@ -24,7 +24,10 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget })
         if (a.k === 'roll') { const u = Math.min(1, a.t / secs(def.moves.roll.seconds)); return u < 1 ? p('roll', { tilt: a.dir * f.face * u * 6.283 }) : p('crouch'); }
         if (a.k === 'grab') return p(!a.caught || a.t - a.caught < 11 ? 'clinch' : 'knee');
         if (a.k === 'hop') return p('hop');
+        if (a.k === 'dive') return a.rest ? p('crouch') : a.back ? p('tuck') : a.t < secs(def.moves.dive.startup) ? p('tuck') : p('dive');
+        if (a.k === 'chase') return p('rise');
         const d = def.arts?.[a.m];
+        if (d && a.falling) return p(f.y > 0 ? 'tuck' : 'low');
         if (d) { const s = secs(d.startup), e = s + secs(d.active); return a.t > e + 8 && f.y <= 0 ? p('low') : p(d.look[a.t >= s ? 1 : 0]); }
         const own = def.pose?.(f, a, p, sim);
         if (own) return own;

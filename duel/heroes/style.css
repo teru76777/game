@@ -23,3 +23,5 @@ details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;fo
 #touch{display:none}
 @media(max-width:900px){.wide main{grid-template-columns:minmax(0,1fr)}#panel{border-left:0;border-top:1px solid var(--line);max-height:none}dl{font-size:13px}}
 @media(pointer:coarse){#touch{display:flex;justify-content:space-between;gap:8px;padding:8px;touch-action:none;user-select:none;-webkit-user-select:none}#touch>div{display:flex;flex-wrap:wrap;gap:6px}#touch button{min-width:46px;min-height:48px;padding:0}}
+
+@media(max-width:520px){#bar{gap:3px;bottom:2.2%}#bar button{font-size:11px;min-height:26px;padding:1px 5px}}

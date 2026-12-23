@@ -22,6 +22,8 @@ const S = {
   slam: () => { tone('sine', 130, 30, 1, 0.42); hiss(700, 80, 0.6, 0.85, 0.34); }, R: () => { tone('sine', 190, 32, 1, 0.45); hiss(2400, 200, 0.5, 1, 0.22); tone('sawtooth', 320, 60, 0.28, 0.2); }, Q2: () => { hiss(1500, 250, 0.6, 0.9, 0.16); tone('sine', 170, 40, 0.9, 0.24); },
   guard: () => { hiss(3200, 1800, 3, 0.35, 0.05); tone('triangle', 520, 360, 0.25, 0.07); }, guardBig: () => { hiss(2600, 900, 2, 0.5, 0.1); tone('triangle', 380, 190, 0.4, 0.14); },
   super: () => { tone('sawtooth', 110, 440, 0.22, 0.42, 0.02); tone('sine', 220, 1320, 0.3, 0.45, 0.02); hiss(400, 5000, 0.8, 0.4, 0.42, 0.05); },
+  stance: () => { tone('sine', 150, 34, 1, 0.4); hiss(3200, 300, 0.6, 0.9, 0.2); tone('triangle', 300, 90, 0.4, 0.22); },
+  ignite: () => { tone('sawtooth', 70, 420, 0.24, 0.55, 0.03); tone('sine', 1400, 5200, 0.12, 0.5, 0.02); hiss(2400, 7800, 1.6, 0.6, 0.7, 0.02); for (const n of [0.1, 0.19, 0.3, 0.41]) setTimeout(() => { if (ac?.state === 'running') hiss(5200, 2600, 3, 0.4, 0.05); }, n * 1000); },
   deny: () => tone('square', 170, 130, 0.07, 0.09), go: () => { tone('triangle', 520, 520, 0.3, 0.12); tone('triangle', 780, 780, 0.25, 0.3, 0.05); }, ko: () => { tone('sine', 90, 24, 1, 1.1); hiss(900, 60, 0.5, 0.8, 0.8); },
 };
 export const play = (k, combo = 1) => { if (!sound.on || !ac || ac.state !== 'running') return; up = 1 + Math.min(8, combo - 1) * 0.045; try { S[k]?.(); } catch {} up = 1; };

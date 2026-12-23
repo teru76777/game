@@ -6,8 +6,9 @@ import { common } from './moves.js';
 import { art } from './arts.js';
 import { motion, remember } from './motion.js';
 
-export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R'];
-export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0 });
+// S, A and B are the one-button versions of the motions, for touch screens: S picks a move by direction, A and B are the two supers.
+export const KEYS = ['l', 'r', 'u', 'd', 'D', 'F', 'Q', 'W', 'E', 'R', 'S', 'A', 'B'];
+export const noInput = () => ({ l: 0, r: 0, u: 0, d: 0, D: 0, F: 0, Q: 0, W: 0, E: 0, R: 0, S: 0, A: 0, B: 0 });
 const SUPER = { 236236: 'A', 236214: 'B' };
 const SUPERS = Object.values(SUPER);
 const ACTIONS = ['R', 'E', 'W', 'Q', 'F', 'D'];
@@ -104,11 +105,22 @@ export class Match {
       f.at[k] = this.tick;
       if (this.tick - (f.at[k === 'D' ? 'F' : 'D'] ?? -99) <= TOGETHER) { f.want = { k: 'roll', t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0) }; f.at = {}; }
     }
+    if (n.S && !f.prev.S) { const e = this.easy(f, n); if (e.k === 'chase') { f.jump = 8; f.upAt = this.tick; } else if (e.k) f.want = { k: e.k, t: BUFFER, dir: f.face, low: e.low }; }
+    for (const k of ['A', 'B']) if (n[k] && !f.prev[k] && this.def(f).skills[k]) { if (f.energy + 1e-6 < this.def(f).skills[k].cost(f, this)) this.emit('deny', { i: f.i, k, why: 'energy' }); else f.want = { k, t: BUFFER, dir: f.face }; }
     if (n.d) f.tap = { dir: 0, t: -99 };           // rolling through down is a motion, not a double tap
     else for (const [k, dir] of [['l', -1], ['r', 1]]) if (n[k] && !f.prev[k]) {
       if (f.tap.dir === dir && this.tick - f.tap.t <= DOUBLE) { f.twice = { dir, t: 8 }; f.tap = { dir: 0, t: -99 }; } else f.tap = { dir, t: this.tick };
     }
     f.in = n; f.prev = { ...n };
+  }
+  // What the one-button special would do right now: k to start, label to show on the button.
+  easy(f, n) {
+    const kit = this.def(f), t = this.foe(f), a = f.act;
+    if (!kit.easy) return { k: '', label: '沒有招式' };
+    if (f.y > 0 && !a?.art) return { k: 'F', low: true, label: '俯衝踢' };
+    if (f.y <= 0 && (this.chasable(t) && t.hp > 0 || a?.art && kit.arts[a.m].chase)) return { k: 'chase', label: '追上去' };
+    const x = ((n.r ? 1 : 0) - (n.l ? 1 : 0)) * f.face, k = kit.easy[(x > 0 ? 'f' : x < 0 ? 'b' : '') + (n.d ? 'd' : '')];
+    return { k, label: kit.arts[k].label.split(' ')[0] };
   }
   // A motion that ends with punch or kick becomes a move, if this character has one for it.
   command(f, k) {

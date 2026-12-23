@@ -45,7 +45,7 @@ export class Rollback {
   hear(p) {
     if (!p || !Array.isArray(p.i) || p.i.length > SEND || !Number.isInteger(p.f)) return [];
     let bad = -1; const news = [];
-    p.i.forEach((v, n) => { const f = p.f + n; if (f !== this.conf + 1 || !Number.isInteger(v)) return; this.conf = f; this.theirs[f] = v & 1023; if (f < this.f && this.used[f] !== this.theirs[f] && bad < 0) bad = f; });
+    p.i.forEach((v, n) => { const f = p.f + n; if (f !== this.conf + 1 || !Number.isInteger(v)) return; this.conf = f; this.theirs[f] = v & 8191; if (f < this.f && this.used[f] !== this.theirs[f] && bad < 0) bad = f; });
     if (Number.isInteger(p.a) && p.a > this.ack && p.a < this.f + DELAY) this.ack = p.a;
     if (p.t > this.there) this.there = p.t; this.lead = +p.d || 0;
     if (Array.isArray(p.c)) { this.heard = p.c; this.check(); }

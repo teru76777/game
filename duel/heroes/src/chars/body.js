@@ -6,10 +6,10 @@ const SET = {
   F2: ['turn', 'heel', 'heel'], D2: ['tuck', 'drop', 'drop'],     // the second one of a string in the air
   F: { stand: ['knee', 'front', 'knee'], low: ['crouch', 'sweep', 'crouch'], air: ['tuck', 'airKick', 'airKick'] },
 };
-export function makeBody({ id, frames, scale, look, art, face, tumble, fidget }) {
+export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, show }) {
   const cache = {}, p = (name, extra) => ({ ...look[name], ...extra });
   return {
-    id, frames, scale, art, face, look: p,
+    id, frames, scale, art, face, show, look: p,
     // Head, body and legs as measured from each picture, so a stretched arm or leg can be hit too.
     hurt: q => frames[q.box ?? q.n].hurt,
     // Where a standing body begins at a given height. Ranges are quoted against this.

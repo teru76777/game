@@ -45,6 +45,8 @@ export const lee = {
     '236K2': { label: '騰空三連踢 第二腳', range: 215, step: 40, damage: 40, startup: 0.12, active: 0.08, recovery: 0.24, to: 165, block: 0.24, chip: 0.2, push: 14, freeze: 10, fling: 26, flingTime: 0.85, lift: 130, level: 'mid', height: [20, 260], look: ['turn', 'flat'], trail: [150, 130, 380, -0.3], auto: '236K3', gap: 0.07, air: true, hitRecovery: 0.3 },
     '236K3': { label: '騰空三連踢 第三腳', range: 220, step: 40, damage: 55, startup: 0.15, active: 0.08, recovery: 0.24, to: 255, block: 0.24, chip: 0.2, push: 14, freeze: 14, fling: 40, flingTime: 1.05, lift: 150, level: 'mid', height: [20, 300], look: ['turn', 'heel'], trail: [160, 230, 430, -0.45], air: true, hitRecovery: 0.05 },
   },
+  // One-button specials on touch screens: f forward, b back, d down.
+  easy: { '': '236P', f: '236K', b: '214P', d: '22P', fd: '623P', bd: '214K' },
   data: {
     Q: { label: 'Q 氣波', cost: 1, range: 780, speed: 1300, startup: 0.25, damage: 70, stun: 0.3, chip: 0.5, mark: 3, height: 150 },
     Q2: { label: 'Q2 追擊', range: 870, speed: 1400, damage: 70, chip: 0.5, missingBonus: 1 },
@@ -52,7 +54,7 @@ export const lee = {
     E: { label: 'E 拍地', cost: 1, range: 320, relock: 1.2, fall: 2100, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
     R: { label: 'R 踢飛', cost: 2, range: 280, relock: 1.2, startup: 0.25, damage: 160, distance: 560, seconds: 0.8, bounce: 0.35, wallBack: 180, wallTime: 0.65, wallLift: 130 },
     A: { label: '必殺 ↓↘→↓↘→', cost: 2.5, range: 400, speed: 1800, startup: 0.12, damage: 40, chip: 0.5, blows: 6, blowDamage: 18, lastDamage: 92, distance: 520, recovery: 0.45 },
-    B: { label: '究極必殺 ↓↘→↓↙←', title: '踏空連環踢', cost: 5, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, pause: 24, blows: 22, blowDamage: 12, lastDamage: 206, top: 600, recovery: 0.55 },
+    B: { label: '究極必殺 ↓↘→↓↙←', title: '踏空連環踢', cost: 5, open: 94, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, pause: 24, blows: 22, blowDamage: 12, lastDamage: 206, top: 600, recovery: 0.55 },
   },
   skills: {
     Q: {
@@ -196,7 +198,7 @@ export const lee = {
       ready: f => f.y > 0 ? 'wait' : '',
       start(f, sim, a) {
         const d = lee.data.B; f.vx = 0; a.fixed = true; a.dir = f.face; a.safe = secs(d.startup) + 4; a.left = d.range; a.step = 'rush'; a.n = 0;
-        sim.freeze = Math.max(sim.freeze, 50); sim.emit('super', { i: f.i, big: d.title, count: d.blows + 2 });
+        sim.freeze = Math.max(sim.freeze, d.open); sim.emit('super', { i: f.i, big: d.title, count: d.blows + 2 });
       },
       // Send the target off towards side p. One flight = he watches it go, vanishes, and is there first.
       fly(f, sim, a, t) {
@@ -261,7 +263,7 @@ export const lee = {
   },
   // Shown after an attack that has no recovery. Only a picture: the player can already act.
   afterPose: { Q: 'palm', R: 'high', Q2: 'flat', Q2low: 'sweep', G: 'palm' },
-  pose(f, a, p) {
+  pose(f, a, p, sim) {
     const d = lee.data;
     if (a.k === 'Q') return a.second ? p('flat') : p('charge');
     if (a.k === 'W') return p('leap');
@@ -269,7 +271,7 @@ export const lee = {
     if (a.k === 'E') return p(a.t < secs(d.E.startup) - 2 ? 'raise' : 'slam');
     if (a.k === 'R') { const u = a.t / secs(d.R.startup); return p(u < 0.3 ? 'knee' : u < 0.8 ? 'turn' : 'high'); }
     if (a.k === 'B') {
-      if (a.step === 'rush') return p(a.t < secs(d.B.startup) ? 'charge' : 'dash');
+      if (a.step === 'rush') return p(a.t <= 0 && sim.freeze ? sim.freeze > d.B.open * 0.73 ? 'raise' : 'knee' : a.t < 3 ? 'knee' : 'dash');
       if (a.step === 'rest') return p(f.y > 0 ? 'tuck' : 'low');
       if (a.step === 'ride') return p('stomp');
       const n = a.t - a.from, kick = KICKS[a.n % KICKS.length];

@@ -128,6 +128,12 @@ const edge = (m, a, b) => m.gap(a, b);
   for (const [name, seq] of [['必殺', '236236'], ['究極', '236214']]) { const [m, a, b] = setup(1000, 1140); tap(m, 'F'); until(m, () => b.hp < 1000); run(m, 10); let free = false, h = b.hp; const st = m.step.bind(m); m.step = i => { st(i); if (b.hp === h && !m.freeze && !b.stun && !b.knock) free = true; }; roll(m, seq, 'F', {}, 4); until(m, () => b.hp < h, 60); ok('腳打中後慢慢搓也接得到' + name, b.hp < h && !free, true); }
   const [m, a] = setup(600, 2000); run(m, 2, { r: 1 }); run(m, 3); run(m, 1, { r: 1 }); run(m, 1, { r: 1 }); const v0 = a.vx; run(m, 10, { r: 1 }); ok('跑步會加速到 680', a.vx === 680 && v0 < 520, true); run(m, 1); const v1 = a.vx; run(m, 10); ok('放開會滑一下才停', v1 > 300 && a.vx === 0, true);
 }
+{ // 0.12: one-button specials for touch screens
+  for (const [dir, k] of [[{}, '236P'], [{ r: 1 }, '236K'], [{ l: 1 }, '214P'], [{ d: 1 }, '22P'], [{ r: 1, d: 1 }, '623P'], [{ l: 1, d: 1 }, '214K']]) for (const flip of [0, 1]) { const [m, a] = flip ? setup(1500, 1100) : setup(1100, 1500), n = flip ? { d: dir.d, l: dir.r, r: dir.l } : dir; run(m, 4, n); run(m, 1, { ...n, S: 1 }); ok('手機招式 ' + (Object.keys(dir).join('') || '不推') + (flip ? '（面左）' : ''), a.act?.m, k); }
+  for (const k of ['A', 'B']) { const [m, a] = setup(1000, 1300); run(m, 1, { [k]: 1 }); ok('手機一鍵 ' + k, a.act?.k, k); const [n, b] = setup(1000, 1300, 1); run(n, 1, { [k]: 1 }); ok('能量不夠就不放 ' + k, b.act, null); }
+  { const [m, a, b] = setup(1000, 1150); run(m, 1, { d: 1, S: 1 }); until(m, () => b.knock, 60); run(m, 6); run(m, 1, { S: 1 }); until(m, () => a.act?.k === 'chase', 30); ok('手機招式會變追上去', a.act?.k, 'chase'); until(m, () => !a.act, 60); run(m, 1, { S: 1 }); ok('空中招式是俯衝踢', a.act?.k, 'dive'); }
+  { const [m, a] = setup(1000, 1300); run(m, 1, { B: 1 }); ok('究極開場停 1.5 秒左右', m.freeze > 80 && m.freeze <= 100, true); }
+}
 { // the wall gives an R back, a counter holds longer
   const w = STAGE.width; let [m, a, b] = setup(w - 500, w - 350); tap(m, 'R'); until(m, () => m.events.some(e => e.type === 'wall'), 120); ok('R 踢到牆會彈回來', b.knock?.dir, -1); until(m, () => b.down); ok('彈回後不會飛過頭', b.x > a.x + 60 && b.x < w - 150, true);
   [m, a, b] = setup(1000, 1200); tap(m, 'R'); until(m, () => b.down); ok('沒碰到牆照樣退 560', b.x, 1760, 2);

@@ -3,6 +3,7 @@ import { STAGE, RULES, secs, clamp } from '../core/const.js';
 import { play } from './sfx.js';
 import { duck, hurry } from './music.js';
 import { arrows, digit } from '../core/motion.js';
+import { opening, lens, backdrop, actor, front, title, SNAP, IGNITE } from './opening.js';
 export const W = 1280, H = 720, GY = 622;
 const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', B: '#ffe066', B2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0' };
 export const skillColor = SKILL;
@@ -18,12 +19,12 @@ const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
 
 export class View {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.cut = null; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.spring = [null, null]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.me = 0; this.act1 = 0; this.cine = false; this.touch = false; this.bars = 0; this.hush = null; this.blink = [0, 0]; this.motes = Array.from({ length: 30 }, () => ({ x: rnd(W), y: rnd(H), s: 1 + rnd(2.4), v: 6 + rnd(20), w: rnd(TAU), c: Math.random() < 0.6 ? '#ffb469' : '#7fd8ff' })); this.hitAt = [-9, -9]; this.spring = [null, null]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
     this.show = { boxes: false, ranges: true }; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    await Promise.all([...new Set(models.flatMap(m => m.art)), 'night', 'fx-1', 'fx-2'].map(k => get(k, 'assets/' + k + '.webp')));
+    await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2'].map(k => get(k, 'assets/' + k + '.webp')));
     this.cell = {};
     const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
     for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
@@ -60,7 +61,7 @@ export class View {
         case 'grab': play('land'); this.kick(3); this.add({ k: 'ring', x: e.x, y: 170, r: 90, col: SKILL.G, life: 0.2 }); break;
         case 'escape': play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
         case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.glow('guard', e.x, e.y, e.dmg ? 330 : 270, 0.26, { dir: -e.dir, grow: 0.12 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
-        case 'super': play('super'); duck(e.big ? 1.6 : 0.8, 0.2); if (e.big) { play('go'); this.cut = { i: e.i, dir: f.face, title: e.big, count: e.count, t: this.t }; } this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
+        case 'super': play('super'); duck(e.big ? 1.6 : 0.8, 0.2); if (e.big) { this.big = e; this.act1 = 0; break; } this.kick(5); this.dim = 1; this.glow('aura', f.x, f.y, 760, 0.8, { grow: 0.35, back: 1 }); this.glow('light', f.x, f.y + 130, 620, 0.4, { grow: 0.6, back: 1 }); break;
         case 'shoot': play('shoot'); break;
         case 'slam': play('slam'); this.kick(9); this.add({ k: 'slam', x: e.x, r: e.r, life: 0.6 }); for (let i = 0; i < 16; i++) this.add({ k: 'rock', x: e.x + spread(e.r * 1.9), y: 2, vx: spread(260), vy: 180 + rnd(430), s: 2 + rnd(5), life: 0.5 + rnd(0.35) }); break;
         case 'fizzle': this.add({ k: 'ring', x: e.x, y: e.y, r: 60, col: SKILL.Q, life: 0.22 }); break;
@@ -122,49 +123,34 @@ export class View {
     this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + (show >= 0 ? 150 : 80), 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
     if (opt.quiet) { this.cam.z = 1; this.cam.x = pos[0].x - 265; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
+    // During the opening of the big super another camera takes over; the ordinary one waits where it was.
+    const o = opening(sim), look = o && sim.def(o.f).model.show, own = this.cam, cine = look && lens(o, look, W, GY), op = cine ? cine.w : 0; this.cine = op > 0.5;
+    if (cine) { this.cam = { x: lerp(own.x, cine.x, op), y: lerp(own.y, cine.y, op), z: lerp(own.z, cine.z, op) }; const n = o.u >= IGNITE ? 2 : o.u >= SNAP ? 1 : 0; if (n > this.act1 && dt) { play(n > 1 ? 'ignite' : 'stance'); this.kick(n > 1 ? 9 : 14); } this.act1 = Math.max(n, dt ? this.act1 : 0); if (n === 2 && !this.calm) this.shake = Math.max(this.shake, 2.4); }
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
     const p = this.zap, near = p ? 1 + p.k * Math.max(0, 1 - (this.t - p.t) / 0.22) : 1; if (near > 1.001) { const X = this.sx(p.x), Y = this.sy(p.y); c.translate(X, Y); c.scale(near, near); if (p.a) c.rotate(p.a * Math.max(0, 1 - (this.t - p.t) / 0.22)); c.translate(-X, -Y); }
-    this.stage(); if (this.show.ranges && sim.opt.training && !opt.quiet) this.ranges(sim, pos[0].x);
+    this.stage(); if (!cine && this.show.ranges && sim.opt.training && !opt.quiet) this.ranges(sim, pos[0].x);
     const busy = sim.f.some(f => 'AB'.includes(f.act?.k ?? '-') && f.act.step !== 'rest'), grand = sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rest'); this.bars += ((grand ? 1 : 0) - this.bars) * (1 - Math.exp(-dt * 10)); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
     if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${0.72 * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
     const h = this.hush, dark = h ? h.k * Math.max(0, 1 - (this.t - h.t) / 0.3) : 0; if (dark > 0.01) { c.fillStyle = `rgba(5,4,16,${dark})`; c.fillRect(-60, -60, W + 120, H + 120); }
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.42 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
     this.effects(dt, true); sim.f.forEach((f, i) => this.trails(sim, f, pos[i], 1));
-    for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
+    if (cine) { this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); backdrop(this, o, op); actor(this, o, look, pos[o.f.i]); front(this, o, look, pos[o.f.i], cine.h); }
+    else for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
     for (const s of sim.shots) if (!s.gone) this.wave(lerp(s.px, s.x, u), s.y, s.dir);
-    this.effects(dt);
+    if (!cine) this.effects(dt);
     this.hint(sim, pos);
     if (this.show.boxes) this.boxes(sim);
     c.restore();
-    if (this.bars > 0.01) { c.fillStyle = '#04050c'; c.fillRect(0, H - 54 * this.bars, W, 54); }
-    if (!opt.quiet) this.hud(sim, dt, opt);
-    if (this.cut) this.cutIn(sim);
-  }
-  // The opening of a full-bar super: a slanted band with the fighter close up and in motion, and the name of the move.
-  cutIn(sim) {
-    const k = this.cut, u = (this.t - k.t) / 0.86; if (u >= 1) { this.cut = null; return; }
-    const c = this.c, m = sim.def(sim.f[k.i]).model, twin = k.i && sim.def(sim.f[0]).model === m ? 1 : 0, im = this.img[m.art[twin]], ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-    const enter = this.calm ? 1 : ease(u / 0.2), leave = this.calm ? 0 : ease((u - 0.8) / 0.2), a = enter * (1 - leave), warm = !k.i, hot = warm ? '#ff8b3a' : '#4fc3ff', pale = warm ? '#ffe7b0' : '#dff5ff';
-    const show = (name, x, y, size, turn = 0) => { const p = m.look(name), fr = m.frames[p.n], [ax, ay, w, h] = fr.r, s = size / m.scale; c.save(); c.translate(x, y); c.rotate((p.tilt || 0) + turn); c.scale(s * (p.flip ? -1 : 1), s); c.drawImage(im, ax, ay, w, h, -fr.o[0], -fr.o[1], w, h); c.restore(); };
-    c.save(); c.globalAlpha = 0.9 * a; c.fillStyle = '#04050d'; c.fillRect(0, 0, W, H); c.globalAlpha = a;
-    c.translate(W / 2, 330); c.scale(k.dir, 1); const h = 120 + 105 * enter; c.beginPath(); c.moveTo(-660, -h + 26); c.lineTo(660, -h - 26); c.lineTo(660, h - 26); c.lineTo(-660, h + 26); c.closePath(); c.save(); c.clip();
-    const g = c.createLinearGradient(-640, 0, 640, 0); for (const [o, col] of warm ? [[0, '#1a0709'], [0.45, '#7a2410'], [0.62, '#c2571a'], [1, '#2a0a10']] : [[0, '#050d1c'], [0.45, '#0e3e68'], [0.62, '#1f7fb0'], [1, '#081426']]) g.addColorStop(o, col); c.fillStyle = g; c.fillRect(-680, -270, 1360, 560);
-    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 34; i++) { const s = Math.sin(i * 91.7) * 43758.5, q = s - Math.floor(s), y = -250 + q * 510, v = ((q * 7.3 + i * 0.137 + u * (1.1 + q)) % 1) * 1700 - 850, L = 160 + 420 * q; c.strokeStyle = i % 4 ? hot + '55' : pale + '99'; c.lineWidth = 1 + 5 * ((q * 13) % 1); c.beginPath(); c.moveTo(v - L, y + L * 0.04); c.lineTo(v, y); c.stroke(); }
-    c.globalCompositeOperation = 'source-over'; const slide = this.calm ? 0 : -190 * (1 - enter) + 46 * (u - 0.5) + 240 * leave;
-    show('ready', -345 + slide * 0.7, 590, 2.95); show('heel', 250 + slide * 1.4, 262, 1.75, 0.02 * Math.sin(u * 5));
-    const f2 = c.createLinearGradient(0, 40, 0, 250); f2.addColorStop(0, '#00000000'); f2.addColorStop(1, '#05040cee'); c.fillStyle = f2; c.fillRect(-680, 40, 1360, 260); c.restore();
-    c.lineWidth = 5; c.strokeStyle = pale; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(-660, s * h + 26); c.lineTo(-660 + 1320 * enter, s * h + 26 - 52 * enter); c.stroke(); }
-    c.scale(k.dir, 1); c.textAlign = 'center'; const pop = 1 + 0.5 * Math.max(0, 1 - u / 0.16); c.translate(0, 118); c.rotate(-0.035); c.scale(pop, pop);
-    const word = (s, y, size, fill, edge) => { c.font = 'italic 900 ' + size + 'px ' + FONT; c.lineJoin = 'round'; c.lineWidth = edge; c.strokeStyle = '#0a0610'; c.strokeText(s, 0, y); c.fillStyle = fill; c.fillText(s, 0, y); };
-    const gold = c.createLinearGradient(0, -60, 0, 24); gold.addColorStop(0, '#fffdf0'); gold.addColorStop(0.55, pale); gold.addColorStop(1, hot);
-    word('究極必殺', -72, 30, pale, 7); word(k.title, 14, 92, gold, 16); word(k.count + ' 連擊', 62, 30, '#fff', 7); c.restore();
+    if (this.bars > 0.01) { c.fillStyle = '#04050c'; c.fillRect(0, H - 54 * this.bars, W, 54); if (op > 0.01) c.fillRect(0, 0, W, 54 * op); }
+    if (!opt.quiet && op < 0.5) this.hud(sim, dt, opt);
+    if (cine) { title(o, c, sim.def(o.f).data.B.title, sim.def(o.f).data.B.blows + 2); this.cam = own; }
   }
   // While a kicked-up target can still be chased, say so.
   hint(sim, pos) {
     const f = sim.f[this.me], t = sim.foe(f); if (sim.phase !== 'play' || f.y > 0 || f.stun || f.knock || !sim.chasable(t)) return;
-    const c = this.c, x = this.sx(pos[this.me].x), y = this.sy(pos[this.me].y + 330) + 6 * Math.sin(this.t * 14); c.save(); c.textAlign = 'center'; c.font = 'italic 900 34px ' + FONT; c.lineWidth = 8; c.strokeStyle = '#0a0d1a'; c.strokeText('↑ 追上去', x, y); c.fillStyle = '#ffd257'; c.fillText('↑ 追上去', x, y); c.restore();
+    const c = this.c, x = this.sx(pos[this.me].x), y = this.sy(pos[this.me].y + 330) + 6 * Math.sin(this.t * 14); c.save(); c.textAlign = 'center'; c.font = 'italic 900 34px ' + FONT; c.lineWidth = 8; c.strokeStyle = '#0a0d1a'; c.strokeText(this.touch ? '按招式 追上去' : '↑ 追上去', x, y); c.fillStyle = '#ffd257'; c.fillText(this.touch ? '按招式 追上去' : '↑ 追上去', x, y); c.restore();
   }
   stage() {
     const c = this.c, im = this.img.night, s = 1.1 + (this.cam.z - 0.9) * 0.24, h = 955 * s, w = h * im.width / im.height, spare = w - W, p = clamp(this.cam.x / STAGE.width, 0, 1);
@@ -279,7 +265,7 @@ export class View {
       if (!sim.opt.training) for (let n = 0; n < RULES.winsNeeded; n++) { c.fillStyle = n < sim.wins[i] ? '#ffd257' : '#ffffff2e'; c.beginPath(); c.arc(i ? x + 12 + n * 22 : x + w - 12 - n * 22, y + 40, 7, 0, TAU); c.fill(); }
     });
     c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px ' + FONT; if (sim.opt.training) { c.font = '700 14px ' + FONT; c.fillStyle = '#ffffffb0'; c.fillText('距離', W / 2, 34); c.fillStyle = '#fff'; c.font = '900 34px ' + FONT; c.fillText(Math.round(sim.gap(sim.f[0])), W / 2, 66); } else c.fillText(Math.ceil(sim.time / 60), W / 2, 62);
-    if (this.bars < 0.5) { this.keys(sim); if (sim.opt.training) this.trail(sim); }
+    if (this.bars < 0.5 && !this.touch) { this.keys(sim); if (sim.opt.training) this.trail(sim); }
     const k = this.comboSay; if (k && k.n > 1 && this.t - k.t < 1.4) { c.textAlign = k.i ? 'right' : 'left'; const x = k.i ? W - 40 : 40, a = clamp((1.4 - (this.t - k.t)) * 4, 0, 1), big = Math.round((46 + Math.min(k.n, 10) * 3) * (1 + 0.45 * Math.max(0, 1 - (this.t - k.t) / 0.13))); c.globalAlpha = a; c.font = 'italic 900 ' + big + 'px ' + FONT; c.lineWidth = 7; c.strokeStyle = '#0a0d1a'; c.strokeText(k.n + ' 連擊', x, 158); c.fillStyle = '#ffd257'; c.fillText(k.n + ' 連擊', x, 158); c.font = '800 20px ' + FONT; c.strokeText('共 ' + k.d, x, 184); c.fillStyle = '#fff'; c.fillText('共 ' + k.d, x, 184); c.globalAlpha = 1; }
     const v = this.shout; if (v && this.t - v.t < 0.9) { const u = (this.t - v.t) / 0.9, x = v.i ? W - 40 : 40, z = 1 + Math.max(0, 0.14 - u) * 6; c.save(); c.translate(x, 236); c.scale(z, z); c.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1; c.textAlign = v.i ? 'right' : 'left'; c.font = 'italic 900 44px ' + FONT; c.lineWidth = 9; c.strokeStyle = '#0a0d1a'; c.strokeText('破招！', 0, 0); c.fillStyle = '#ff6a55'; c.fillText('破招！', 0, 0); c.restore(); }
     if (this.note && this.t - this.note.t < 0.8) { c.textAlign = 'left'; c.globalAlpha = 1 - (this.t - this.note.t) / 0.8; c.fillStyle = '#ff9c8c'; c.font = '800 18px ' + FONT; c.fillText(this.note.s, 36, H - 128); c.globalAlpha = 1; }

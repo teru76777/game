@@ -1,5 +1,5 @@
 import { Match, noInput } from './core/sim.js';
-import { STAGE } from './core/const.js';
+import { STAGE, VERSION } from './core/const.js';
 import { lee, tangLee } from './chars/leesin.js';
 import { vayne } from './chars/vayne.js';
 import { Cpu, drills, levels } from './ai/cpu.js';
@@ -16,7 +16,7 @@ const held = new Set(), taps = new Set();
 let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = tangLee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
 
 function begin(kind) {
-  mode = kind; paused = false; held.clear(); taps.clear(); acc = 0; view.me = 0; $('pause').hidden = false; $('leave').textContent = '選單 Esc';
+  mode = kind; paused = false; held.clear(); taps.clear(); acc = 0; view.me = 0; $('pause').hidden = false; $('leave').textContent = plain('選單 Esc');
   view.last = [null, null]; view.ghosts = [];
   sim = new Match([lee, foeKit], { training: kind === 'practice', freeEnergy: kind === 'practice' && $('free').checked });
   cpu = new Cpu(1, level, 1 + Math.floor(Math.random() * 1e6));
@@ -26,7 +26,7 @@ function begin(kind) {
 function menu() { if (mode === 'net') quitNet(); mode = 'menu'; stopMusic(); view.me = 0; $('menu').hidden = false; $('lobby').hidden = true; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); scene(); $('goPractice').focus(); }
 // The menu shows the two who are about to fight.
 function scene() { view.last = [null, null]; view.ghosts = []; sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 880; b.x = b.px = 1165; }
-function label() { $('pause').textContent = paused ? '繼續 P' : '暫停 P'; }
+function label() { $('pause').textContent = plain(paused ? '繼續 P' : '暫停 P'); }
 function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
 function them() { if (mode === 'menu') return noInput(); if (mode === 'practice' && drill !== 'cpu') return drills[drill].go(sim); return cpu.think(sim); }
 
@@ -64,7 +64,7 @@ function frame(now) {
   const rate = slow && mode !== 'net' ? 0.3 : sim.phase === 'end' && sim.phaseT < 50 && view.say?.s === 'K.O.' ? 0.45 : 1;
   if (stepOnce) { stepOnce = false; tick(); acc = 0; } else if (!paused && mode !== 'over') { acc += dt * rate; let n = 0; while (acc >= 1 / 60 && n++ < 6) { tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
   view.draw(sim, paused ? 1 : Math.min(1, acc * 60), paused ? 0 : dt * rate, { quiet: mode === 'menu', foe: mode === 'cpu' ? '電腦 ' + levels[level] : mode === 'practice' ? drill === 'cpu' ? '電腦 ' + levels[level] : drills[drill].name : mode === 'net' ? '對手' + (room.rtt === null ? '' : '　延遲 ' + Math.round(room.rtt / 2) + ' ms') : '', wait: mode !== 'net' ? '' : session.torn ? '兩邊畫面不同步了，請重開一場' : session.stuck > 30 ? '等待對手的訊號…' : '' });
-  if (mode === 'net' && !$('over').hidden && room.asked && !$('again').disabled) $('again').textContent = '對手想再打一場';
+  buttons(); if (mode === 'net' && !$('over').hidden && room.asked && !$('again').disabled) $('again').textContent = '對手想再打一場';
 }
 
 addEventListener('keydown', e => {
@@ -92,7 +92,7 @@ $('pause').onclick = () => { paused = !paused; label(); $('stage').focus(); };
 $('mute').onclick = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音效 開' : '音效 關'; $('stage').focus(); };
 const tune = () => { $('music').textContent = music.on ? '音樂 開' : '音樂 關'; }; tune();
 $('music').onclick = () => { wake(); toggleMusic(); tune(); $('stage').focus(); };
-$('open').onclick = () => { const shut = document.body.classList.toggle('shut'); document.body.classList.toggle('wide', !shut); $('open').textContent = shut ? '數值 N' : '收起 N'; $('stage').focus(); };
+$('open').onclick = () => { const shut = document.body.classList.toggle('shut'); document.body.classList.toggle('wide', !shut); $('open').textContent = plain(shut ? '數值 N' : '收起 N'); $('stage').focus(); };
 $('boxes').onchange = e => { view.show.boxes = e.target.checked; $('stage').focus(); }; $('ranges').onchange = e => { view.show.ranges = e.target.checked; $('stage').focus(); };
 $('free').onchange = e => { sim.opt.freeEnergy = e.target.checked; $('stage').focus(); }; $('slow').onchange = e => { slow = e.target.checked; $('stage').focus(); };
 $('place').onclick = () => { begin('practice'); $('gapSet').onchange({ target: $('gapSet') }); };
@@ -103,9 +103,26 @@ const foes = [[tangLee, '堂堂（借用李星技能）'], [lee, '小九（同�
 for (const [k, name] of foes) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', k === foeKit); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); scene(); }; $('foe').append(b); }
 $('copy').onclick = async () => { const t = tuner.text(); try { await navigator.clipboard.writeText(t); $('copy').textContent = '已複製'; } catch { $('dump').hidden = false; $('dump').value = t; $('dump').select(); } setTimeout(() => { $('copy').textContent = '複製全部數值'; }, 1500); };
 $('reset').onclick = () => tuner.reset();
-document.querySelectorAll('[data-key]').forEach(b => { const k = b.dataset.key, up = () => held.delete(k); b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); held.add(k); taps.add(k); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
+// ---- touch: a stick and buttons that need no motions ----
+function touchOn() { if (document.body.classList.contains('touch')) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('open').textContent = '數值 N'; $('ranges').checked = view.show.ranges = false; for (const id of ['pause', 'open', 'leave']) $(id).textContent = plain($(id).textContent); }
+const plain = s => document.body.classList.contains('touch') ? s.replace(/ (Esc|[A-Z])$/, '') : s;
+if (matchMedia('(pointer:coarse)').matches) touchOn(); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
+document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.key], up = () => { ks.forEach(k => held.delete(k)); b.classList.remove('on'); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} ks.forEach(k => { held.add(k); taps.add(k); }); b.classList.add('on'); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
+{ // eight directions; sideways gets a little more room than the diagonals, so walking does not turn into crouching
+  const pad = $('stick'), knob = pad.querySelector('i'); let id = null;
+  const set = dirs => { for (const k of 'lrud') { if (dirs.includes(k)) { if (!held.has(k)) { held.add(k); taps.add(k); } } else held.delete(k); } };
+  const at = e => { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left) / R - 1, y = (e.clientY - r.top) / R - 1; const d = Math.hypot(x, y), a = Math.atan2(-y, x) * 180 / Math.PI, s = Math.min(1, 0.72 / (d || 1)); knob.style.transform = `translate(${x * s * R * 0.72}px,${y * s * R * 0.72}px)`; if (d < 0.26) return set(''); const v = Math.abs(a), side = v < 30 ? 'r' : v > 150 ? 'l' : v < 62 ? 'r' : v > 118 ? 'l' : '', tall = v < 30 || v > 150 ? '' : a > 0 ? 'u' : 'd'; set(side + tall); };
+  const off = e => { if (e.pointerId !== id) return; id = null; set(''); knob.style.transform = ''; pad.classList.remove('on'); };
+  pad.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} pad.classList.add('on'); wake(); at(e); }; pad.onpointermove = e => { if (e.pointerId === id) at(e); }; pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = off; pad.oncontextmenu = e => e.preventDefault();
+}
+// The buttons say what they would do now, and go dim when they cannot.
+const slots = [...document.querySelectorAll('#acts [data-key]')].map(b => [b.dataset.key, b, b.querySelector('small')]);
+function buttons() {
+  if (!view.touch || mode === 'menu') return; if (document.body.classList.contains('cine') !== view.cine) document.body.classList.toggle('cine', view.cine); const f = sim.f[view.me], kit = sim.def(f);
+  for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if (k === 'Q') { const n = sim.foe(f).status.mark?.by === f.i ? '追擊' : '氣波'; if (t.textContent !== n) t.textContent = n; } }
+}
 
-tuner = new Tuner($('numbers'), lee);
+$('ver').textContent = VERSION; tuner = new Tuner($('numbers'), lee);
 scene();
 view.load([lee.model, tangLee.model]).then(() => { $('loading').hidden = true; menu(); if (/^#\d{6}$/.test(location.hash)) { lobby('有人邀你對打，選好角色後按「加入」。'); $('pin').value = location.hash.slice(1); $('join').focus(); } requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '圖片載入失敗，請重新整理。' + e.message; });
 window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) level = o.level; } };

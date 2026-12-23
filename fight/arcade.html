@@ -480,7 +480,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.4</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.5</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -755,7 +755,8 @@ const skillSlot=k=>({Skill0:[0,9],Skill1:[1,9],Super0:[0,10],Super1:[1,10],Ultim
 // Three facing-relative rolls, in order. Down has to be visited three
 // times; the corner and the flat part of one sweep count as one side.
 // A press always checks the history at button-down, never later movement.
-const waferTitle='晶鎧・撼天拳';
+const waferTitle='哲嘉能乎';
+const waferWardHint='蓄力時前兩擊減傷 50% 且不中斷，第三擊破甲。超必殺或究極必殺命中即破甲。';
 const ultimateById=[null,'wafer','date','catCross'];
 function catCrossReady(p,at=tick){
  const h=p?.hist;
@@ -849,10 +850,10 @@ function drawGuide(){
   return '<section class="'+(['blue','red','gold','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。':'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力。':'');
+  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平同時按住輕腳和重腳蓄力，放開任一鍵或蓄滿兩秒出拳。':'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平同時按住輕腳和重腳蓄力，放開任一鍵或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1782,7 +1783,7 @@ function begin(a,b,q){
  if(k==='grab')a.act.reverse=q.dir<0;
  const act=a.act;
  if(k==='wafer'){
-   act.charge=0;act.level=1;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
+   act.charge=0;act.level=1;act.armorLeft=3;a.armorBreak=null;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
    a.vx=0;a.run=false
  }
  if(k==='date'){act.duet=true;a.vx=0;act.enhanced=false}
@@ -1816,6 +1817,36 @@ function begin(a,b,q){
  if(air&&id===2&&k==='high')label(a,'空中落踵');
  if(route>1&&!classic)label(a,finalKick?style.finish:style.chain+'・'+route);
  if(finalKick&&classic)label(a,idKick[a.id]);if(!superMove)beep('swing',a.x,a.f);return true
+}
+// Only the held charge is armoured. The action is replicated to spectators,
+// whereas the physical keys and chord are local to the simulation owner.
+function waferWard(m){
+ return m?.k==='wafer'&&m.t===m.pre-15&&!!m.key&&m.charge<120&&m.armorLeft>0
+}
+function breakWard(b,x,y,attack){
+ const m=b.act;
+ if(!waferWard(m))return;
+ m.armorLeft=0;
+ b.armorBreak={at:tick,f:b.f,superMove:!!attack.superMove,ultimate:!!attack.duet||attack.k==='wafer'||attack.k==='catCross'};
+ burst(x,y,'#c2f6ff',13,1.12,-b.f)
+}
+function strikeDamage(a,m,fin,counter,scaling,pursuit){
+ const boost=a.id===2&&a.tipsy>0;
+ return Math.max(1,Math.round((m.dmg+(fin?5:0))*(boost?1.25:1)*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)*(pursuit?.72:1)))
+}
+// impact has already consumed the hit and its multi-hit timer. An absorbed
+// strike cannot open a clean-hit cancel or change either fighter's position.
+function absorbWard(a,b,m,dir,x,y,dmg,heavy){
+ b.hp-=dmg;b.wait=25;
+ b.act.armorLeft--;b.act.armorAt=tick;
+ a.buff=false;
+ if(m.k!=='reversal')energy(a,dmg+(m.far?0:6));
+ energy(b,8);
+ recordContact(a,b,m,dir,x,y,false,heavy,true);
+ b.contact.armored=true;
+ burst(x,y,'#82f9ff',8,.83,dir);
+ beep('guard',x,dir);
+ shake=Math.max(shake,heavy?2.7:1.35);stop=Math.max(stop,heavy?5:3);
 }
 function impact(a,b,m,dir,px,py){
  // A launcher exposes one direct-contact pursuit. Projectiles and supers
@@ -1857,8 +1888,19 @@ function impact(a,b,m,dir,px,py){
    if(m.k==='ultra'){m.blocked=true;m.t=m.pre+m.active}
    return true
  }
+ let armorLoss=0;
+ if(waferWard(b.act)){
+   if(m.superMove||b.act.armorLeft===1)breakWard(b,px,py,m);
+   else{
+     armorLoss=Math.max(1,Math.round(strikeDamage(a,m,fin,false,1,false)*.5));
+     if(b.hp>armorLoss){
+       absorbWard(a,b,m,dir,px,py,armorLoss,heavy);return true
+     }
+     // A lethal hit still uses the reduced cost and the normal KO/training reset.
+   }
+ }
  m.clean=true;cancelChargedFan(b);
- let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||b.act&&(b.act.t<b.act.pre||b.act.t>=b.act.pre+b.act.active),combo=pursuit||b.stun>0&&a.ct>0&&!riposte;
+ let riposte=a.parried>0&&b.stun>0;a.parried=0;let counter=riposte||!armorLoss&&b.act&&(b.act.t<b.act.pre||b.act.t>=b.act.pre+b.act.active),combo=pursuit||b.stun>0&&a.ct>0&&!riposte;
  if(!m.ember&&m.superMove&&m.count===1)m.extension=!!combo;
  a.combo=combo&&(!m.ember||m.extension||m.count>1)?a.combo+1:1;a.ct=61;
  a.strikeStep=combo||m.route===1?m.route||0:0;a.strikeTick=tick;a.classic=m.classic;
@@ -1871,7 +1913,7 @@ function impact(a,b,m,dir,px,py){
  // rounding every one-damage beat back to one.
  const boost=a.id===2&&a.tipsy>0;
  // Fixed loss ignores MAX, counter bonuses, late strings and super finish bonus.
- const amount=m.duet?(fin?8:m.count%4===0?1:2):(m.k==='catCross'||m.k==='wafer')?m.dmg:m.ember?emberDamage(m,fin)+(boost?(fin?Math.round(emberDamage(m,fin)*.25):Number(m.count%4===0)):0):Math.max(1,Math.round((m.dmg+(fin?5:0))*(boost?1.25:1)*(a.max?1.23:1)*(a.buff?1.5:1)*(counter?1.25:1)*scaling*(m.attenuation??1)*(pursuit?.72:1)));
+ const amount=m.duet?(fin?8:m.count%4===0?1:2):(m.k==='catCross'||m.k==='wafer')?m.dmg:m.ember?emberDamage(m,fin)+(boost?(fin?Math.round(emberDamage(m,fin)*.25):Number(m.count%4===0)):0):armorLoss||strikeDamage(a,m,fin,counter,scaling,pursuit);
  // A clean cash hit on Kitty restores the scaled amount, once per hit.
  // Contact timing, guard, hitstun, meter and the super finisher are unchanged.
  const cash=a.id===0&&b.id===3&&(m.k==='wave'||m.k==='storm');
@@ -1940,6 +1982,8 @@ function impact(a,b,m,dir,px,py){
 // The reach check happens both on selection and at contact. Walking out,
  // jumping, rolling and wake-up protection all beat the grab before it locks.
 function canGrab(a,b){
+ // A close directional heavy remains a strike until the final shield pip.
+ if(waferWard(b.act)&&b.act.armorLeft>1)return false;
  return !b.y&&!b.fall&&!b.knock&&!b.stun&&!b.block&&!b.inv&&!b.wake&&!b.roll&&!b.back&&!b.caught&&b.hp>0&&
    (b.x-a.x)*a.f>0&&abs(a.x-b.x)<=data.grab[3]
 }
@@ -1948,6 +1992,7 @@ function clearThrowPad(i){
 }
 function catchThrow(a,b,m){
  if(!canGrab(a,b))return;
+ breakWard(b,b.x-a.f*36,410,m);
  const tech=b.act?.k==='grab'&&b.act.t<=b.act.pre;
  for(const f of [a,b]){
    f.vx=f.vy=f.walk=0;f.run=f.guard=f.crouch=false;f.act=null;f.ct=f.combo=0;clearThrowPad(f.i)
@@ -2072,6 +2117,7 @@ function emberContact(o,b){
  Object.assign(m,{lock:true,from:a.x,goal:clamp(b.x-f*Math.min(gap,emberReach[23]),93,1187),
    hold,approach,pace:0,next:approach,lift:b.y});
  a.inv=approach+2;a.vx=0;a.parried=0;
+ breakWard(b,x,y,m);
  b.act=null;b.vx=b.vy=b.jt=b.back=b.block=b.roll=0;b.f=-f;
  b.run=b.guard=b.crouch=b.airUsed=false;b.stun=approach+5;
  clearThrowPad(b.i);
@@ -9105,7 +9151,41 @@ function dieIntro(shot){
  }
  word('中 平   ／   究 極 必 殺',0,-63,25,'#ffdf8c','center',true,3);
  word(waferTitle,0,0,73,grad(0,-29,0,35,'#ffffff','#f0e1ff','#cd8dfd'),'center',true,7);
- word('按住蓄力　・　放開出拳',-8,68,21,'#ccfcfa','center',false,4);
+ word('按住蓄力　・　三擊破甲　・　放開出拳',-8,68,21,'#ccfcfa','center',false,4);
+ c.restore()
+}
+// Separate shield pips from the four charge tiers above them.
+function dieWardMeter(m){
+ const left=m.armorLeft,accent=left===1?'#ff9979':left===2?'#ffdf88':'#7ef5ff';
+ const age=tick-(m.armorAt??-99);
+ c.save();c.translate(-4,44);
+ poly(grad(-155,0,155,0,'#101b38ef','#0a132bf7','#1c1436e8'),-161,-17,157,-17,144,18,-174,18);
+ dieWire(accent,1.6,-161,-17,-174,18,144,18,157,-17);
+ word('護甲',-129,0,21,accent,'center',true,2);
+ for(let j=0;j<3;j++){
+   const x=-84+33*j,on=j<left;
+   c.save();c.translate(x,0);
+   if(!reduceMotion&&j===left&&age>=0&&age<12)glow(0,0,25-age,accent+'b0');
+   poly(on?grad(0,-11,0,12,'#f7ffff',accent,accent+'99'):'#232744',-11,-10,11,-10,10,3,0,11,-10,3);
+   dieWire(on?accent:'#696982',1.5,-11,-10,11,-10,10,3,0,11,-10,3,-11,-10);
+   if(on)poly('#14183c55',0,-8,9,-8,8,2,0,9);
+   c.restore()
+ }
+ word(left===1?'再一擊破甲':'減傷 50%',72,0,22,left===1?accent:'#eef7ff','center',false,3);
+ c.restore()
+}
+function dieWardBreak(a){
+ const r=a.armorBreak;
+ if(!r||a.act?.k==='wafer')return;
+ const age=tick-r.at;
+ if(age<0||age>42)return;
+ c.save();c.translate(640+r.f*303,165);
+ c.globalAlpha*=1-smooth((age-30)/12);
+ const w=reduceMotion?116:116+18*(1-smooth(age/9));
+ poly(grad(-w,0,w,0,'#33112800','#561025e6','#290e2ef2','#561025e6','#33112800'),-w,-21,w+14,-21,w,21,-w-14,21);
+ dieWire('#ff976e',2.3,-w+25,-21,w+5,-21);
+ dieWire('#ffd6a2',2.3,-w-5,21,w-25,21);
+ word(r.ultimate?'究極破甲':r.superMove?'超必破甲':'破 甲',0,-1,29,'#ffe6b3','center',true,4);
  c.restore()
 }
 function dieMeter(a,duo){
@@ -9125,6 +9205,7 @@ function dieMeter(a,duo){
   fill('#493364',left,11,66,6);
   fill(i===3?'#ffd668':rim,left,11,p*66,6)
  }
+ if(waferWard(m))dieWardMeter(m);
  if(hot)glow(136,14,28,'#ffda6794');c.restore()
 }
 function fight(delta=1000/60){
@@ -9320,7 +9401,10 @@ function fight(delta=1000/60){
  // cinematic matte. They stay fully legible even on the freeze frame.
  if(shot?.a.act?.k==='catCross')crossTitle(shot);
  if(shot?.a.act?.k==='wafer')dieIntro(shot);
- else if(!shot&&!ko)for(const smith of smiths)dieMeter(smith,smiths.length>1);
+ else if(!shot&&!ko){
+   for(const smith of smiths)dieMeter(smith,smiths.length>1);
+   for(const a of actors)if(a.armorBreak)dieWardBreak(a)
+ }
  if(shot?.a.id===2&&shot.a.act?.k==='date')duetIntro(shot);
  if(ko)hud();
  // Spread cold flame texture generation across live frames of the move.
@@ -10286,7 +10370,7 @@ function installTouch(){
    if(has){
      const heldHere=charging&&counts[i][11]>0;
      const low=a.meter<200&&!heldHere;
-     const label=heldHere?'蓄力中':low?'需兩格氣':['','撼天拳','曖昧助攻','十字踢'][a.id];
+     const label=heldHere?'蓄力中':low?'需兩格氣':['',waferTitle,'曖昧助攻','十字踢'][a.id];
      if(direct.lastElementChild.textContent!==label||direct.dataset.night!==['','wafer','date','cross'][a.id]){
        direct.lastElementChild.textContent=label;
        direct.setAttribute('aria-label','究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])]+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
@@ -10296,7 +10380,7 @@ function installTouch(){
      direct.classList.toggle('filling',heldHere);
      if(heldHere)direct.style.setProperty('--sweep',(a.act.charge*3)+'deg')
    }
-   const name=(el,text)=>{const cross=text==='足交・十字踢',wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=text===waferTitle?'撼天拳':cross?'十字踢':text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
+   const name=(el,text)=>{const cross=text==='足交・十字踢',wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?'十字踢':text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
    set('a',1,channel?'蓄力中':x*a.f<0&&!a.y&&!a.max?'爆氣':move(10),name);
    const kind=evade(a,x*a.f,y);

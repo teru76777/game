@@ -1,6 +1,6 @@
 // Computer player. It only sees the same state a person sees, a few ticks late, and answers with key presses.
 import { noInput } from '../core/sim.js';
-import { secs, MAP } from '../core/const.js';
+import { secs, right } from '../core/const.js';
 const LEVEL = [
   { name: '新手', react: 30, think: 28, guard: 0.15, dodge: 0.15, skill: 0.4, combo: 0.15 },
   { name: '標準', react: 20, think: 17, guard: 0.38, dodge: 0.4, skill: 0.62, combo: 0.5 },
@@ -45,18 +45,26 @@ export class Cpu {
 
     // ---- turning a hit into a combo
     const full = d.A && e >= d.A.cost;
-    if ((f.act?.soft && f.act.hit || f.act?.art && f.act.met) && f.act.m + f.act.at !== this.done) {
-      this.done = f.act.m + f.act.at; this.queue.length = 0;
+    const hitNow = f.act && (f.act.soft || f.act.k === 'E' ? f.act.hit : f.act.art && f.act.met);
+    if (hitNow && (f.act !== this.doneAct || f.act.m !== this.doneM)) {
+      this.doneAct = f.act; this.doneM = f.act.m; this.queue.length = 0;
+      const m = f.act.m || f.act.k, up = !!t.knock, spend = d.Q ? e : 0;
       if (this.chance(L.combo)) {
-        if (f.act.art) { if (f.act.m.startsWith('214P') && f.act.m !== '214P3') this.tap('D', 0, 6); else if (open && full) this.roll('A', f.face); else if (open && e >= 1 && d.Q && this.chance(0.55)) this.tap(this.chance(0.6) ? 'Q' : 'E', 0, 4); }
-        else if (f.act.k === 'D' && open) this.tap('F', 0, 1);
-        else if (f.act.stance === 'air') this.tap(this.chance(0.6) ? 'D' : 'F', 0, 4);
-        else if (open && d.Q) {
-          if (full && this.chance(0.7)) this.roll('A', f.face);
-          else if (this.chance(0.5)) this.roll(this.chance(0.6) ? '214P' : '236K', f.face);
-          else if (e >= d.R.cost + d.Q.cost && this.chance(0.45)) { this.tap('R', 0, 2); this.tap('Q', 0, 18); }
-          else if (e >= 1) this.tap(this.chance(0.5) ? 'E' : 'Q', 0, 2);
-        } else if (!open && this.chance(0.5)) this.start('hop', -to, 8);
+        if (m === '214P' || m === '214P2') this.tap('D', 0, 6);
+        else if (!open) { if (f.act.stance !== 'air' && this.chance(0.5)) this.start('hop', -to, 8); }
+        else if (f.act.stance === 'air') { if (this.chance(0.5)) this.tap(this.chance(0.6) ? 'D' : 'F', 0, 6); else this.roll('214P', f.face); }
+        else if (full && !up && this.chance(0.7)) this.roll('A', f.face);
+        else if (m === '214P3' || m === '236K2') { if (spend >= d.R?.cost && this.chance(0.3)) { this.tap('R', 0, 6); this.tap('Q', 0, 18); } else this.tap(gap < 190 && this.chance(0.5) ? 'D' : 'F', 0, 10); }
+        else if (m === '236P' || m === '214K' || m === 'E') { if (gap < N.F.range + 10) this.tap(gap < N.D.range - 20 && this.chance(0.5) ? 'D' : 'F', 0, 6); else if (gap < 400) this.roll(this.chance(0.5) ? '236P' : '236K', f.face); else if (spend >= 1) this.tap('Q', 0, 4); }
+        else if (m === 'D' || m === 'cD') this.tap('F', 0, 3);
+        else if (f.act.soft && up) { if (spend >= 1 && this.chance(0.35)) this.tap('Q', 0, 3); else this.roll(this.chance(0.6) ? '623P' : '236P', f.face); }
+        else if (f.act.soft && m !== 'cF') {
+          const r = this.rnd();
+          if (r < 0.3) this.roll('214P', f.face); else if (r < 0.5) this.roll('236P', f.face); else if (r < 0.68) this.roll('236K', f.face);
+          else if (spend >= 3 && r < 0.85) { this.tap('R', 0, 2); this.tap('Q', 0, 18); }
+          else if (spend >= 1) this.tap(this.chance(0.5) ? 'E' : 'Q', 0, 2);
+          else this.roll('623P', f.face);
+        } else if (spend >= 1) this.tap('Q', 0, 2);
       }
     }
     // ---- choosing what to do next
@@ -94,7 +102,7 @@ export class Cpu {
         else this.tap('DF', to);
       } else if (skill && e >= 2 && gap < d.Q.range * 0.9) this.tap('Q');
       else this.start(this.chance(0.75) ? 'run' : 'walk', to, 40);
-      if ((f.x < 170 || f.x > MAP - 170) && gap < 300 && this.chance(0.35)) { this.queue.length = 0; if (this.chance(0.5)) this.tap('DF', to); else this.start('jump', to, 40); }
+      if ((f.x < 170 || f.x > right() - 110) && gap < 300 && this.chance(0.35)) { this.queue.length = 0; if (this.chance(0.5)) this.tap('DF', to); else this.start('jump', to, 40); }
     }
     // ---- moving the hands
     const p = this.plan;

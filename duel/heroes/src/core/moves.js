@@ -1,5 +1,5 @@
 // Moves every fighter has. Their distances and times come from the fighter's own file (`moves`).
-import { secs } from './const.js';
+import { secs, inside } from './const.js';
 export const common = {
   // Punch and kick together. Goes through the opponent; only locked-on attacks catch it.
   roll: {
@@ -50,10 +50,10 @@ export const common = {
         t.want = null; t.stun = 0; sim.end(f); f.block = t.block = secs(0.25); t.slide = f.face * 900; f.slide = -f.face * 900; sim.emit('escape', { i: t.i, x: (f.x + t.x) / 2 });
         return;
       }
-      t.x = Math.max(60, Math.min(2440, f.x + f.face * 82));
+      t.x = inside(f.x + f.face * 82);
       if (n >= secs(d.hold)) {
-        if (a.dir !== f.face) { t.x = Math.max(60, Math.min(2440, f.x - f.face * 60)); f.face = a.dir; }
-        sim.hit(f, t, { kind: 'G', dmg: d.damage, scale: 1, level: 'none', freeze: 9, dir: a.dir, y: 160, knock: { distance: d.distance, seconds: 0.55, lift: 120 } });
+        if (a.dir !== f.face) { t.x = inside(f.x - f.face * 60); f.face = a.dir; }
+        sim.hit(f, t, { kind: 'G', dmg: d.damage, scale: 1, level: 'none', freeze: 12, dir: a.dir, y: 160, knock: { distance: d.distance, seconds: 0.5, lift: 120 } });
         f.after = { k: 'G', t: 16 }; f.block = secs(0.15); sim.end(f);
       }
     },

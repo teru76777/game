@@ -1,5 +1,6 @@
 // Motion moves (搓招). One routine runs them all; a character only lists numbers in `arts`.
 //   step: how far it carries you   rise / airtime / takeoff: a leap   safe: seconds nothing but lock-on attacks can touch you
+//   hitRecovery: the shorter rest after it connected, which is what makes a follow-up possible
 //   fling / flingTime / lift: knocks the target away   next: another press continues   auto: continues by itself
 import { secs } from './const.js';
 import { touchAny } from './boxes.js';
@@ -25,13 +26,13 @@ export const art = {
       if (touchAny(box, sim.hurtboxes(t))) {
         a.met = true; a.at = a.t;
         a.hit = sim.hit(f, t, {
-          kind: 'S', dmg: d.damage, chip: d.chip, stun: d.stun, block: d.block, level: d.level, push: d.push, freeze: d.freeze, wall: true, dir: f.face,
+          kind: 'S', move: a.m, dmg: d.damage, chip: d.chip, stun: d.stun, block: d.block, level: d.level, push: d.push, freeze: d.freeze, wall: true, dir: f.face,
           y: Math.min(box[3] - 20, Math.max(box[1] + 20, t.y + 170)), knock: d.fling ? { distance: d.fling, seconds: d.flingTime, lift: d.lift } : null,
         }) === 'hit';
       }
     }
     if (d.auto && a.met && a.t >= a.at + secs(d.gap)) { a.m = d.auto; art.begin(f, sim, a); return; }
     if (d.next && a.t >= s + 3 && f.want && (f.want.k === 'D' || f.want.k === a.k)) { f.want = null; a.m = d.next; art.begin(f, sim, a); return; }
-    if (a.t >= Math.max(e, d.rise ? secs(d.takeoff || 0) + secs(d.airtime) : 0) + secs(d.recovery)) { f.y = 0; sim.end(f); }
+    if (a.t >= Math.max(e, d.rise ? secs(d.takeoff || 0) + secs(d.airtime) : 0) + secs(a.hit ? d.hitRecovery ?? d.recovery : d.recovery)) { f.y = 0; sim.end(f); }
   },
 };

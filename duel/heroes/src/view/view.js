@@ -1,5 +1,5 @@
 // Everything on the canvas. Reads the match, never changes it.
-import { MAP, RULES, secs, clamp } from '../core/const.js';
+import { STAGE, RULES, secs, clamp } from '../core/const.js';
 import { play } from './sfx.js';
 import { arrows, digit } from '../core/motion.js';
 export const W = 1280, H = 720, GY = 548;
@@ -17,7 +17,7 @@ const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
 
 export class View {
   constructor(canvas) {
-    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: MAP / 2, z: 0.8, y: 0 }; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.cam = { x: STAGE.width / 2, z: 0.8, y: 0 }; this.zap = null; this.hitAt = [-9, -9]; this.fx = []; this.ghosts = []; this.shake = 0; this.t = 0; this.last = [null, null]; this.hpLag = [1, 1]; this.say = null; this.denyT = {}; this.img = {};
     this.show = { boxes: false, ranges: true }; this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
   async load(models) {
@@ -64,6 +64,8 @@ export class View {
         case 'shieldBreak': this.add({ k: 'ring', x: f.x, y: f.y + 140, r: 190, col: SKILL.W, life: 0.3 }); break;
         case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === 0) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛' }[e.why] || '' }; break;
         case 'hit': this.onHit(sim, e); break;
+        // Slammed into the edge of the stage.
+        case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 560, 0.4, { dir: -e.dir, back: 1 }); this.glow('heavy', e.x - e.dir * 24, e.y, 420, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
         case 'round': this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.hpLag = [1, 1]; break;
         case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); break;
         case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; if (e.how === 'ko') { play('ko'); this.kick(16); } break;
@@ -71,12 +73,16 @@ export class View {
     }
   }
   kick(n) { if (!this.calm) this.shake = Math.max(this.shake, n); }
+  // The picture jumps a little closer to where a heavy blow landed, then settles.
+  punch(x, y, k) { if (!this.calm) this.zap = { x, y, k, t: this.t }; }
   add(p) { if (this.fx.length < 260) this.fx.push({ age: 0, ...p }); }
   glow(name, x, y, size, life, o = {}) { this.add({ k: 'glow', name, x, y, size, life, dir: 1, rot: 0, alpha: 1, grow: 0.25, sy: 1, ...o }); }
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
     const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, S: 1.1, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
-    play({ A: 'F', A2: 'R', S: 'F', G: 'slam' }[e.kind] || e.kind); this.kick({ D: 2, F: 4, Q: 3, Q2: 8, E: 3, R: 15, A: 4, A2: 20, S: 6, G: 9 }[e.kind]);
+    play({ A: 'F', A2: 'R', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, S: 8, G: 10 }[e.kind]);
+    if (e.freeze >= 11) this.punch(e.x, e.y, e.freeze >= 16 ? 0.08 : 0.04);
+    if (e.counter) { play('counter'); this.kick(9); this.punch(e.x, e.y, 0.07); this.glow('heavy', e.x, e.y, 520, 0.34, { rot: rnd(TAU) }); this.add({ k: 'ring', x: e.x, y: e.y, r: 230, col: '#ff5a4d', life: 0.32 }); this.shout = { i: e.i, t: this.t }; }
     const turn = { rot: rnd(TAU) }, d = { dir: e.dir };
     ({
       D: () => this.glow('light', e.x, e.y, 330, 0.2, turn), F: () => this.glow('heavy', e.x, e.y, 270, 0.22, turn), Q: () => this.glow('light', e.x, e.y, 420, 0.26, turn), E: () => this.glow('light', e.x, e.y, 260, 0.2, turn),
@@ -85,7 +91,7 @@ export class View {
       A: () => this.glow(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 360, 0.3, { ...turn, back: 1 }); this.glow('light', e.x, e.y, 360, 0.2, turn); }, G: () => { this.glow('heavy', e.x, e.y, 300, 0.24, turn); },
       A2: () => { this.glow('blast', e.x + e.dir * 230, e.y, 980, 0.62, { ...d, back: 1 }); this.glow('aura', e.x, 0, 760, 0.7, { back: 1, alpha: 0.8 }); this.glow('light', e.x, e.y, 700, 0.3, turn); this.glow('arc', e.x + e.dir * 80, e.y + 40, 540, 0.34, { ...d, rot: -0.1, alpha: 0.85 }); },
     })[e.kind]?.();
-    for (let i = 0; i < 6 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
+    for (let i = 0; i < 9 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
     this.add({ k: 'num', x: e.x + spread(36), y: e.y + 120, s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
     if (e.heal) this.add({ k: 'num', x: sim.f[e.i].x, y: 330, s: '+' + e.heal, heal: true, big: 0.7, life: 0.8 });
     if (e.i === 0 || e.combo > 1) this.comboSay = { i: e.i, n: e.combo, d: sim.f[e.i].comboDmg, t: this.t };
@@ -95,17 +101,18 @@ export class View {
   draw(sim, u, dt, opt = {}) {
     const c = this.c; this.resize(); this.t += dt; this.sim = sim;
     const pos = sim.f.map(f => ({ x: lerp(f.px, f.x, u), y: lerp(f.py, f.y, u) }));
-    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, wantZ = clamp((W - side) / (far + 640), 0.44, 0.94), z0 = this.cam.z;
+    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 460), 660 / (top + 310)), 0.42, STAGE.zoom), z0 = this.cam.z;
     const ease = 1 - Math.exp(-dt * 7);
     this.cam.z += (wantZ - z0) * ease;
     const half = (W / 2) / this.cam.z, mid = (pos[0].x + pos[1].x) / 2 + side / 2 / this.cam.z;
-    const lim = MAP + 160 + side / this.cam.z, lo = half - 160, hi = lim - half;
+    const lim = STAGE.width + 160 + side / this.cam.z, lo = half - 160, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
-    this.cam.y += (clamp((Math.max(pos[0].y, pos[1].y) + 290) * this.cam.z - 430, 0, 90) - this.cam.y) * ease;
+    this.cam.y += (clamp((top + 300) * this.cam.z - 450, 0, 130) - this.cam.y) * ease;
     if (opt.quiet) { this.cam.z = 0.9; this.cam.x = pos[0].x - 240; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
+    const p = this.zap, near = p ? 1 + p.k * Math.max(0, 1 - (this.t - p.t) / 0.22) : 1; if (near > 1.001) { const X = this.sx(p.x), Y = this.sy(p.y); c.translate(X, Y); c.scale(near, near); c.translate(-X, -Y); }
     this.stage(); if (this.show.ranges && sim.opt.training && !opt.quiet) this.ranges(sim, pos[0].x);
     const busy = sim.f.some(f => f.act?.k === 'A' && f.act.step !== 'rest'); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
     if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${0.72 * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
@@ -119,13 +126,13 @@ export class View {
     c.restore(); if (!opt.quiet) this.hud(sim, dt, opt);
   }
   stage() {
-    const c = this.c, im = this.img.night, s = 1.03 + (this.cam.z - 0.44) * 0.16, h = 955 * s, w = h * im.width / im.height, spare = w - W, p = clamp((this.cam.x) / MAP, 0, 1);
+    const c = this.c, im = this.img.night, s = 1.03 + (this.cam.z - 0.44) * 0.16, h = 955 * s, w = h * im.width / im.height, spare = w - W, p = clamp(this.cam.x / STAGE.width, 0, 1);
     c.drawImage(im, -spare * (0.12 + p * 0.76), GY + this.cam.y * 0.5 - h * 0.82, w, h);
     const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#060a1ad8'); g.addColorStop(0.3, '#0a102866'); g.addColorStop(0.7, '#0a102850'); g.addColorStop(1, '#05070fee'); c.fillStyle = g; c.fillRect(0, 0, W, H);
     // The floor carries a ruler: a tick every 100, a number every 500.
     const y = this.sy(0) + 6; c.lineWidth = 1; c.textAlign = 'center'; c.font = '600 12px ' + FONT;
-    for (let x = 0; x <= MAP; x += 100) { const X = this.sx(x), big = x % 500 === 0; if (X < -40 || X > W + 40) continue; c.strokeStyle = big ? '#ffffff66' : '#ffffff26'; c.beginPath(); c.moveTo(X, y); c.lineTo(X + (X - W / 2) * 0.03, y + (big ? 14 : 7)); c.stroke(); if (big) { c.fillStyle = '#ffffff80'; c.fillText(x, X + (X - W / 2) * 0.05, y + 28); } }
-    for (const x of [0, MAP]) { const X = this.sx(x), dir = x ? 1 : -1, g2 = c.createLinearGradient(X, 0, X - dir * 60, 0); g2.addColorStop(0, '#7fb6ff55'); g2.addColorStop(1, '#7fb6ff00'); c.fillStyle = '#04060ccc'; c.fillRect(dir > 0 ? X : X - 900, 0, 900, H); c.fillStyle = g2; c.fillRect(dir > 0 ? X - 60 : X, 120, 60, this.sy(0) - 120); }
+    for (let x = 0; x <= STAGE.width; x += 100) { const X = this.sx(x), big = x % 500 === 0; if (X < -40 || X > W + 40) continue; c.strokeStyle = big ? '#ffffff66' : '#ffffff26'; c.beginPath(); c.moveTo(X, y); c.lineTo(X + (X - W / 2) * 0.03, y + (big ? 14 : 7)); c.stroke(); if (big) { c.fillStyle = '#ffffff80'; c.fillText(x, X + (X - W / 2) * 0.05, y + 28); } }
+    for (const x of [0, STAGE.width]) { const X = this.sx(x), dir = x ? 1 : -1, g2 = c.createLinearGradient(X, 0, X - dir * 60, 0); g2.addColorStop(0, '#7fb6ff55'); g2.addColorStop(1, '#7fb6ff00'); c.fillStyle = '#04060ccc'; c.fillRect(dir > 0 ? X : X - 900, 0, 900, H); c.fillStyle = g2; c.fillRect(dir > 0 ? X - 60 : X, 120, 60, this.sy(0) - 120); }
   }
   sprite(p, x, y, face, i, alpha = 1, sil = false) {
     const c = this.c, m = this.sim.def(this.sim.f[i]).model, twin = i && this.sim.def(this.sim.f[0]).model === m ? 1 : 0, fr = m.frames[p.n], z = this.cam.z / m.scale, im = sil ? this.sil[m.id + i] : this.img[m.art[twin]], q = sil ? 0.5 : 1, pivot = p.tilt ? (p.pivot || 125) * m.scale : 0;
@@ -147,9 +154,9 @@ export class View {
     if (N.was && age < 1 && !this.calm) this.sprite(N.was, p.x, p.y, f.face, f.i, 0.4 * (1 - age));
     const a = f.act, go = a && (a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'A' && a.step === 'rush' && a.t >= 8 ? 'rushA' : '');
     if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 640 : 520, { dir: f.face, alpha: 0.85, sy: go === 'rush' ? 0.75 : 1 });
-    const jitter = f.flinch > 4 && sim.freeze ? spread(9) : 0;
+    const jitter = f.flinch > 4 && sim.freeze ? spread(6 + sim.freeze) : 0, flash = 1 - (this.t - this.hitAt[f.i]) / 0.09;
     this.sprite(pose, p.x + jitter, p.y, f.face, f.i);
-    if (f.flinch > 6) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.5, true);
+    if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.75 * flash, true);
     const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0;
     if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light('arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: 1 - n / 13 }); }
     if (f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }
@@ -212,7 +219,8 @@ export class View {
     });
     c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px ' + FONT; if (sim.opt.training) { c.font = '700 14px ' + FONT; c.fillStyle = '#ffffffb0'; c.fillText('距離', W / 2, 34); c.fillStyle = '#fff'; c.font = '900 34px ' + FONT; c.fillText(Math.round(sim.gap(sim.f[0])), W / 2, 66); } else c.fillText(Math.ceil(sim.time / 60), W / 2, 62);
     this.keys(sim); if (sim.opt.training) this.trail(sim);
-    const k = this.comboSay; if (k && k.n > 1 && this.t - k.t < 1.4) { c.textAlign = k.i ? 'right' : 'left'; const x = k.i ? W - 40 : 40, a = clamp((1.4 - (this.t - k.t)) * 4, 0, 1); c.globalAlpha = a; c.font = 'italic 900 46px ' + FONT; c.lineWidth = 7; c.strokeStyle = '#0a0d1a'; c.strokeText(k.n + ' 連擊', x, 158); c.fillStyle = '#ffd257'; c.fillText(k.n + ' 連擊', x, 158); c.font = '800 20px ' + FONT; c.strokeText('共 ' + k.d, x, 184); c.fillStyle = '#fff'; c.fillText('共 ' + k.d, x, 184); c.globalAlpha = 1; }
+    const k = this.comboSay; if (k && k.n > 1 && this.t - k.t < 1.4) { c.textAlign = k.i ? 'right' : 'left'; const x = k.i ? W - 40 : 40, a = clamp((1.4 - (this.t - k.t)) * 4, 0, 1), big = Math.round((46 + Math.min(k.n, 10) * 3) * (1 + 0.45 * Math.max(0, 1 - (this.t - k.t) / 0.13))); c.globalAlpha = a; c.font = 'italic 900 ' + big + 'px ' + FONT; c.lineWidth = 7; c.strokeStyle = '#0a0d1a'; c.strokeText(k.n + ' 連擊', x, 158); c.fillStyle = '#ffd257'; c.fillText(k.n + ' 連擊', x, 158); c.font = '800 20px ' + FONT; c.strokeText('共 ' + k.d, x, 184); c.fillStyle = '#fff'; c.fillText('共 ' + k.d, x, 184); c.globalAlpha = 1; }
+    const v = this.shout; if (v && this.t - v.t < 0.9) { const u = (this.t - v.t) / 0.9, x = v.i ? W - 40 : 40, z = 1 + Math.max(0, 0.14 - u) * 6; c.save(); c.translate(x, 236); c.scale(z, z); c.globalAlpha = u > 0.75 ? (1 - u) * 4 : 1; c.textAlign = v.i ? 'right' : 'left'; c.font = 'italic 900 44px ' + FONT; c.lineWidth = 9; c.strokeStyle = '#0a0d1a'; c.strokeText('破招！', 0, 0); c.fillStyle = '#ff6a55'; c.fillText('破招！', 0, 0); c.restore(); }
     if (this.note && this.t - this.note.t < 0.8) { c.textAlign = 'left'; c.globalAlpha = 1 - (this.t - this.note.t) / 0.8; c.fillStyle = '#ff9c8c'; c.font = '800 18px ' + FONT; c.fillText(this.note.s, 36, H - 128); c.globalAlpha = 1; }
     const s = this.say; if (s && s.s && this.t - s.t < s.d) { const u = (this.t - s.t) / s.d, z = 1 + Math.max(0, 0.12 - u) * 8; c.save(); c.translate(W / 2, 300); c.scale(z, z); c.globalAlpha = u > 0.8 ? (1 - u) * 5 : 1; c.textAlign = 'center'; c.font = 'italic 900 96px ' + FONT; c.lineWidth = 14; c.strokeStyle = '#0a0d1a'; c.strokeText(s.s, 0, 0); c.fillStyle = '#ffd257'; c.fillText(s.s, 0, 0); c.restore(); }
   }

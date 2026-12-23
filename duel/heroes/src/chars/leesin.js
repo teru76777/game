@@ -1,43 +1,43 @@
 // Kit 1. Every number here is a unit, a second or a point, and can be edited live in the practice room.
 import { jiu } from './jiu.js';
 import { tang } from './tang.js';
-import { DT, secs } from '../core/const.js';
+import { DT, secs, inside } from '../core/const.js';
 
 export const lee = {
   id: 'lee', name: '小九', model: jiu,
   stats: { hp: 1500, walk: 400, jump: 1500 },
   // level: mid = any guard, low = crouch guard only, high = standing guard only. block = seconds the guard is held.
   normals: {
-    D: { label: '拳 D', range: 180, damage: 28, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.24, block: 0.15, push: 34, freeze: 4, level: 'mid', height: [192, 222] },
-    F: { label: '腳 F', range: 230, damage: 42, startup: 0.15, active: 0.07, recovery: 0.26, stun: 0.36, block: 0.22, push: 62, freeze: 6, level: 'mid', height: [130, 182] },
-    cD: { label: '蹲拳', range: 180, damage: 24, startup: 0.08, active: 0.05, recovery: 0.16, stun: 0.24, block: 0.15, push: 30, freeze: 4, level: 'mid', height: [104, 140] },
-    cF: { label: '掃腿', range: 235, damage: 45, startup: 0.17, active: 0.08, recovery: 0.34, stun: 0.3, block: 0.2, push: 40, trip: 110, freeze: 6, level: 'low', height: [4, 60] },
-    jD: { label: '跳拳', range: 175, damage: 35, startup: 0.07, active: 0.2, recovery: 0.5, stun: 0.34, block: 0.24, push: 20, freeze: 5, level: 'high', height: [60, 165] },
-    jF: { label: '跳腳', range: 225, damage: 50, startup: 0.1, active: 0.22, recovery: 0.5, stun: 0.4, block: 0.28, push: 26, freeze: 7, level: 'high', height: [20, 150] },
+    D: { label: '拳 D', range: 180, damage: 28, startup: 0.08, active: 0.05, recovery: 0.17, stun: 0.36, block: 0.15, push: 20, freeze: 8, level: 'mid', height: [192, 222] },
+    F: { label: '腳 F', range: 230, damage: 42, startup: 0.15, active: 0.07, recovery: 0.26, stun: 0.46, block: 0.22, push: 30, freeze: 11, level: 'mid', height: [130, 182] },
+    cD: { label: '蹲拳', range: 180, damage: 24, startup: 0.08, active: 0.05, recovery: 0.16, stun: 0.36, block: 0.15, push: 20, freeze: 8, level: 'mid', height: [104, 140] },
+    cF: { label: '掃腿', range: 235, damage: 45, startup: 0.17, active: 0.08, recovery: 0.34, stun: 0.3, block: 0.2, push: 30, trip: 90, freeze: 10, level: 'low', height: [4, 60] },
+    jD: { label: '跳拳', range: 175, damage: 35, startup: 0.07, active: 0.2, recovery: 0.5, stun: 0.42, block: 0.24, push: 14, freeze: 9, level: 'high', height: [60, 165] },
+    jF: { label: '跳腳', range: 225, damage: 50, startup: 0.1, active: 0.22, recovery: 0.5, stun: 0.5, block: 0.28, push: 18, freeze: 12, level: 'high', height: [20, 150] },
   },
   moves: {
     run: { label: '跑步', speed: 760 },
     hop: { label: '後跳', range: 300, seconds: 0.35, height: 60, safe: 0.15, relock: 0.25 },
     roll: { label: '翻滾 D＋F', range: 380, seconds: 0.42, recovery: 0.1, safe: 0.36, relock: 0.5 },
-    grab: { label: '摔 前或後＋D', range: 135, damage: 110, startup: 0.05, hold: 0.34, recovery: 0.32, escape: 0.16, distance: 380 },
+    grab: { label: '摔 前或後＋D', range: 135, damage: 110, startup: 0.05, hold: 0.34, recovery: 0.32, escape: 0.16, distance: 280 },
   },
   // Motion moves, free of charge. look = [getting ready, striking] pictures, trail = [x, y, size, turn] of the light behind the blow. How they run: core/arts.js
   arts: {
-    '236P': { label: '踏步肘擊', range: 185, step: 230, damage: 75, startup: 0.17, active: 0.08, recovery: 0.32, stun: 0.38, block: 0.25, chip: 0.2, push: 70, freeze: 8, level: 'mid', height: [130, 236], look: ['hook', 'elbow'], trail: [118, 206, 300, 0.55] },
-    '623P': { label: '升龍肘', range: 180, step: 70, damage: 110, startup: 0.07, active: 0.26, recovery: 0.34, rise: 210, takeoff: 0.07, airtime: 0.55, safe: 0.17, block: 0.3, chip: 0.2, push: 60, freeze: 10, fling: 280, flingTime: 0.65, lift: 150, level: 'mid', height: [70, 330], look: ['crouch', 'rise'], trail: [62, 290, 380, -0.75] },
-    '214P': { label: '三連 第一下', range: 185, step: 120, damage: 40, startup: 0.12, active: 0.06, recovery: 0.3, stun: 0.42, block: 0.26, chip: 0.2, push: 24, freeze: 5, level: 'mid', height: [130, 236], look: ['windup', 'punch'], next: '214P2' },
-    '214P2': { label: '三連 第二下', range: 190, step: 110, damage: 45, startup: 0.13, active: 0.06, recovery: 0.32, stun: 0.44, block: 0.26, chip: 0.2, push: 24, freeze: 6, level: 'mid', height: [120, 236], look: ['hook', 'elbow'], trail: [118, 206, 280, 0.55], next: '214P3' },
-    '214P3': { label: '三連 第三下', range: 195, step: 120, damage: 75, startup: 0.16, active: 0.08, recovery: 0.4, block: 0.3, chip: 0.2, push: 60, freeze: 10, fling: 360, flingTime: 0.55, lift: 110, level: 'mid', height: [100, 290], look: ['crouch', 'upper'], trail: [92, 292, 360, -0.55] },
-    '214K': { label: '躍起下劈', range: 215, step: 300, damage: 80, startup: 0.32, active: 0.14, recovery: 0.16, rise: 120, takeoff: 0.08, airtime: 0.46, stun: 0.42, block: 0.28, chip: 0.2, push: 40, freeze: 8, level: 'high', height: [20, 170], look: ['tuck', 'airKick'], trail: [172, 34, 330, 1.15] },
-    '236K': { label: '飛膝 第一下', range: 175, step: 270, damage: 45, startup: 0.2, active: 0.1, recovery: 0.34, rise: 45, takeoff: 0.08, airtime: 0.3, stun: 0.45, block: 0.35, chip: 0.2, push: 10, freeze: 6, level: 'mid', height: [80, 200], look: ['low', 'flyKnee'], trail: [98, 172, 270, 0.1], auto: '236K2', gap: 0.08 },
-    '236K2': { label: '飛膝 第二下', range: 215, step: 60, damage: 60, startup: 0.1, active: 0.08, recovery: 0.32, block: 0.24, chip: 0.2, push: 50, freeze: 9, fling: 230, flingTime: 0.75, lift: 130, level: 'mid', height: [120, 290], look: ['knee', 'high'], trail: [172, 236, 380, -0.05] },
+    '236P': { label: '踏步肘擊', range: 185, step: 230, damage: 75, startup: 0.17, active: 0.08, recovery: 0.32, hitRecovery: 0.12, stun: 0.52, block: 0.25, chip: 0.2, push: 30, freeze: 12, level: 'mid', height: [130, 236], look: ['hook', 'elbow'], trail: [118, 206, 300, 0.55] },
+    '623P': { label: '升龍肘', range: 180, step: 70, damage: 110, startup: 0.07, active: 0.26, recovery: 0.34, rise: 210, takeoff: 0.07, airtime: 0.55, safe: 0.17, block: 0.3, chip: 0.2, push: 60, freeze: 14, fling: 280, flingTime: 0.65, lift: 150, level: 'mid', height: [70, 330], look: ['crouch', 'rise'], trail: [62, 290, 380, -0.75] },
+    '214P': { label: '三連 第一下', range: 185, step: 120, damage: 40, startup: 0.12, active: 0.06, recovery: 0.3, hitRecovery: 0.2, stun: 0.5, block: 0.26, chip: 0.2, push: 20, freeze: 8, level: 'mid', height: [130, 236], look: ['windup', 'punch'], next: '214P2' },
+    '214P2': { label: '三連 第二下', range: 190, step: 110, damage: 45, startup: 0.13, active: 0.06, recovery: 0.32, hitRecovery: 0.2, stun: 0.52, block: 0.26, chip: 0.2, push: 20, freeze: 9, level: 'mid', height: [120, 236], look: ['hook', 'elbow'], trail: [118, 206, 280, 0.55], next: '214P3' },
+    '214P3': { label: '三連 第三下', range: 195, step: 120, damage: 75, startup: 0.16, active: 0.08, recovery: 0.4, hitRecovery: 0.2, block: 0.3, chip: 0.2, push: 40, freeze: 14, fling: 70, flingTime: 0.85, lift: 130, level: 'mid', height: [100, 290], look: ['crouch', 'upper'], trail: [92, 292, 360, -0.55] },
+    '214K': { label: '躍起下劈', range: 215, step: 300, damage: 80, startup: 0.32, active: 0.14, recovery: 0.16, hitRecovery: 0.04, rise: 120, takeoff: 0.08, airtime: 0.46, stun: 0.6, block: 0.28, chip: 0.2, push: 22, freeze: 13, level: 'high', height: [20, 170], look: ['tuck', 'airKick'], trail: [172, 34, 330, 1.15] },
+    '236K': { label: '飛膝 第一下', range: 175, step: 270, damage: 45, startup: 0.2, active: 0.1, recovery: 0.34, rise: 45, takeoff: 0.08, airtime: 0.3, stun: 0.45, block: 0.35, chip: 0.2, push: 10, freeze: 9, level: 'mid', height: [80, 200], look: ['low', 'flyKnee'], trail: [98, 172, 270, 0.1], auto: '236K2', gap: 0.08 },
+    '236K2': { label: '飛膝 第二下', range: 215, step: 60, damage: 60, startup: 0.1, active: 0.08, recovery: 0.32, hitRecovery: 0.2, block: 0.24, chip: 0.2, push: 40, freeze: 13, fling: 70, flingTime: 0.85, lift: 130, level: 'mid', height: [120, 290], look: ['knee', 'high'], trail: [172, 236, 380, -0.05] },
   },
   data: {
     Q: { label: 'Q 氣波', cost: 1, range: 1200, speed: 1800, startup: 0.25, damage: 70, stun: 0.3, chip: 0.5, mark: 3, height: 150 },
     Q2: { label: 'Q2 追擊', range: 1250, speed: 1700, damage: 70, chip: 0.5, missingBonus: 1 },
     W: { label: 'W 位移', cost: 1, range: 600, speed: 1700, relock: 0.8, shield: 100, shieldTime: 2, lifesteal: 0.25, lifestealTime: 5 },
-    E: { label: 'E 拍地', cost: 1, range: 450, startup: 0.25, recovery: 0.25, damage: 80, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
-    R: { label: 'R 踢飛', cost: 2, range: 375, startup: 0.25, damage: 160, distance: 800, seconds: 0.8, bounce: 0.35 },
+    E: { label: 'E 拍地', cost: 1, range: 450, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
+    R: { label: 'R 踢飛', cost: 2, range: 375, startup: 0.25, damage: 160, distance: 800, seconds: 0.8, bounce: 0.35, wallBack: 180, wallTime: 0.65, wallLift: 130 },
     A: { label: '必殺', cost: 5, range: 520, speed: 2300, startup: 0.12, damage: 60, chip: 0.5, blows: 6, blowDamage: 28, lastDamage: 172, distance: 900, recovery: 0.45 },
   },
   skills: {
@@ -69,7 +69,7 @@ export const lee = {
           // Locked on: a target that is lying down or just getting up is hit all the same.
           if (sim.phase === 'play') {
             const miss = 1 - t.hp / sim.def(t).stats.hp;
-            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), chip: lee.data.Q2.chip, stun: 0.3, push: 26, freeze: 8, y: t.down ? 50 : t.y + 170 });
+            sim.hit(f, t, { kind: 'Q2', dmg: lee.data.Q2.damage * (1 + lee.data.Q2.missingBonus * miss), chip: lee.data.Q2.chip, stun: 0.4, push: 16, freeze: 12, y: t.down ? 50 : t.y + 170 });
             f.after = { k: t.down ? 'Q2low' : 'Q2', t: 13 };
           }
           sim.end(f);
@@ -101,11 +101,11 @@ export const lee = {
           sim.emit('slam', { i: f.i, x: f.x, r: d.range });
           // The wave runs along the ground, so a jump clears it.
           if (sim.hittable(t) && t.y < 60 && sim.gap(f) <= d.range) {
-            sim.hit(f, t, { kind: 'E', dmg: d.damage, chip: d.chip, stun: 0.2, push: 0, freeze: 7, y: 60 });
+            sim.hit(f, t, { kind: 'E', dmg: d.damage, chip: d.chip, stun: d.stun, push: 0, freeze: 11, y: 60 }) === 'hit' && (a.hit = true);
             sim.mark(t, 'slow', d.slowTime, { power: d.slow }); sim.mark(t, 'reveal', d.reveal);
           }
         }
-        if (a.t >= s + secs(d.recovery)) sim.end(f);
+        if (a.t >= s + secs(a.hit ? d.hitRecovery : d.recovery)) sim.end(f);
       },
     },
     R: {
@@ -126,7 +126,7 @@ export const lee = {
         const want = t.x - a.kick * 130, left = Math.max(1, s - a.t + 1);
         if ((want - f.x) * a.kick > 0) sim.dash(f, (want - f.x) / left);
         if (a.t >= s) {
-          if (sim.hittable(t, true)) sim.hit(f, t, { kind: 'R', dmg: d.damage, level: 'none', freeze: 12, dir: a.kick, y: t.y + 190, knock: { distance: a.distance, seconds: d.seconds, bounce: d.bounce } });
+          if (sim.hittable(t, true)) sim.hit(f, t, { kind: 'R', dmg: d.damage, level: 'none', freeze: 16, dir: a.kick, y: t.y + 190, knock: { distance: a.distance, seconds: d.seconds, bounce: d.bounce, wall: { distance: d.wallBack, seconds: d.wallTime, lift: d.wallLift } } });
           f.after = { k: 'R', t: 14 }; sim.end(f);
         }
       },
@@ -147,7 +147,7 @@ export const lee = {
         if (a.step === 'rush') {
           if (a.t < secs(d.startup)) return;
           if (dist > -40 && dist <= 125 && t.y < 150 && sim.hittable(t)) {
-            const r = sim.hit(f, t, { kind: 'A', dmg: d.damage, chip: d.chip, stun: 0.6, block: 0.3, push: 0, freeze: 7, dir: a.dir, y: t.y + 180 });
+            const r = sim.hit(f, t, { kind: 'A', dmg: d.damage, chip: d.chip, stun: 0.6, block: 0.3, push: 0, freeze: 11, dir: a.dir, y: t.y + 180 });
             a.scale = f.scale; a.step = r === 'hit' ? 'blows' : 'rest'; a.from = a.t; a.until = a.t + secs(d.recovery); return;
           }
           const go = Math.min(a.left, d.speed * DT, dist > 100 ? dist - 100 : Infinity); a.left -= go; sim.dash(f, a.dir * go);
@@ -155,12 +155,12 @@ export const lee = {
           return;
         }
         // Stay glued to the target while the blows land.
-        t.y = 0; t.vy = 0; t.x = Math.max(60, Math.min(2440, t.x)); sim.dash(f, t.x - a.dir * 112 - f.x);
+        t.y = 0; t.vy = 0; t.x = inside(t.x); sim.dash(f, t.x - a.dir * 112 - f.x);
         const n = a.t - a.from;
         if (a.n < d.blows) {
-          if (n >= (a.n + 1) * 7) { a.n++; sim.hit(f, t, { kind: 'A', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 0.6, push: 0, freeze: 3, dir: a.dir, y: 130 + (a.n % 3) * 45 }); }
+          if (n >= (a.n + 1) * 7) { a.n++; sim.hit(f, t, { kind: 'A', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 0.6, push: 0, freeze: 4, dir: a.dir, y: 130 + (a.n % 3) * 45 }); }
         } else if (n >= (d.blows + 1) * 7 + 9) {
-          sim.hit(f, t, { kind: 'A2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 16, dir: a.dir, y: 190, knock: { distance: d.distance, seconds: 0.8 } });
+          sim.hit(f, t, { kind: 'A2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 20, dir: a.dir, y: 190, knock: { distance: d.distance, seconds: 0.8 } });
           f.after = { k: 'R', t: 20 }; sim.end(f);
         }
       },
@@ -170,7 +170,7 @@ export const lee = {
     wave: {
       hit(f, t, sim, s) {
         const d = lee.data.Q;
-        sim.hit(f, t, { kind: 'Q', dmg: d.damage, chip: d.chip, dir: s.dir, stun: d.stun, push: 10, freeze: 4, y: t.y + 160 });
+        sim.hit(f, t, { kind: 'Q', dmg: d.damage, chip: d.chip, dir: s.dir, stun: d.stun, push: 10, freeze: 8, y: t.y + 160 });
         sim.mark(t, 'mark', d.mark, { by: f.i }); sim.mark(t, 'reveal', d.mark);
       },
     },

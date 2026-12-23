@@ -1,5 +1,5 @@
 import { Match, noInput } from './core/sim.js';
-import { MAP } from './core/const.js';
+import { STAGE } from './core/const.js';
 import { lee, tangLee } from './chars/leesin.js';
 import { vayne } from './chars/vayne.js';
 import { Cpu, drills, levels } from './ai/cpu.js';
@@ -21,7 +21,7 @@ function begin(kind) {
 }
 function menu() { mode = 'menu'; $('menu').hidden = false; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); scene(); $('goPractice').focus(); }
 // The menu shows the two who are about to fight.
-function scene() { sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 1180; b.x = b.px = 1520; }
+function scene() { sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 880; b.x = b.px = 1220; }
 function label() { $('pause').textContent = paused ? '繼續 P' : '暫停 P'; }
 function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
 function them() { if (mode === 'menu') return noInput(); if (mode === 'practice' && drill !== 'cpu') return drills[drill].go(sim); return cpu.think(sim); }
@@ -56,7 +56,7 @@ $('open').onclick = () => { const shut = document.body.classList.toggle('shut');
 $('boxes').onchange = e => { view.show.boxes = e.target.checked; $('stage').focus(); }; $('ranges').onchange = e => { view.show.ranges = e.target.checked; $('stage').focus(); };
 $('free').onchange = e => { sim.opt.freeEnergy = e.target.checked; $('stage').focus(); }; $('slow').onchange = e => { slow = e.target.checked; $('stage').focus(); };
 $('place').onclick = () => { begin('practice'); $('gapSet').onchange({ target: $('gapSet') }); };
-$('gapSet').onchange = e => { const g = Math.max(80, Math.min(2300, +e.target.value || 600)), [a, b] = sim.f; const mid = MAP / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = f.bounce = null; f.stun = f.down = f.block = f.run = 0; f.vx = f.vy = 0; f.px = f.x; f.status = {}; } };
+$('gapSet').onchange = e => { const g = Math.max(80, Math.min(STAGE.width - 120, +e.target.value || 600)), [a, b] = sim.f; const mid = STAGE.width / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = f.bounce = null; f.stun = f.down = f.block = f.run = 0; f.vx = f.vy = 0; f.px = f.x; f.status = {}; } };
 for (const [k, d] of [...Object.entries(drills), ['cpu', { name: '電腦' }]]) $('drill').append(new Option(d.name, k)); $('drill').onchange = e => { drill = e.target.value; $('stage').focus(); };
 levels.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === level); b.onclick = () => { level = i; [...$('level').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('level').append(b); });
 const foes = [[tangLee, '堂堂（借用李星技能）'], [lee, '小九（同角色）'], [vayne, '堂堂（汎，還沒有技能）']];

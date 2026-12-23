@@ -480,7 +480,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.6</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.7</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -554,35 +554,43 @@ const ok=im=>{if(!im)return false;if(!im.src&&im.sheet)fetchArt([im.sheet]);retu
 // Coalesce menu prefetch and start. A complete, drawable image does not
 // have to wait for a second decode promise to settle on mobile browsers.
 const pendingArt=new Map();
+// A second public copy of the same release. Anonymous CORS keeps canvas reads usable.
+const artMirror='https://raw.githubusercontent.com/teru76777/game/8a7b794fd102285100623e6b010fd274cbc6e159/fight/';
+function requestSheet(im,url,ms){
+ return new Promise(resolve=>{
+   let probe,timer,settled=false;
+   const finish=()=>{
+     if(settled)return;
+     settled=true;clearTimeout(timer);clearInterval(probe);
+     im.removeEventListener('load',inspect);im.removeEventListener('error',inspect);
+     resolve(drawn(im))
+   };
+   function inspect(){if(im.complete)finish()}
+   im.addEventListener('load',inspect);im.addEventListener('error',inspect);
+   timer=setTimeout(finish,ms);
+   probe=setInterval(inspect,150);
+   if(url)im.src=url;
+   else inspect()
+ })
+}
 function ensureArt(n){
  if(drawn(art[n]))return Promise.resolve(true);
  if(pendingArt.has(n))return pendingArt.get(n);
  const task=(async()=>{
-   for(let pass=0;pass<2;pass++){
-     const im=art[n];
-     if(drawn(im))return true;
-     if(pass||!im.src||im.complete){
-       im.fetchPriority='high';
-       const url=imageSource(n);
-       im.src=pass&&!url.startsWith('data:')?url+(url.includes('?')?'&':'?')+'retry='+Date.now():url
-     }
-     const ready=await new Promise(resolve=>{
-       let timer,probe;
-       const finish=()=>{
-         clearTimeout(timer);clearInterval(probe);
-         im.removeEventListener('load',finish);im.removeEventListener('error',inspect);
-         resolve(drawn(im))
-       };
-       function inspect(){if(im.complete)finish()}
-       im.addEventListener('load',finish);im.addEventListener('error',inspect);
-       probe=setInterval(inspect,120);
-       timer=setTimeout(finish,pass?15000:10000);
-       inspect()
-     });
-     if(ready)return true;
-     if(!pass)await new Promise(r=>setTimeout(r,300))
+   const im=art[n],url=imageSource(n);
+   im.fetchPriority='high';
+   // Keep any existing transfer alive. Use a separate candidate so a slow
+   // original may still win, and never replace a good image with a failed one.
+   if(await requestSheet(im,im.src&&!im.complete?null:url,9000))return true;
+   if(drawn(im))return true;
+   const alt=new Image();alt.crossOrigin='anonymous';alt.sheet=n;
+   const result=await requestSheet(alt,artMirror+url,9500);
+   if(drawn(im))return true;
+   if(result){
+     art[n]=alt;if(n==='spiritLeader')art.dieChair=alt;
+     return true
    }
-   return false
+   return requestSheet(im,url+'?retry='+Date.now(),12000)
  })().catch(()=>false).finally(()=>pendingArt.delete(n));
  pendingArt.set(n,task);return task
 }
@@ -611,6 +619,22 @@ function outfitArt(look){
 }
 const uniqueArt=list=>[...new Set(list.flat().filter(Boolean))];
 const fighterArt=(id,side=0)=>id===3?outfitArt(catOutfit(side)):plainSheets[id];
+// Guarded drawing paths can stream these after the bell.
+const deferredArt=new Set([...spectralSprites,'cat-victory20','cat-front-win','cat-settle17','cat-settle17-reflect','cat-select-user']);
+const openingArt=names=>names.filter(n=>!deferredArt.has(n));
+async function streamArt(names,progress){
+ let next=0,count=0;
+ const missing=[];
+ async function worker(){
+   while(next<names.length){
+     const n=names[next++];
+     if(!await ensureArt(n))missing.push(n);
+     if(progress)progress(Math.round(100*++count/names.length))
+   }
+ }
+ await Promise.all(Array.from({length:Math.min(4,names.length)},worker));
+ return missing
+}
 const battleArt=()=>uniqueArt(['night',fighterArt(hero,0),fighterArt(rival,1)]);
 // Online picks happen after pairing. Outfits are local, and a mirror match
 // moves 2P to the next one.
@@ -624,13 +648,16 @@ function loadModels(ids){
 let warmTimer;
 function warmArt(){
  clearTimeout(warmTimer);
- warmTimer=setTimeout(async()=>{
+ const token=warmTimer=setTimeout(async()=>{
    if(screen!=='menu')return;
    const cards=uniqueArt(['night',...[hero,rival].map(id=>id===3?'cat-select-user':id===2?'yang-face':id?'portrait':['heads','tangCollar'])]);
    await waitArt(cards);
    if(screen!=='menu')return;
-   fetchArt(battleArt(),'low');
-   loadModels()
+   const warm=openingArt(battleArt());
+   for(let i=0;i<warm.length;i+=4){
+     if(screen!=='menu'||$('play').disabled||$('lobby').hidden===false||warmTimer!==token)return;
+     await Promise.all(warm.slice(i,i+4).map(ensureArt))
+   }
  },180)
 }
 const propKeys=[['cash','bird','wine','flag','case','cash','truck','shroom','steak'],['tea','wafer','keyboard','badge','exam','wafer','flash','pill','yogurt']];
@@ -1211,14 +1238,15 @@ async function start(){
  if(mode===3&&!net.active){roomMenu();return}
  // Treat optional props independently of the fighters and stage.
  if($('play').disabled&&!net.active)return;
- const need=battleArt();
+ const all=battleArt(),need=net.active?all:openingArt(all);
  if(need.some(n=>!drawn(art[n]))){
    const play=$('play');
    play.disabled=true;play.textContent='載入中…';
-   let success=false;
+   let success=false,failed=[];
    try{
-     soundOn();loadModels();
-     success=await waitArt(need,n=>{play.textContent='載入中 '+n+'%'})
+     soundOn();
+     failed=await streamArt(need,n=>{play.textContent='載入中 '+n+'%'});
+     success=!failed.length
    }catch(e){console.warn('Battle preload',e)}
    finally{
      play.disabled=false;
@@ -1226,11 +1254,14 @@ async function start(){
    }
    if(screen!=='menu'||!$('lobby').hidden||mode===3)return;
    if(!success){
-     play.textContent=touchMode?'載入失敗，點此重試':'圖片載入失敗，按 Enter 重試';return
+     play.textContent='重試 ・ '+(failed[0]||'載入異常');
+     play.title=failed.join(', ');return
    }
    if(!book)return start();
    return
  }
+ $('play').title='';
+ if(!net.active)void streamArt(all.filter(n=>deferredArt.has(n)));
  loadModels();
  soundOn();if(mode===2)beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;

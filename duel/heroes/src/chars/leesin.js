@@ -27,10 +27,10 @@ export const lee = {
   arts: {
     '236P': { label: '踏步肘擊', range: 185, step: 230, damage: 75, startup: 0.17, active: 0.08, recovery: 0.32, hitRecovery: 0.12, stun: 0.52, block: 0.25, chip: 0.2, push: 30, freeze: 12, level: 'mid', height: [130, 236], look: ['hook', 'elbow'], trail: [118, 206, 300, 0.55] },
     '623P': { label: '升龍肘', range: 180, step: 70, damage: 110, startup: 0.07, active: 0.26, recovery: 0.34, rise: 210, takeoff: 0.07, airtime: 0.55, safe: 0.17, block: 0.3, chip: 0.2, push: 60, freeze: 14, fling: 280, flingTime: 0.65, lift: 150, level: 'mid', height: [70, 330], look: ['crouch', 'rise'], trail: [62, 290, 380, -0.75] },
-    '214P': { label: '三連 第一下', range: 185, step: 120, damage: 40, startup: 0.12, active: 0.06, recovery: 0.3, hitRecovery: 0.2, stun: 0.5, block: 0.26, chip: 0.2, push: 20, freeze: 8, level: 'mid', height: [130, 236], look: ['windup', 'punch'], next: '214P2', nextK: '214X' },
-    '214P2': { label: '三連 第二下', range: 190, step: 110, damage: 45, startup: 0.13, active: 0.06, recovery: 0.32, hitRecovery: 0.2, stun: 0.52, block: 0.26, chip: 0.2, push: 20, freeze: 9, level: 'mid', height: [120, 236], look: ['hook', 'elbow'], trail: [118, 206, 280, 0.55], next: '214P3', nextK: '214X' },
+    '214P': { label: '三連 第一下', range: 185, step: 120, damage: 40, startup: 0.12, active: 0.06, recovery: 0.3, hitRecovery: 0.2, stun: 0.68, block: 0.26, chip: 0.2, push: 20, freeze: 8, level: 'mid', height: [130, 236], look: ['windup', 'punch'], next: '214P2', nextK: '214X' },
+    '214P2': { label: '三連 第二下', range: 190, step: 110, damage: 45, startup: 0.13, active: 0.06, recovery: 0.32, hitRecovery: 0.2, stun: 0.68, block: 0.26, chip: 0.2, push: 20, freeze: 9, level: 'mid', height: [120, 236], look: ['hook', 'elbow'], trail: [118, 206, 280, 0.55], next: '214P3', nextK: '214X' },
     '214P3': { label: '三連 第三下', range: 195, step: 120, damage: 75, startup: 0.16, active: 0.08, recovery: 0.4, hitRecovery: 0.2, block: 0.3, chip: 0.2, push: 40, freeze: 14, fling: 70, flingTime: 0.85, lift: 130, level: 'mid', height: [100, 290], look: ['crouch', 'upper'], trail: [92, 292, 360, -0.55] },
-    '214X': { label: '挑空踢 三連途中按 F', range: 200, step: 110, damage: 55, startup: 0.15, active: 0.08, recovery: 0.42, hitRecovery: 0.42, block: 0.28, chip: 0.2, push: 30, freeze: 14, fling: 50, flingTime: 1.25, lift: 290, level: 'mid', height: [110, 320], look: ['turn', 'high'], trail: [150, 250, 400, -0.5], chase: true },
+    '214X': { label: '挑空踢 三連途中按 F', range: 200, step: 110, damage: 55, startup: 0.15, active: 0.08, recovery: 0.42, hitRecovery: 0.26, block: 0.28, chip: 0.2, push: 30, freeze: 14, fling: 50, flingTime: 1.35, lift: 300, level: 'mid', height: [110, 320], look: ['turn', 'high'], trail: [150, 250, 400, -0.5], chase: true },
     '214K': { label: '躍起下劈', range: 215, step: 300, damage: 80, startup: 0.32, active: 0.14, recovery: 0.16, hitRecovery: 0.04, rise: 120, takeoff: 0.08, airtime: 0.46, stun: 0.6, block: 0.28, chip: 0.2, push: 22, freeze: 13, level: 'high', height: [20, 170], look: ['tuck', 'airKick'], trail: [172, 34, 330, 1.15] },
     // Three kicks climbing into the sky. Still in the air afterwards, so punch, kick or dive can follow.
     '236K': { label: '騰空三連踢 第一腳', range: 175, step: 250, damage: 40, startup: 0.2, active: 0.1, recovery: 0.24, to: 70, block: 0.35, chip: 0.2, push: 14, freeze: 9, fling: 26, flingTime: 1, lift: 250, level: 'mid', height: [60, 220], look: ['low', 'flyKnee'], trail: [98, 172, 300, -0.35], auto: '236K2', gap: 0.07, air: true, hitRecovery: 0.3 },
@@ -65,7 +65,7 @@ export const lee = {
           return;
         }
         // Chase the target wherever it goes; arriving means touching its body.
-        const step = lee.data.Q2.speed * DT, dx = t.x - f.x, dy = t.y - f.y, dist = Math.hypot(dx, dy), stop = 150;
+        const step = lee.data.Q2.speed * DT, dx = t.x - f.x, dy = t.y - f.y, dist = Math.sqrt(dx * dx + dy * dy), stop = 150;
         a.left -= step;
         if (dx) f.face = Math.sign(dx);
         const go = Math.min(step, Math.max(0, dist - stop));

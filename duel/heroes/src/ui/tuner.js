@@ -11,6 +11,9 @@ export class Tuner {
     this.render();
   }
   changed() { return groups(this.kit).flatMap(([n, o], i) => Object.keys(this.base[i]).filter(k => o[k] !== this.base[i][k]).map(k => [n, k, this.base[i][k], o[k]])); }
+  // Every number in a fixed order, for playing online with one side's values.
+  all() { return groups(this.kit).map(([, o]) => pick(o)); }
+  use(list) { groups(this.kit).forEach(([, o], i) => { for (const k in list?.[i] || {}) if (typeof o[k] === 'number' && Number.isFinite(list[i][k])) o[k] = list[i][k]; }); }
   save() { const s = {}; for (const [n, k, , v] of this.changed()) (s[n] ||= {})[k] = v; try { localStorage.setItem(store + this.kit.id, JSON.stringify(s)); } catch {} }
   reset() { groups(this.kit).forEach(([, o], i) => Object.assign(o, this.base[i])); this.save(); this.render(); }
   text() { return this.kit.name + '\n' + groups(this.kit).map(([n, o]) => n + '：' + Object.entries(pick(o)).map(([k, v]) => (NAMES[k] || k) + ' ' + v).join('，')).join('\n'); }

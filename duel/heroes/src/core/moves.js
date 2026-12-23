@@ -26,7 +26,10 @@ export const common = {
   chase: {
     cost: () => 0,
     ready: () => '',
-    start(f, sim, a) { a.fixed = true; f.vx = f.vy = 0; sim.emit('dash', { i: f.i, k: 'chase' }); },
+    start(f, sim, a) {
+      a.fixed = true; f.vx = f.vy = 0; sim.emit('dash', { i: f.i, k: 'chase' });
+      const t = sim.foe(f), k = t.knock; if (k) { k.launch = false; if (k.t < 36) t.knock = { ...k, t: 42, full: 42, y0: t.y, lift: 90 }; }     // caught late: it stays up long enough to be hit
+    },
     tick(f, sim, a) {
       const t = sim.foe(f), left = Math.max(1, secs(sim.def(f).moves.chase.seconds) - a.t);
       sim.dash(f, (t.x - a.dir * 100 - f.x) / left, (Math.max(60, t.y - 5) - f.y) / left);

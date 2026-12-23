@@ -13,7 +13,7 @@ export const art = {
   start(f, sim, a) { a.art = true; a.fixed = true; a.m = a.k; f.vx = 0; art.begin(f, sim, a); },
   begin(f, sim, a) {
     const d = sim.def(f).arts[a.m];
-    a.t = -1; a.met = false; a.hit = false; a.at = 0; a.falling = 0; a.safe = secs(d.safe || 0);
+    a.t = -1; a.met = false; a.hit = false; a.at = 0; a.falling = 0; a.up = !!d.chase && sim.tick - f.upAt < 30; a.safe = secs(d.safe || 0);
     sim.emit('art', { i: f.i, m: a.m, label: d.label, rise: d.rise || 0 });
   },
   tick(f, sim, a) {
@@ -32,18 +32,19 @@ export const art = {
         a.met = true; a.at = a.t;
         a.hit = sim.hit(f, t, {
           kind: 'S', move: a.m, dmg: d.damage, chip: d.chip, stun: d.stun, block: d.block, level: d.level, push: d.push, freeze: d.freeze, wall: true, dir: f.face,
-          y: Math.min(box[3] - 20, Math.max(box[1] + 20, t.y + 170)), knock: d.fling ? { distance: d.fling, seconds: d.flingTime, lift: d.lift } : null,
+          y: Math.min(box[3] - 20, Math.max(box[1] + 20, t.y + 170)), knock: d.fling ? { distance: d.fling, seconds: d.flingTime, lift: d.lift, launch: d.chase } : null,
         }) === 'hit';
       }
     }
     if (d.auto && (d.air ? a.hit : a.met) && a.t >= a.at + secs(d.gap)) { a.m = d.auto; art.begin(f, sim, a); return; }
     if (d.next && a.t >= s + 3 && f.want && (f.want.k === 'D' || f.want.k === a.k)) { f.want = null; a.m = d.next; art.begin(f, sim, a); return; }
     if (d.nextK && a.t >= s + 3 && f.want?.k === 'F') { f.want = null; a.m = d.nextK; art.begin(f, sim, a); return; }
-    if (d.chase && a.hit && f.jump && t.knock) { f.jump = 0; f.act = null; sim.cast(f, 'chase', common.chase, f.face); return; }
+    if (d.chase && (f.jump || f.in.u)) a.up = true;           // pressed early or held: remembered
+    if (d.chase && a.hit && a.up && sim.chasable(t)) { f.jump = 0; f.act = null; sim.cast(f, 'chase', common.chase, f.face); return; }
     if (d.air && a.t >= e + secs(a.hit ? d.hitRecovery : 0)) {
       if (a.hit) { f.vy = 420; f.vx = 0; sim.end(f); } else { a.fixed = false; a.falling = secs(d.recovery); f.vx = 0; f.vy = 0; }
       return;
     }
-    if (a.t >= Math.max(e, d.rise ? secs(d.takeoff || 0) + secs(d.airtime) : 0) + secs(a.hit ? d.hitRecovery ?? d.recovery : d.recovery)) { f.y = 0; sim.end(f); }
+    if (a.t >= Math.max(e, d.rise ? secs(d.takeoff || 0) + secs(d.airtime) : 0) + secs(a.hit ? d.hitRecovery ?? d.recovery : d.recovery)) { f.y = 0; if (a.hit && (d.next || d.nextK)) f.follow = { D: d.next, F: d.nextK, t: secs(0.5) }; sim.end(f); }
   },
 };

@@ -51,10 +51,12 @@ export class View {
       switch (e.type) {
         case 'swing': play('swing'); break;
         case 'jump': play('jump'); this.dust(f.x, e.big ? 14 : 5); if (e.big) { play('dash'); this.glow('dust', f.x, 0, 420, 0.5, { alpha: 0.7, grow: 0.4 }); } break;
-        case 'land': play(e.spike ? 'crash' : e.hard ? 'thud' : 'land'); if (e.spike) { this.kick(15); this.punch(f.x, 40, 0.05); this.glow('blast', f.x, 60, 520, 0.4, { rot: -Math.PI / 2, back: 1 }); this.glow('heavy', f.x, 30, 380, 0.26); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: f.x + spread(120), y: 4, vx: spread(620), vy: 200 + rnd(480), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); } this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
+        case 'land': play(e.spike ? 'crash' : e.hard ? 'thud' : 'land'); if (e.spike && this.t - (this.quake ?? -9) > 0.4) { this.kick(15); this.punch(f.x, 40, 0.05); this.glow('blast', f.x, 60, 520, 0.4, { rot: -Math.PI / 2, back: 1, alpha: 0.7 }); this.burst('heavy', f.x, 30, 360, 0.26); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: f.x + spread(120), y: 4, vx: spread(620), vy: 200 + rnd(480), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); } this.dust(f.x, e.hard ? 6 : 3); this.glow('dust', f.x, 0, e.hard ? 460 : 230, 0.5, { alpha: e.hard ? 0.8 : 0.4, grow: 0.35 }); if (e.hard) this.kick(7); break;
         case 'cast': if (e.k === 'Q' && !f.act?.second) play('charge'); if (e.k === 'W') play('shield'); break;
         case 'dash': play(e.k === 'roll' || e.k === 'hop' ? 'swing' : 'dash'); this.dust(f.x, 3); this.glow('dust', f.x, 0, e.k === 'hop' ? 220 : 320, 0.45, { alpha: 0.5, grow: 0.4 }); break;
         case 'art': if (e.m === '22P') this.burst22 = e.i; play(e.rise > 100 ? 'jump' : 'swing'); play('swing'); this.dust(f.x, 6); if (e.i === this.me) this.moveSay = { s: e.label, t: this.t }; break;
+        // The end of the climbing super: the body and the foot on it meet the street.
+        case 'crash': play('wall'); play('ko'); duck(0.9, 0.2); this.kick(30); this.punch(e.x, 40, 0.12); this.hush = { t: this.t, k: 0.5 }; this.quake = this.t; this.glow('aura', e.x, 0, 900, 0.7, { back: 1, alpha: 0.55 }); this.add({ k: 'slam', x: e.x, r: 480, life: 0.7, back: 1, soft: 0.5 }); this.glow('dust', e.x, 0, 900, 0.8, { alpha: 0.6, grow: 0.5, back: 1 }); for (const r of [260, 430]) this.add({ k: 'ring', x: e.x, y: 30, r, col: '#ffe0a0', life: 0.36, back: 1 }); for (let i = 0; i < 34; i++) this.add({ k: 'rock', x: e.x + spread(260), y: 4, vx: spread(1100), vy: 260 + rnd(820), s: 3 + rnd(9), life: 0.7 + rnd(0.6) }); break;
         case 'grab': play('land'); this.kick(3); this.add({ k: 'ring', x: e.x, y: 170, r: 90, col: SKILL.G, life: 0.2 }); break;
         case 'escape': play(e.roll ? 'shield' : 'guardBig'); this.kick(4); this.add({ k: 'ring', x: e.x, y: 160, r: 150, col: '#cfe6ff', life: 0.28 }); this.add({ k: 'num', x: e.x, y: 330, s: e.roll ? '翻滾脫身' : '拆摔', big: 0.3, life: 0.8 }); break;
         case 'guard': play(e.dmg ? 'guardBig' : 'guard'); this.kick(e.dmg ? 3 : 1.5); this.glow('guard', e.x, e.y, e.dmg ? 330 : 270, 0.26, { dir: -e.dir, grow: 0.12 }); for (let n = 0; n < 5; n++) this.add({ k: 'spark', x: e.x, y: e.y, vx: -e.dir * (150 + rnd(350)), vy: spread(500), col: '#cfe6ff', life: 0.12 + rnd(0.12) }); if (e.dmg) this.add({ k: 'num', x: e.x, y: e.y + 120, s: String(e.dmg), big: 0.4, soak: 1, life: 0.7 }); break;
@@ -78,28 +80,30 @@ export class View {
   punch(x, y, k, a = 0) { if (!this.calm) this.zap = { x, y, k, a, t: this.t }; }
   add(p) { if (this.fx.length < 260) this.fx.push({ age: 0, ...p }); }
   glow(name, x, y, size, life, o = {}) { this.add({ k: 'glow', name, x, y, size, life, dir: 1, rot: 0, alpha: 1, grow: 0.25, sy: 1, ...o }); }
+  // A blow's fire. The bright part burns behind both bodies; in front there is only a small, short, see-through spark.
+  burst(name, x, y, size, life, o = {}) { this.glow(name, x, y, size * 1.12, life, { ...o, back: 1, alpha: 0.9 }); this.glow(name, x, y, size * 0.5, life * 0.6, { ...o, back: 0, alpha: 0.42 }); }
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
     const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, B: 1.1, B2: 2.6, S: 1.1, V: 1.6, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
-    play({ A: 'F', B: 'S', B2: 'R', A2: 'R', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: 7, B2: 24, S: 8, V: 13, G: 10 }[e.kind]);
+    play({ A: 'F', B: 'S', B2: 'R', A2: 'R', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: 2 + e.freeze * 0.8, B2: 24, S: 8, V: 13, G: 10 }[e.kind]);
     if (e.freeze >= 16) duck(0.25);
     if (!sim.opt.training && sim.phase === 'play' && sim.f[e.t].hp < sim.def(sim.f[e.t]).stats.hp * 0.25) hurry(true);
     if (e.freeze >= 11) this.punch(e.x, e.y, e.freeze >= 16 ? 0.08 : 0.04, e.dir * (e.freeze >= 14 ? 0.014 : 0.006));
     if (e.freeze >= 14 || e.counter) { this.hush = { t: this.t, k: e.freeze >= 16 ? 0.62 : 0.42 }; for (let i = 0; i < 12; i++) this.add({ k: 'streak', x: e.x + spread(500), y: e.y + spread(260), len: 120 + rnd(260), a: Math.atan2(-(sim.f[e.t].knock?.lift > 200 ? 1 : 0.15), e.dir), life: 0.16 + rnd(0.16), col: i % 3 ? '#ffffff' : col }); }
     if (sim.f[e.t].knock?.lift > 200) for (let i = 0; i < 10; i++) this.add({ k: 'rock', x: e.x + spread(130), y: 6, vx: spread(320), vy: 340 + rnd(520), s: 3 + rnd(5), life: 0.6 + rnd(0.4) });
-    if (e.counter) { play('counter'); this.kick(9); this.punch(e.x, e.y, 0.07); this.glow('heavy', e.x, e.y, 520, 0.34, { rot: rnd(TAU) }); this.add({ k: 'ring', x: e.x, y: e.y, r: 230, col: '#ff5a4d', life: 0.32 }); this.shout = { i: e.i, t: this.t }; }
+    if (e.counter) { play('counter'); this.kick(9); this.punch(e.x, e.y, 0.07); this.burst('heavy', e.x, e.y, 520, 0.34, { rot: rnd(TAU) }); this.add({ k: 'ring', x: e.x, y: e.y, r: 230, col: '#ff5a4d', life: 0.32 }); this.shout = { i: e.i, t: this.t }; }
     const turn = { rot: rnd(TAU) }, d = { dir: e.dir };
     ({
-      D: () => this.glow('light', e.x, e.y, 330, 0.2, turn), F: () => this.glow('heavy', e.x, e.y, 270, 0.22, turn), Q: () => this.glow('light', e.x, e.y, 420, 0.26, turn), E: () => this.glow('light', e.x, e.y, 260, 0.2, turn),
-      Q2: () => { this.glow('blast', e.x + e.dir * 40, e.y, 430, 0.3, d); this.glow('light', e.x, e.y, 460, 0.22, turn); },
-      R: () => { this.glow('blast', e.x + e.dir * 170, e.y + 10, 760, 0.5, { ...d, back: 1 }); this.glow('light', e.x, e.y, 520, 0.26, turn); this.glow('arc', e.x + e.dir * 60, e.y + 30, 460, 0.3, { ...d, rot: -0.1, alpha: 0.8 }); },
-      A: () => this.glow(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 360, 0.3, { ...turn, back: 1 }); this.glow('light', e.x, e.y, 360, 0.2, turn); }, G: () => { this.glow('heavy', e.x, e.y, 300, 0.24, turn); }, V: () => { this.glow('blast', e.x + e.dir * 30, e.y - 20, 520, 0.34, { ...d, rot: 0.8 }); this.glow('light', e.x, e.y, 480, 0.24, turn); },
-      B: () => { this.glow('heavy', e.x, e.y, 380, 0.24, turn); this.glow('arc', e.x - e.dir * 30, e.y + 20, 520, 0.24, { ...d, rot: -0.35 - rnd(0.5) }); },
-      B2: () => { this.glow('blast', e.x, e.y - 160, 1100, 0.6, { rot: Math.PI / 2, back: 1 }); this.glow('light', e.x, e.y, 820, 0.34, turn); this.glow('aura', e.x, e.y - 200, 820, 0.6, { back: 1 }); },
-      A2: () => { this.glow('blast', e.x + e.dir * 230, e.y, 980, 0.62, { ...d, back: 1 }); this.glow('aura', e.x, 0, 760, 0.7, { back: 1, alpha: 0.8 }); this.glow('light', e.x, e.y, 700, 0.3, turn); this.glow('arc', e.x + e.dir * 80, e.y + 40, 540, 0.34, { ...d, rot: -0.1, alpha: 0.85 }); },
+      D: () => this.burst('light', e.x, e.y, 330, 0.2, turn), F: () => this.burst('heavy', e.x, e.y, 300, 0.22, turn), Q: () => this.burst('light', e.x, e.y, 420, 0.26, turn), E: () => this.burst('light', e.x, e.y, 280, 0.2, turn),
+      Q2: () => { this.burst('blast', e.x + e.dir * 40, e.y, 430, 0.3, d); this.burst('light', e.x, e.y, 460, 0.22, turn); },
+      R: () => { this.glow('blast', e.x + e.dir * 170, e.y + 10, 760, 0.42, { ...d, back: 1, alpha: 0.75 }); this.burst('light', e.x, e.y, 480, 0.26, turn); this.glow('arc', e.x + e.dir * 60, e.y + 30, 460, 0.3, { ...d, rot: -0.1, alpha: 0.75, back: 1 }); },
+      A: () => this.burst(e.combo % 2 ? 'heavy' : 'light', e.x, e.y, 300, 0.2, turn), S: () => { this.glow('heavy', e.x, e.y, 400, 0.3, { ...turn, back: 1, alpha: 0.8 }); this.burst('light', e.x, e.y, 340, 0.2, turn); }, G: () => { this.burst('heavy', e.x, e.y, 300, 0.24, turn); }, V: () => { this.burst('blast', e.x + e.dir * 30, e.y - 20, 520, 0.34, { ...d, rot: 0.8 }); this.burst('light', e.x, e.y, 460, 0.24, turn); },
+      B: () => { const w = Math.min(1, e.freeze / 12); if (w > 0.3) this.burst('heavy', e.x, e.y, 230 + 210 * w, 0.14 + 0.14 * w, turn); else this.glow('light', e.x, e.y, 230, 0.12, { ...turn, back: 1, alpha: 0.8 }); if (w > 0.3 || e.combo % 2) this.glow('arc', e.x - e.dir * 30, e.y + 20, 380 + 180 * w, 0.12 + 0.14 * w, { ...d, rot: -0.35 - rnd(0.5), back: 1 }); if (w > 0.5) { this.add({ k: 'ring', x: e.x, y: e.y, r: 120 + 150 * w, col: '#ffe0a0', life: 0.2 + 0.12 * w }); this.glow('blast', e.x + e.dir * 120, e.y, 420 + 260 * w, 0.3, { ...d, back: 1, alpha: 0.7 }); } },
+      B2: () => { this.glow('blast', e.x, e.y - 190, 1000, 0.6, { rot: Math.PI / 2, back: 1 }); this.burst('light', e.x, e.y, 760, 0.4, turn); this.add({ k: 'ring', x: e.x, y: e.y, r: 420, col: '#fff0c0', life: 0.4 }); for (let i = 0; i < 26; i++) this.add({ k: 'streak', x: e.x + spread(700), y: e.y + spread(500), len: 260 + rnd(420), a: Math.PI / 2, life: 0.25 + rnd(0.3), col: i % 3 ? '#ffffff' : '#ffcf6a' }); },
+      A2: () => { this.glow('blast', e.x + e.dir * 230, e.y, 980, 0.62, { ...d, back: 1 }); this.glow('aura', e.x, 0, 760, 0.7, { back: 1, alpha: 0.8 }); this.burst('light', e.x, e.y, 640, 0.3, turn); this.glow('arc', e.x + e.dir * 80, e.y + 40, 540, 0.34, { ...d, rot: -0.1, alpha: 0.85, back: 1 }); },
     })[e.kind]?.();
-    for (let i = 0; i < 9 * heavy; i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
-    this.add({ k: 'num', x: e.x + spread(36), y: e.y + 120, s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
+    for (let i = 0; i < 9 * heavy * (e.kind === 'B' ? 0.3 + e.freeze / 17 : 1); i++) { const a = spread(1.7) + (e.dir > 0 ? 0 : Math.PI), v = 300 + rnd(900) * heavy; this.add({ k: 'spark', x: e.x, y: e.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8 + 90, col: i % 3 ? '#fff3d0' : col, life: 0.16 + rnd(0.22) }); }
+    if (e.kind !== 'B' || e.freeze >= 20) this.add({ k: 'num', x: e.x + spread(36), y: e.y + 120, s: String(e.dmg), big: heavy, soak: e.soak, life: 0.8 });
     if (e.heal) this.add({ k: 'num', x: sim.f[e.i].x, y: 330, s: '+' + e.heal, heal: true, big: 0.7, life: 0.8 });
     if (e.i === this.me || e.combo > 1) this.comboSay = { i: e.i, n: e.combo, d: sim.f[e.i].comboDmg, t: this.t };
   }
@@ -108,13 +112,14 @@ export class View {
   draw(sim, u, dt, opt = {}) {
     const c = this.c; this.resize(); this.t += dt; this.sim = sim;
     const pos = sim.f.map(f => ({ x: lerp(f.px, f.x, u), y: lerp(f.py, f.y, u) }));
-    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(...sim.f.map((f, i) => { const h = f.knock ? 265 : f.act?.k === 'dive' ? 250 : Math.max(...sim.hurtboxes(f).map(b => b[3] - f.y)); return pos[i].y + h; })), low = Math.min(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 200), 604 / (top - low)), 0.6, STAGE.zoom), z0 = this.cam.z;
+    const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(...sim.f.map((f, i) => { const h = f.knock ? 265 : f.act?.k === 'dive' ? 250 : Math.max(...sim.hurtboxes(f).map(b => b[3] - f.y)); return pos[i].y + h; })), low = Math.min(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 200), (sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rush') ? 540 : 604) / (top - low)), 0.6, STAGE.zoom), z0 = this.cam.z;
     const ease = 1 - Math.exp(-dt * 7);
     this.cam.z += (wantZ - z0) * ease;
-    const half = (W / 2) / this.cam.z, mid = (pos[0].x + pos[1].x) / 2 + side / 2 / this.cam.z;
+    const show = sim.f.findIndex(f => f.act?.k === 'B' && f.act.step !== 'rush' && f.act.step !== 'rest'), blur = show >= 0 && (sim.f[show].act.beat < 12 || sim.f[show].act.step !== 'dance');
+    const half = (W / 2) / this.cam.z, mid = (blur ? pos[1 - show].x : (pos[0].x + pos[1].x) / 2) + side / 2 / this.cam.z;
     const lim = STAGE.width + 110 + side / this.cam.z, lo = half - 110, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
-    this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + 80, 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
+    this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + (show >= 0 ? 150 : 80), 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
     if (opt.quiet) { this.cam.z = 1; this.cam.x = pos[0].x - 265; this.cam.y = 0; }
     this.shake *= Math.exp(-dt * 11);
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
@@ -126,7 +131,7 @@ export class View {
     const h = this.hush, dark = h ? h.k * Math.max(0, 1 - (this.t - h.t) / 0.3) : 0; if (dark > 0.01) { c.fillStyle = `rgba(5,4,16,${dark})`; c.fillRect(-60, -60, W + 120, H + 120); }
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.42 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
-    this.effects(dt, true);
+    this.effects(dt, true); sim.f.forEach((f, i) => this.trails(sim, f, pos[i], 1));
     for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
     for (const s of sim.shots) if (!s.gone) this.wave(lerp(s.px, s.x, u), s.y, s.dir);
     this.effects(dt);
@@ -180,7 +185,7 @@ export class View {
   fighter(sim, f, p, dt) {
     const c = this.c, X = this.sx(p.x), Y0 = this.sy(0), z = this.cam.z, st = f.status;
     if (f.act?.gone) {                          // between two places at once: only a streak is left
-      if (!this.blink[f.i]) { this.blink[f.i] = 1; const L = this.last[f.i]; if (L) this.ghosts.push({ p: L.p, x: this.seenAt?.[f.i]?.x ?? p.x, y: this.seenAt?.[f.i]?.y ?? p.y, face: L.face, i: f.i, age: 0 }); const o = this.seenAt?.[f.i] || p; this.glow('rushA', (o.x + p.x) / 2, (o.y + p.y) / 2 + 150, 640, 0.18, { dir: p.x > o.x ? 1 : -1, sy: 0.6 }); play('dash'); }
+      if (!this.blink[f.i]) { this.blink[f.i] = 1; const L = this.last[f.i]; if (L) this.ghosts.push({ p: L.p, x: this.seenAt?.[f.i]?.x ?? p.x, y: this.seenAt?.[f.i]?.y ?? p.y, face: L.face, i: f.i, age: 0 }); const o = this.seenAt?.[f.i] || p; const quick = f.act.beat < 9; if (!quick || sim.tick % 3 === 0) this.glow('rushA', (o.x + p.x) / 2, (o.y + p.y) / 2 + 150, quick ? 420 : 640, quick ? 0.1 : 0.18, { dir: p.x > o.x ? 1 : -1, sy: 0.6, back: 1 }); if (!(f.act.beat < 9)) play('dash'); }
       return;
     }
     this.blink[f.i] = 0; (this.seenAt ||= [])[f.i] = p;
@@ -196,23 +201,27 @@ export class View {
     // Wet street: a faint, squashed copy below the ground line.
     if (p.y < 380) { c.save(); c.beginPath(); c.rect(-60, Y0 + 2, W + 120, H); c.clip(); c.translate(0, Y0); c.scale(1, -0.62); c.translate(0, -Y0); this.sprite(pose, p.x, p.y, f.face, f.i, 0.2 * (1 - p.y / 380)); c.restore(); }
     if (N.was && age < 1 && !this.calm) this.sprite(N.was, p.x, p.y, f.face, f.i, 0.4 * (1 - age));
-    const a = f.act, go = a && (a.k === 'dive' && a.t >= 6 && !a.rest && !a.back ? 'dive' : a.second ? 'rush' : a.k === 'W' ? 'rushW' : 'AB'.includes(a.k) && a.step === 'rush' && a.t >= 7 ? 'rushA' : a.k === 'E' && a.drop && !a.landed && a.t > 7 ? 'fall' : '');
+    const a = f.act, go = a && (a.k === 'dive' && a.t >= 6 && !a.rest && !a.back ? 'dive' : a.second ? 'rush' : a.k === 'W' ? 'rushW' : 'AB'.includes(a.k) && a.step === 'rush' && a.t >= 7 ? 'rushA' : a.k === 'E' && a.drop && !a.landed && a.t > 7 || a.k === 'B' && a.step === 'ride' ? 'fall' : '');
     if (go === 'dive') this.light('rushA', p.x + f.face * 95, p.y + 40, 560, { dir: f.face, rot: 0.88, alpha: 0.9 });
     else if (go === 'fall') this.light('rush', p.x, p.y + 170, 560, { rot: Math.PI / 2, alpha: 0.85, sy: 0.9 });
     else if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 640 : 520, { dir: f.face, alpha: 0.85, sy: go === 'rush' ? 0.75 : 1 });
     const jitter = f.flinch > 4 && sim.freeze ? spread(6 + sim.freeze) : 0, flash = 1 - (this.t - this.hitAt[f.i]) / 0.09;
     this.sprite(pose, p.x + jitter, p.y, f.face, f.i);
     if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.75 * flash, true);
-    const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0;
-    if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light('arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: 1 - n / 13 }); }
+    const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0; this.trails(sim, f, p, 0.22);
     if (art?.blast && n === 0 && this.burst22 === f.i) { this.burst22 = -1; this.glow('blast', p.x + f.face * 190, p.y + 175, 560, 0.34, { dir: f.face, rot: -0.35, back: 1 }); this.add({ k: 'ring', x: p.x + f.face * 150, y: p.y + 170, r: 190, col: '#ffe0a0', life: 0.26 }); play('dash'); }
-    if (f.act?.soft && 'FD'.includes(f.act.k)) { const m = sim.strike(f), q = f.act.t - secs(m.startup); if (q >= 0 && q < 8) { const kick = f.act.k === 'F'; this.light('arc', p.x + f.face * (kick ? 120 : 90), p.y + (m.height[0] + m.height[1]) / 2 + (kick ? 10 : 0), kick ? 300 : 190, { dir: f.face, rot: kick ? 0.1 : 0.7, alpha: (kick ? 0.6 : 0.35) * (1 - q / 8) }); } }
     if (f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }
     if (f.act?.k === 'E' && !f.act.drop) { const u = clamp(f.act.t / 15, 0, 1); if (f.act.t < 15) this.orb(this.sx(p.x + f.face * 66), this.sy(300 - u * 30), 22 * u * z, SKILL.E); }
     if (st.shield) { const u = st.shield.hp / st.shield.max; this.light('shield', p.x, p.y + 140, 425 + 8 * Math.sin(this.t * 6), { alpha: 0.45 + 0.55 * u }); }
     if (st.lifesteal) for (let i = 0; i < 2; i++) { const a = this.t * 3.4 + i * Math.PI; c.fillStyle = '#ff7d8a'; c.globalAlpha = 0.75; c.beginPath(); c.arc(X + Math.cos(a) * 62 * z, this.sy(p.y + 60 + (this.t * 90 + i * 110) % 220), 4 * z, 0, TAU); c.fill(); c.globalAlpha = 1; }
     if (st.mark) { this.light('mark', p.x, p.y + 160, 250 + 8 * Math.sin(this.t * 14), { rot: this.t * 0.9 }); this.markOn(X, this.sy(p.y + 160), st.mark, z); }
     this.badges(f, X, this.sy(p.y + 318));
+  }
+  // The curve of light a fist or foot leaves. Strong behind the bodies, faint in front, so nobody disappears in it.
+  trails(sim, f, p, power) {
+    const a = f.act, art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0; if (!a) return;
+    if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light('arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: power * (1 - n / 13) }); }
+    if (a.soft && 'FD'.includes(a.k)) { const m = sim.strike(f), q = a.t - secs(m.startup); if (q >= 0 && q < 8) { const kick = a.k === 'F'; this.light('arc', p.x + f.face * (kick ? 120 : 90), p.y + (m.height[0] + m.height[1]) / 2 + (kick ? 10 : 0), kick ? 300 : 190, { dir: f.face, rot: kick ? 0.1 : 0.7, alpha: power * (kick ? 0.8 : 0.5) * (1 - q / 8) }); } }
   }
   badges(f, X, Y) {
     const c = this.c, st = f.status, list = []; if (st.mark) list.push(['標記', st.mark, SKILL.Q]); if (st.slow) list.push(['緩速', st.slow, '#a9d8ff']); if (st.reveal && !st.mark) list.push(['顯形', st.reveal, '#ffe9a0']); if (st.shield) list.push(['護盾 ' + st.shield.hp, st.shield, SKILL.W]); if (st.lifesteal) list.push(['吸血', st.lifesteal, '#ff9aa4']);
@@ -233,7 +242,7 @@ export class View {
       else if (p.k === 'spark') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 3.2 * z * (1 - u * 0.6); c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * 0.035 * z, Y + p.vy * 0.035 * z); c.stroke(); }
       else if (p.k === 'streak') { c.globalCompositeOperation = 'lighter'; const q = 1 - (1 - u) ** 2, dx = Math.cos(p.a) * p.len * z, dy = Math.sin(p.a) * p.len * z; c.globalAlpha = 0.5 * (1 - u); c.strokeStyle = p.col; c.lineWidth = 2.4 * (1 - u) + 0.6; c.beginPath(); c.moveTo(X + dx * q, Y + dy * q); c.lineTo(X + dx * (q + 0.5), Y + dy * (q + 0.5)); c.stroke(); }
       else if (p.k === 'ring') { c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 6 * (1 - u); c.beginPath(); c.arc(X, Y, p.r * z * (0.4 + u * 0.8), 0, TAU); c.stroke(); }
-      else if (p.k === 'slam') { const g = 1 - (1 - Math.min(1, u * 3)) ** 3, r = p.r * z * g; this.light('slam', p.x, 0, p.r * 2.06 * (0.3 + 0.7 * g), { alpha: 1 - u ** 2, sy: 0.72 }); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.8; c.strokeStyle = SKILL.E; c.lineWidth = 4 * (1 - u) + 1; c.beginPath(); c.ellipse(X, this.sy(0) + 2, r, r * 0.09, 0, 0, TAU); c.stroke(); }
+      else if (p.k === 'slam') { const g = 1 - (1 - Math.min(1, u * 3)) ** 3, r = p.r * z * g; this.light('slam', p.x, 0, p.r * 2.06 * (0.3 + 0.7 * g), { alpha: (p.soft || 1) * (1 - u ** 2), sy: 0.72 }); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.8; c.strokeStyle = SKILL.E; c.lineWidth = 4 * (1 - u) + 1; c.beginPath(); c.ellipse(X, this.sy(0) + 2, r, r * 0.09, 0, 0, TAU); c.stroke(); }
       else if (p.k === 'dust') { c.globalAlpha = 0.22 * (1 - u); c.fillStyle = '#c9d3e6'; c.beginPath(); c.arc(X, Y, p.s * z * (0.6 + u), 0, TAU); c.fill(); }
       else if (p.k === 'rock') { c.globalAlpha = 1 - u * u; c.fillStyle = '#cdb6f0'; c.fillRect(X, Math.min(Y, this.sy(0)), p.s * z, p.s * z); }
       else if (p.k === 'num') { const s = Math.min(1, p.age * 12); c.globalAlpha = u > 0.65 ? (1 - u) / 0.35 : 1; c.translate(X, Y - 46 * u); c.scale(s, s); c.font = '900 ' + Math.round(24 + 13 * p.big) + 'px ' + FONT; c.textAlign = 'center'; c.lineWidth = 6; c.strokeStyle = '#0a0d1a'; c.strokeText(p.s, 0, 0); c.fillStyle = p.heal ? '#8dff9b' : p.soak ? '#cfe8d2' : p.big > 1.1 ? '#ffd257' : '#fff'; c.fillText(p.s, 0, 0); }

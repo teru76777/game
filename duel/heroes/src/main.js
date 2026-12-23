@@ -36,7 +36,7 @@ function tick() {
 function over() { $('over').hidden = false; $('who').textContent = sim.winner === 0 ? '你贏了' : '電腦贏了'; $('score').textContent = sim.wins.join(' 比 '); $('again').disabled = false; $('again').textContent = '再打一場'; $('again').focus(); }
 // ---- online: both sides run the match, see net/rollback.js ----
 let session = null, hero = 0, mineNumbers = null, sure = 0;
-const HEROES = [[lee, '小九'], [tangLee, '堂堂']], PAGE = 'https://teru76777.github.io/game/heroes/', boxed = /claude/.test(location.hostname);
+const HEROES = [[lee, '小九'], [tangLee, '堂堂']], boxed = /claude/.test(location.hostname);
 const room = new Room({
   say(text, code) { $('netSay').textContent = text; $('code').hidden = !code; $('code').textContent = code || ''; $('copyLink').hidden = !code; $('entry').hidden = true; $('stopNet').hidden = false; },
   hello: () => ({ hero, numbers: room.guest ? 0 : tuner.all() }),
@@ -52,8 +52,8 @@ const room = new Room({
 });
 function quitNet() { room.leave(); session = null; if (mineNumbers) { tuner.use(mineNumbers); mineNumbers = null; } }
 function lobby(text = '') {
-  $('lobby').hidden = false; $('entry').hidden = boxed; $('code').hidden = $('copyLink').hidden = $('stopNet').hidden = true; $('away').hidden = !boxed;
-  $('netSay').textContent = text || (boxed ? '這裡的安全限制不能直接連線。連線版會放在下面這個 GitHub 網址，還沒開放之前會顯示找不到頁面：' : '一個人開房間，另一個人輸入房號加入。'); (boxed ? $('away') : $('host')).focus();
+  $('lobby').hidden = false; $('entry').hidden = boxed; $('code').hidden = $('copyLink').hidden = $('stopNet').hidden = true;
+  $('netSay').textContent = text || (boxed ? '這個頁面不能連線。連線版還沒開放，先跟電腦或練習場打。' : '一個人開房間，另一個人輸入房號加入。'); if (!boxed) $('host').focus();
 }
 function netOver() { over(); $('who').textContent = sim.winner === view.me ? '你贏了' : '對手贏了'; }
 function rematch() { if (mode !== 'net') return begin('cpu'); room.again(); $('again').disabled = true; $('again').textContent = '等對手按…'; }
@@ -87,7 +87,7 @@ $('join').onclick = () => { const c = $('pin').value.trim(); if (!/^\d{6}$/.test
 $('pin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
 $('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.code + '\n' + location.href.split('#')[0] + '#' + room.code; try { await navigator.clipboard.writeText(t); $('copyLink').textContent = '已複製'; } catch { $('copyLink').textContent = '複製失敗，請直接念房號'; } setTimeout(() => { $('copyLink').textContent = '複製邀請'; }, 1800); };
 HEROES.forEach(([, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', i === hero); b.onclick = () => { hero = i; [...$('hero').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('hero').append(b); });
-$('away').href = PAGE; $('away').textContent = PAGE; addEventListener('pagehide', () => room.leave());
+addEventListener('pagehide', () => room.leave());
 $('pause').onclick = () => { paused = !paused; label(); $('stage').focus(); };
 $('mute').onclick = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音效 開' : '音效 關'; $('stage').focus(); };
 const tune = () => { $('music').textContent = music.on ? '音樂 開' : '音樂 關'; }; tune();

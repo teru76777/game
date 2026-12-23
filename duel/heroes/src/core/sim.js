@@ -288,7 +288,7 @@ export class Match {
     let dmg = Math.round(h.dmg * f.scale), soak = 0;
     const sh = t.status.shield;
     if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
-    dmg = Math.min(dmg, t.hp);
+    dmg = Math.min(dmg, t.hp - (h.spare ? 1 : 0));             // spare: this one never finishes the round, the last blow of the move does
     if (this.opt.training && t.hp - dmg < 1) t.hp = this.def(t).stats.hp; else t.hp -= dmg;
     const ls = f.status.lifesteal;
     let heal = 0;

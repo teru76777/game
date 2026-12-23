@@ -180,7 +180,7 @@ export const lee = {
   pose(f, a, p) {
     const d = lee.data;
     if (a.k === 'Q') return a.second ? p('flyKick') : p('charge');
-    if (a.k === 'W') return p('palm', { tilt: 0.26, lift: 17 });      // gliding low, both hands ahead
+    if (a.k === 'W') return p('leap');
     if (a.k === 'E') return p(a.t < secs(d.E.startup) - 2 ? 'raise' : 'slam');
     if (a.k === 'R') { const u = a.t / secs(d.R.startup); return p(u < 0.3 ? 'knee' : u < 0.8 ? 'turn' : 'high'); }
     if (a.k === 'A') {

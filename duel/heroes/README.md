@@ -19,7 +19,9 @@
 
 ## 必殺和蓄力 E
 
-- 必殺「眼盲心不盲」：動作、高度、間隔在 `src/chars/leesin.js` 的 `BLIND`，腳上的火在 `src/view/fire.js`（圖是 `assets/fx-3.webp`，程式算出來的），每張姿勢圖的腳尖位置在角色檔的 `feet`。
+- 必殺「眼盲心不盲」：左右腳輪流踢 10 下，再迴旋兩下、往上踢飛。動作、高度、間隔在 `src/chars/leesin.js` 的 `BLIND`；腳上的火和迴旋的火圈在 `src/view/fire.js`（圖是 `assets/fx-3.webp`，程式算出來的），踢出去的腳和收回來的腳在每張姿勢圖的位置是角色檔的 `feet`、`feet2`。
+- 必殺接必殺的時間由 `A.seconds`（場中央）和 `A.wallTime`（靠牆多停的時間）決定，`tests/leesin.test.mjs` 會檢查約 0.5 和 0.7 秒。同一套裡第二次必殺比較短，踢完就結束。
+- 摔：往前是抓領口推倒，往後是過肩摔。兩個人每一格的位置和角度在 `src/core/moves.js` 的 `THROW`。
 - 按住 E 蓄力，最長 `charge` 秒，距離從 `range` 到 `fullRange`、傷害從 `damage` 到 `fullDamage`。蓄滿會震飛。
 
 ## 連線
@@ -48,7 +50,8 @@
 - E 和 R 放完有 1.2 秒間隔（`relock`），避免連按浪費能量。
 - 兩人距離不會超過 `STAGE.apart`，鏡頭才能一直保持人物夠大。
 - 浮空的人再被打會重新彈起，最多 `RULES.juggle` 次，之後打不到直到起身。
-- 同一招在同一個連段裡重複用，硬直每次剩 `RULES.worn` 倍；連段最多 `RULES.longest` 下。傷害每下少 10%，最低一半。
+- 同一招在同一個連段裡重複用，硬直每次剩 `RULES.worn` 倍、傷害每次剩 `RULES.stale` 倍（拳腳的傷害不減）；搓招在同一套裡第二次打中就把人打倒，跪步推掌例外。連段最多 `RULES.longest` 下或 `RULES.tired` 秒。傷害每下少 10%，最低 `RULES.floor`。
+- `招式` 鍵（一鍵出招）在同一套裡每招只能用一次，再按變成踢；手搓不限。
 - 對手出招還沒打到人就被打中是「破招」，硬直 `RULES.counter` 倍。
 - R 踢到場地邊會彈回來。
 - 打中的停頓是每招的 `freeze`，單位是格（1/60 秒）。

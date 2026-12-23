@@ -65,10 +65,15 @@ const edge = (m, a, b) => m.gap(a, b);
   { const [m, a] = setup(500, 1500); run(m, 20, { d: 1 }); run(m, 12, {}); run(m, 6, { r: 1 }); run(m, 1, { r: 1, D: 1 }); ok('蹲完往前走出拳還是拳', a.act?.m, 'D'); }
   { const [m, a] = setup(500, 1500, 2); roll(m, '236236', 'D'); ok('沒滿搓必殺會變 ↓↘→＋拳', a.act?.k, '236P'); ok('而且有提示能量不足', m.events.some(e => e.type === 'deny' && e.k === 'A'), true); }
 }
+{ // the small super into itself: about half a second to start the motion in mid-stage, 0.7 at the wall
+  const V = { 2: { d: 1 }, 3: { d: 1, r: 1 }, 6: { r: 1 } };
+  const last = x => { let best = -1; for (let wait = 0; wait < 66; wait++) { const [m, a, b] = setup(x, x + 160); STAGE.width = 1600; run(m, 1, { A: 1 }); let done = false; for (let i = 0; i < 400 && !done; i++) { m.events = []; run(m, 1); done = m.events.some(e => e.kind === 'A2' && e.type === 'hit'); } const h = b.hp; run(m, wait); for (const c of '236236') run(m, 4, V[c]); run(m, 1, { r: 1, D: 1 }); let free = false; for (let i = 0; i < 90 && b.hp === h; i++) { run(m, 1); if (b.hp === h && !m.freeze && !b.stun && !b.knock) free = true; } if (b.hp < h && !free) best = wait; } STAGE.width = 2500; return best / 60; };
+  ok('必殺接必殺 場中央約 0.5 秒', last(500), .5, .07); ok('必殺接必殺 靠牆約 0.7 秒', last(1250), .7, .08);
+}
 { // throws and rolling out of a guard
   const back = { r: 1 };
-  let [m, a, b] = setup(1000, 1090); run(m, 3, {}, back); run(m, 1, { r: 1, D: 1 }, back); for (let i = 0; i < 60 && !b.knock; i++) run(m, 1, {}, back); ok('摔打得到正在防禦的人', 1000 - b.hp, 110); ok('往前摔', b.knock?.dir, 1);
-  [m, a, b] = setup(1000, 1110); run(m, 1, { l: 1, D: 1 }); until(m, () => b.knock, 60); ok('往後摔', b.knock?.dir, -1);
+  let [m, a, b] = setup(1000, 1090); run(m, 3, {}, back); run(m, 1, { r: 1, D: 1 }, back); for (let i = 0; i < 60 && !b.bounce; i++) run(m, 1, {}, back); ok('摔打得到正在防禦的人', 1000 - b.hp, 110); ok('往前摔', b.bounce?.dir, 1); ok('推倒時人在對手身上', Math.abs(b.x - a.x) < 100, true); until(m, () => b.down); ok('摔完隔開', Math.abs(b.x - a.x) > 170, true);
+  [m, a, b] = setup(1000, 1110); run(m, 1, { l: 1, D: 1 }); let over = 0; until(m, () => { over = Math.max(over, b.y); return b.bounce; }, 60); ok('往後摔', b.bounce?.dir, -1); ok('過肩摔會越過頭頂', over > 120 && b.x < a.x, true);
   [m, a, b] = setup(1000, 1110); run(m, 1, { r: 1, D: 1 }); run(m, 6); run(m, 1, {}, { D: 1 }); run(m, 40); ok('馬上按拳可以拆摔', b.hp, 1000);
   [m, a, b] = setup(1000, 1150); run(m, 1, { r: 1, D: 1 }); run(m, 40); ok('太遠就只是出拳', a.hp === 1000 && b.hp, 972);
   [m, a, b] = setup(1000, 1110); b.y = 60; b.vy = 700; run(m, 1, { r: 1, D: 1 }); ok('摔不到跳起來的人', a.act?.k, 'D');
@@ -146,11 +151,11 @@ const edge = (m, a, b) => m.gap(a, b);
 { // 0.15: the new small super, charging E, the end of the big one
   const V = { 2: { d: 1 }, 3: { d: 1, r: 1 }, 6: { r: 1 } }, A = lee.data.A, E = lee.data.E;
   { const [m, a, b] = setup(1000, 1160); roll(m, '236236', 'F'); let top = 0, spin = 0; until(m, () => { top = Math.max(top, b.y); return m.events.some(e => e.kind === 'A2'); }, 400); ok('必殺全中', 1000 - b.hp, A.damage + A.blows * A.blowDamage + A.lastDamage, 1); ok('必殺把人踢到空中', top > 200, true);
-    for (let i = 0; i < 30; i++) run(m, 1); let free = false; const n = m.events.length; for (const c of '236236') run(m, 4, V[c]); run(m, 1, { r: 1, D: 1 }); let hit = false; for (let i = 0; i < 160 && !hit; i++) { run(m, 1); hit = m.events.slice(n).some(e => e.type === 'hit' && e.kind === 'A'); if (!hit && !m.freeze && !b.stun && !b.knock && !b.bounce) free = true; } ok('場中央必殺再接必殺，用一般手速搓', hit && !free, true); }
+    for (let i = 0; i < 24; i++) run(m, 1); let free = false; const n = m.events.length; for (const c of '236236') run(m, 4, V[c]); run(m, 1, { r: 1, D: 1 }); let hit = false; for (let i = 0; i < 160 && !hit; i++) { run(m, 1); hit = m.events.slice(n).some(e => e.type === 'hit' && e.kind === 'A'); if (!hit && !m.freeze && !b.stun && !b.knock && !b.bounce) free = true; } ok('場中央必殺再接必殺，用一般手速搓', hit && !free, true); }
   { const [m, a, b] = setup(1000, 1160); roll(m, '236236', 'D', { r: 1 }); for (let i = 0; i < 90; i++) run(m, 1, {}, { r: 1 }); ok('必殺防得住', 1000 - b.hp, 20); }
   const slam = (hold, gap) => { const [m, a, b] = setup(1000, 1000 + gap); run(m, hold, { E: 1 }); for (let i = 0; i < 40; i++) run(m, 1); return [1000 - b.hp, b, a]; };
   ok('E 點一下跟以前一樣', slam(2, 300)[0], 80); ok('E 點一下打不到 450', slam(2, 450)[0], 0); ok('E 蓄滿打得到 520', slam(120, 520)[0], 180); { const [d, b] = slam(120, 300); ok('E 蓄滿把人震飛', !!b.knock?.launch, true); } const half = slam(45, 300)[0]; ok('E 蓄一半在中間', half > 110 && half < 150, true); ok('E 蓄力跳起來躲得掉', (() => { const [m, a, b] = setup(1000, 1300); run(m, 70, { E: 1 }); run(m, 1, { E: 1 }, { u: 1 }); run(m, 20, { E: 1 }); return b.hp; })(), 1000);
-  { const [m, a, b] = setup(1000, 1300); roll(m, '236214', 'F'); until(m, () => a.act?.step === 'stand', 900); ok('踩著肚子落地', b.down > 0 && a.y > 20 && Math.abs(a.x - b.x) < 5, true); let turn = 0; until(m, () => { const q = m.pose(a); if (a.act?.flip) turn = Math.min(turn, q.tilt || 0); return !a.act; }, 200); ok('後空翻一圈', turn, -6.28, .1); ok('翻完離開對手', Math.abs(a.x - b.x) > 120, true); }
+  { const [m, a, b] = setup(1000, 1300); roll(m, '236214', 'F'); until(m, () => a.act?.flip, 900); ok('踩著肚子落地', b.down > 0 && a.y > 20 && Math.abs(a.x - b.x) < 9, true); { const y = a.y; for (let i = 0; i < 8; i++) run(m, 1); ok('踩完馬上翻，不停留', a.y > y + 30, true); } let turn = 0; until(m, () => { const q = m.pose(a); if (a.act?.flip) turn = Math.min(turn, q.tilt || 0); return !a.act; }, 200); ok('後空翻一圈', turn, -6.28, .1); ok('翻完離開對手', Math.abs(a.x - b.x) > 120, true); }
 }
 { // the wall gives an R back, a counter holds longer
   const w = STAGE.width; let [m, a, b] = setup(w - 500, w - 350); tap(m, 'R'); until(m, () => m.events.some(e => e.type === 'wall'), 120); ok('R 踢到牆會彈回來', b.knock?.dir, -1); until(m, () => b.down); ok('彈回後不會飛過頭', b.x > a.x + 60 && b.x < w - 150, true);

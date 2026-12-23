@@ -1,24 +1,32 @@
 // A body turns the state of a fight into a picture. Every character shares this; only the picture list (`look`) differs.
 // look: name -> { n: frame, tilt, lift, flip, pivot }. A body that lacks a picture points the name at its nearest one.
 import { secs } from '../core/const.js';
+import { THROW, along } from '../core/moves.js';
 const SET = {
   D: { stand: ['windup', 'punch', 'low'], low: ['crouch', 'lowPunch', 'crouch'], air: ['tuck', 'airPunch', 'airPunch'] },
   F2: ['turn', 'heel', 'heel'], D2: ['tuck', 'drop', 'drop'],     // the second one of a string in the air
   F: { stand: ['knee', 'front', 'knee'], low: ['crouch', 'sweep', 'crouch'], air: ['tuck', 'airKick', 'airKick'] },
 };
-export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, show, hold, feet = {} }) {
+export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, show, hold, feet = {}, feet2 = {} }) {
   const cache = {}, p = (name, extra) => ({ ...look[name], ...extra, k: name }), base = name => look[name].tilt || 0;
   return {
-    id, frames, scale, art, face, show, feet, hold, look: p,
+    id, frames, scale, art, face, show, feet, feet2, hold, look: p,
     // Head, body and legs as measured from each picture, so a stretched arm or leg can be hit too.
     hurt: q => frames[q.box ?? q.n].hurt,
     // Where a standing body begins at a given height. Ranges are quoted against this.
     front: (lo, hi) => cache[lo + '-' + hi] ||= Math.max(...frames[look.idle.n].hurt.filter(b => b[1] < hi && b[3] > lo).map(b => b[2])),
     pose(f, sim) {
       const def = sim.def(f), a = f.act;
+      // In someone's hands: the picture turns with the throw. Upright it hinges on the feet, lying it turns about the middle.
+      const by = sim.foe(f).act; if (by?.k === 'grab' && by.caught) {
+        const n = by.t - by.caught, rows = by.back ? THROW.over : THROW.push, deg = along(rows, n, 3), mid = along(rows, n, 2), rad = Math.PI / 180;
+        if (by.back ? deg < 60 : deg > -48) return p('hurt', { tilt: (deg + 9) * rad, pivot: by.back ? 125 : 12, lunge: by.back ? 0 : -110 * Math.sin(deg * rad) });
+        const flat = by.back ? deg > 238 : deg < -80, base = flat || !look.flung ? 90 : 75, name = flat || !look.flung ? 'down' : 'flung', pivot = name === 'down' ? 26 : 77;
+        return p(name, { tilt: (deg + base - (deg > 180 ? 360 : 0)) * rad, pivot, lift: Math.max(name === 'down' ? 0 : -20, mid - pivot - f.y) });
+      }
       if (f.down) return f.down < secs(0.18) && f.hp > 0 ? p('getup') : p('down');
       if (f.knock) { const u = 1 - f.knock.t / f.knock.full; return tumble(u, p); }
-      if (f.bounce) { const u = 1 - f.bounce.t / f.bounce.full; return p('down', { lift: 60 * Math.min(1, 6 * u * (1 - u)), tilt: -0.16 }); }
+      if (f.bounce) { const u = 1 - f.bounce.t / f.bounce.full; return p('down', { lift: f.bounce.v ? 0 : 60 * Math.min(1, 6 * u * (1 - u)), tilt: f.bounce.v ? -0.1 * (1 - u) : -0.16 }); }
       if (f.block) return p(f.crouch ? 'lowGuard' : 'guard');
       // The head snaps back, the belly folds, the legs buckle; harder blows bend it further, then it straightens.
       if (f.stun || (f.flinch && f.y > 0)) {
@@ -28,9 +36,13 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, s
       }
       if (a) {
         if (a.k === 'roll') { const u = Math.min(1, a.t / secs(def.moves.roll.seconds)); return u < 1 ? p('roll', { tilt: a.dir * f.face * u * 6.283 }) : p('crouch'); }
-        if (a.k === 'grab') return p(!a.caught || a.t - a.caught < 11 ? 'clinch' : 'knee');
+        if (a.k === 'grab') {
+          const n = a.t - a.caught; if (!a.caught || n < THROW.turn) return p('clinch', { lunge: a.caught ? 14 * Math.max(0, 1 - n / 5) : 6, tilt: a.caught ? -0.05 * Math.min(1, n / 6) : 0 });
+          if (a.back) return n < 15 ? p('low', { tilt: 0.16 }) : n < 21 ? p('raise') : n < 25 ? p('raise', { tilt: 0.34 }) : p('slam');
+          return n < 18 ? p('clinch', { tilt: -0.13, lunge: -10 }) : n < 24 ? p('push', { tilt: 0.05 * (n - 18) / 6, lunge: 8 }) : p('slam');
+        }
         if (a.k === 'hop') return p('hop');
-        if (a.k === 'dive') return a.rest ? p('crouch') : a.back ? p('tuck') : a.t < secs(def.moves.dive.startup) ? p('tuck') : p('dive');
+        if (a.k === 'dive') return a.rest ? p('crouch') : a.back ? p(a.t - a.back < 4 ? 'dive' : 'tuck') : a.t < secs(def.moves.dive.startup) ? p('tuck') : p('dive');
         if (a.k === 'chase') return p('rise');
         const d = def.arts?.[a.m];
         if (d && a.falling) return p(f.y > 0 ? 'tuck' : 'low');

@@ -18,7 +18,7 @@ const PREFIX = { stand: '', low: 'c', air: 'j' };
 
 const newFighter = (i, char, x) => ({
   i, char: char.id, x, y: 0, vx: 0, vy: 0, px: x, py: 0, face: i ? -1 : 1,
-  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, landAt: -99, duckAt: -99, wary: false, still: 0, chain: 0, scale: 1, seen: {}, alone: false, lastHit: -99, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
+  hp: char.stats.hp, energy: RULES.energyStart, act: null, stun: 0, knock: null, down: 0, safe: 0, flinch: 0, after: null, block: 0, bounce: null, run: 0, skid: 0, sore: null, landAt: -99, duckAt: -99, wary: false, still: 0, chain: 0, began: 0, scale: 1, seen: {}, alone: false, lastHit: -99, juggle: 0, spent: false, follow: null, upAt: -99, downAt: -99, held: 0, string: {}, at: {}, hist: [], used: -1, tap: { dir: 0, t: -99 }, twice: null,
   crouch: false, walk: 0, prev: noInput(), want: null, relock: {}, status: {}, combo: 0, comboDmg: 0, comboT: 0,
 });
 
@@ -121,6 +121,8 @@ export class Match {
     if (f.y > 0 && !a?.art) return { k: 'F', low: true, label: '俯衝踢' };
     if (f.y <= 0 && (this.chasable(t) && t.hp > 0 || a?.art && kit.arts[a.m].chase)) return { k: 'chase', label: '追上去' };
     const x = ((n.r ? 1 : 0) - (n.l ? 1 : 0)) * f.face, k = kit.easy[(x > 0 ? 'f' : x < 0 ? 'b' : '') + (n.d ? 'd' : '')];
+    // Each of them once per combo: after that the button is an ordinary kick. Typed motions are free of this.
+    if (f.seen[k] && (t.stun || t.knock || t.bounce) && a?.k !== k && !f.follow) return { k: 'F', label: '腳' };
     return { k, label: kit.arts[k].label.split(' ')[0] };
   }
   // A motion that ends with punch or kick becomes a move, if this character has one for it.
@@ -169,7 +171,7 @@ export class Match {
     if (!this.free(f) || this.phase !== 'play') return;
     const foe = this.foe(f), air = f.y > 0, n = f.in;
     // Late is fine too: up still chases while the target hangs in the air, and punch or kick still continues a string.
-    if (f.jump && !f.act && !air && this.chasable(foe)) { f.jump = 0; if (this.cast(f, 'chase', common.chase, foe.x >= f.x ? 1 : -1)) return; }
+    if (f.jump && !f.act && !air && this.chasable(foe)) { const next = f.want; f.jump = 0; if (this.cast(f, 'chase', common.chase, foe.x >= f.x ? 1 : -1)) { if (next && 'DF'.includes(next.k)) f.want = { ...next, low: false }; return; } }     // a punch pressed too early still comes out up there
     if (f.follow && f.want && !f.act && !air && !f.want.low && (foe.stun || foe.knock) && f.follow[f.want.k]) { const k = f.follow[f.want.k]; f.follow = null; if (this.cast(f, k, art, f.face)) return; }
     if (f.want) {
       const { k, dir, low } = f.want, skill = this.skill(f, k), a = f.act;
@@ -203,7 +205,7 @@ export class Match {
       else f.vx = f.crouch || (f.wary = this.threatened(f)) ? 0 : (n.r - n.l) * pace;
     } else f.vx += clamp((n.r - n.l) * (f.pace || this.speed(f)) - f.vx, -30, 30);
   }
-  canBurst(f) { const a = this.foe(f).act; return this.phase === 'play' && !!(f.stun || f.knock || f.bounce) && !f.held && f.hp > 0 && !f.relock.burst && f.energy + 1e-6 >= RULES.burst && !(a && (a.k === 'grab' || 'AB'.includes(a.k) && a.step !== 'rest')); }
+  canBurst(f) { const a = this.foe(f).act; return this.phase === 'play' && !!(f.stun || f.knock || f.bounce) && !f.held && !f.spent && f.hp > 0 && !f.relock.burst && f.energy + 1e-6 >= RULES.burst && !(a && (a.k === 'grab' || 'AB'.includes(a.k) && a.step !== 'rest')); }
   burst(f) {
     const t = this.foe(f), dir = t.x >= f.x ? 1 : -1;
     f.energy -= RULES.burst; f.relock.burst = secs(RULES.burstRest); f.want = null; f.stun = f.flinch = 0; f.knock = f.bounce = null; f.spent = false; f.vx = f.vy = 0; f.safe = secs(0.4); f.slide = 0; f.face = dir;
@@ -309,11 +311,11 @@ export class Match {
     if (this.guards(t, dir, h.level || 'mid')) return this.guard(f, t, h, dir);
     // The longer the same combo runs, the less each hit does.
     const air = !!(t.knock || t.bounce), set = h.scale !== undefined, counter = !set && this.exposed(t);
-    if (!(t.stun || air || t.down)) { f.chain = 0; f.seen = {}; t.juggle = 0; }
-    f.chain++; f.scale = h.scale ?? Math.max(0.5, 1 - 0.1 * (f.chain - 1));
+    if (!(t.stun || air || t.down)) { f.chain = 0; f.began = this.tick; f.seen = {}; t.juggle = 0; }
+    f.chain++; f.scale = h.scale ?? Math.max(RULES.floor, 1 - 0.1 * (f.chain - 1));
     // Repeating a move holds the target for less and less time, so no two moves can loop.
     const move = h.move || h.kind, worn = set ? 1 : fade(RULES.worn, f.seen[move] || 0); f.seen[move] = (f.seen[move] || 0) + 1;
-    let dmg = Math.round(h.dmg * f.scale), soak = 0;
+    let dmg = Math.round(h.dmg * f.scale * (set || h.normal || move === '22P' ? 1 : fade(RULES.stale, f.seen[move] - 1))), soak = 0;
     const sh = t.status.shield;
     if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
     dmg = Math.min(dmg, t.hp - (h.spare ? 1 : 0));             // spare: this one never finishes the round, the last blow of the move does
@@ -327,14 +329,16 @@ export class Match {
     t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.skid = 0; t.flinch = 10; t.sore = { at: h.y === undefined ? 160 : h.y - t.y, hard: (h.freeze || 0) + (counter ? 5 : 0) };
     t.stun = lying ? 0 : secs((h.stun || 0) * worn * (counter ? RULES.counter : 1));
     let k = h.knock;
+    // So does a motion move that already landed once in it: one key held and mashed is not a combo.
+    const art = /^\d+[PK]$/.test(move) && move !== '22P', over = f.chain >= RULES.longest || art && f.seen[move] > 1 || move !== '22P' && this.tick - f.began > secs(RULES.tired);
     if (!lying && !set) {
       if (air) t.juggle++;
       // A floating body is popped up again by anything that does not send it flying.
       if (air && !k) k = { distance: 10 + (h.push || 0) * 0.6, seconds: Math.max(0.48, 0.64 - 0.02 * t.juggle), lift: Math.max(40, 92 - 7 * t.juggle) };
       // Whoever hits a floating body in mid-air hangs there with it.
       if (air && h.hang && f.y > 0) { f.vy = Math.max(f.vy, 360); f.vx = dir * clamp((this.gap(f) - 95) * 4, -120, 360); }
-      else if (!k && f.chain >= RULES.longest) k = { distance: 110, seconds: 0.5, lift: 90 };
-      if (t.juggle >= RULES.juggle || f.chain >= RULES.longest) t.spent = true;
+      else if (!k && over) k = { distance: 110, seconds: 0.5, lift: 90 };
+      if (t.juggle >= RULES.juggle || over) t.spent = true;
     }
     if (k) {
       t.stun = 0; t.face = -dir;
@@ -366,7 +370,7 @@ export class Match {
       return;
     }
     if (f.bounce) {                              // one bounce off the floor: still open to a follow-up
-      const b = f.bounce, u = 1 - b.t / b.full; f.y = 4 * 95 * u * (1 - u);
+      const b = f.bounce, u = 1 - b.t / b.full; f.y = 4 * (b.high ?? 95) * u * (1 - u); if (b.v) f.x = inside(f.x + b.dir * b.v * DT);
       if (--b.t <= 0) { f.bounce = null; f.y = 0; f.down = f.hp > 0 ? secs(RULES.down) : 1e9; this.emit('land', { i: f.i }); }
       return;
     }

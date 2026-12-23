@@ -1,18 +1,19 @@
 // Kit 1. Every number here is a unit, a second or a point, and can be edited live in the practice room.
 import { jiu } from './jiu.js';
 import { tang } from './tang.js';
-import { DT, WALL, RULES, secs, inside } from '../core/const.js';
+import { DT, GRAVITY, WALL, RULES, secs, inside } from '../core/const.js';
 // The rhythm of the climbing super, kick by kick: ticks until the next one, how far the body flies, how high (share of `top`), how long both stand still. The last entry repeats.
 const TEMPO = {
   beat: [34, 26, 21, 17, 14, 11, 9, 7, 6, 5, 5, 4, 4, 4, 3], far: [420, 360, 300, 250, 200, 160, 130, 105, 85, 70, 60],
   high: [0.15, 0.29, 0.41, 0.51, 0.59, 0.66, 0.72, 0.77, 0.81, 0.85, 0.88, 0.9, 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99, 1], stop: [12, 10, 9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 2, 1],
 };
-// The small super: which kick, how high the target is by then, ticks since the kick before.
+// The small super: which kick and how far it is leaned back, how high the target is by then, ticks since the kick before.
+// One leg, then the other: `front`, `flat` and `heel` are the left, `flyKick` and `airKick` the right. From `spin` on he whirls in a column of fire.
 const BLIND = {
-  look: ['front', 'high', 'flat', 'front', 'heel', 'flyKick', 'high', 'heel', 'flat', 'flyKick', 'heel', 'high'],
-  high: [0, 0, 0, 0, 14, 44, 78, 112, 146, 178, 206, 228], beat: [10, 7, 6, 7, 6, 6, 6, 6, 5, 6, 5, 6],
+  look: [['front', 0], ['flyKick', 0.05], ['flat', -0.05], ['flyKick', -0.14], ['heel', 0.3], ['airKick', -0.62], ['flat', -0.24], ['flyKick', -0.34], ['heel', 0.12], ['airKick', -0.86]],
+  high: [0, 0, 0, 10, 30, 56, 84, 112, 140, 166, 192, 214], beat: [10, 8, 8, 7, 7, 6, 6, 6, 6, 6, 11, 9], spin: 10, end: 11,
 };
-const at = (list, n) => list[Math.min(n, list.length - 1)], STOMP = 165, STAND = 40;      // how far above the body he is with the foot driven into its belly, and standing on it
+const at = (list, n) => list[Math.min(n, list.length - 1)], STOMP = 165;      // how far above the body he is with the foot driven into its belly
 
 const KICKS = ['high', 'flat', 'heel', 'flyKick', 'flip', 'front'];
 export const lee = {
@@ -31,7 +32,7 @@ export const lee = {
     run: { label: '跑步', speed: 680 },
     hop: { label: '後跳', range: 230, seconds: 0.35, height: 60, safe: 0.15, relock: 0.25 },
     roll: { label: '翻滾 D＋F', range: 290, seconds: 0.4, recovery: 0.1, safe: 0.36, relock: 0.5 },
-    grab: { label: '摔 前或後＋D', range: 135, damage: 110, startup: 0.05, hold: 0.34, recovery: 0.32, escape: 0.16, distance: 220 },
+    grab: { label: '摔 前或後＋D', range: 135, damage: 110, startup: 0.05, recovery: 0.32, escape: 0.16, distance: 130 },
     dive: { label: '俯衝踢 空中蹲＋F', damage: 65, startup: 0.1, speed: 1450, recovery: 0.24, stun: 0.55, block: 0.3, bounce: 0.6 },
     chase: { label: '追上去 挑空後按上', seconds: 0.26 },
   },
@@ -58,7 +59,7 @@ export const lee = {
     W: { label: 'W 位移', cost: 1, range: 420, speed: 1300, relock: 0.8, shield: 100, shieldTime: 2, lifesteal: 0.25, lifestealTime: 5 },
     E: { label: 'E 拍地 按住蓄力', cost: 1, charge: 1, range: 320, fullRange: 540, relock: 1.2, fall: 2100, startup: 0.25, recovery: 0.25, hitRecovery: 0.05, damage: 80, fullDamage: 180, stun: 0.5, chip: 0.5, slow: 0.6, slowTime: 4, reveal: 4 },
     R: { label: 'R 踢飛', cost: 2, range: 280, relock: 1.2, startup: 0.25, damage: 160, distance: 560, seconds: 0.8, bounce: 0.35, wallBack: 180, wallTime: 0.65, wallLift: 130 },
-    A: { label: '必殺 ↓↘→↓↘→', title: '眼盲心不盲', cost: 2.5, range: 400, speed: 1800, startup: 0.12, damage: 40, chip: 0.5, blows: 12, blowDamage: 9, lastDamage: 92, distance: 130, seconds: 1.2, lift: 215, recovery: 0.45 },
+    A: { label: '必殺 ↓↘→↓↘→', title: '眼盲心不盲', cost: 2.5, range: 400, speed: 1800, startup: 0.12, damage: 40, chip: 0.5, blows: 12, blowDamage: 9, lastDamage: 92, distance: 130, seconds: 0.7, wallTime: 0.17, lift: 215, recovery: 0.45 },
     B: { label: '究極必殺 ↓↘→↓↙←', title: '絕境老李', cost: 5, open: 84, range: 460, speed: 2300, startup: 0.1, damage: 50, chip: 0.4, pause: 24, blows: 22, blowDamage: 12, lastDamage: 206, top: 600, recovery: 0.55 },
   },
   skills: {
@@ -140,7 +141,8 @@ export const lee = {
           if (f.in?.E && lee.skills.E.power(a) < 1) { a.power = (a.power || 0) + 1; a.t--; if (a.power % Math.max(1, Math.round(secs(d.charge) / 3)) === 0) sim.emit('charge', { i: f.i, q: lee.skills.E.power(a) }); return; }
           a.down = true; lee.skills.E.wave(f, sim, a);
         }
-        if (a.t >= s + secs(a.hit ? d.hitRecovery : d.recovery + 0.12 * lee.skills.E.power(a))) sim.end(f);
+        if (f.jump || f.in?.u) a.up = true;        // up pressed during the stop is remembered
+        if (a.t >= s + secs(a.hit ? d.hitRecovery : d.recovery + 0.12 * lee.skills.E.power(a))) { sim.end(f); if (a.up && a.hit && sim.chasable(t)) f.jump = 8; }
       },
     },
     R: {
@@ -186,7 +188,8 @@ export const lee = {
           if (dist > -40 && dist <= 125 && Math.abs(t.y - f.y) < 150 && sim.hittable(t)) {
             const r = sim.hit(f, t, { kind: 'A', dmg: d.damage, chip: d.chip, stun: 0.8, block: 0.3, push: 0, freeze: 13, dir: a.dir, y: t.y + 190 });
             if (r !== 'hit') { rest(); return; }
-            Object.assign(a, { scale: f.scale, step: 'blows', safe: 1e9 }); lee.skills.A.next(f, sim, a, t); return;
+            // Counts as a few hits, not fourteen, towards the length of a combo. The second one in the same combo is shorter and is its end.
+            f.seen.supers = (f.seen.supers || 0) + 1; Object.assign(a, { scale: f.scale, step: 'blows', safe: 1e9, chain: f.chain + 3, last: f.seen.supers > 1 || t.spent }); if (f.seen.supers > 1) a.n = d.blows / 2; lee.skills.A.next(f, sim, a, t); return;
           }
           const go = Math.min(a.left, d.speed * DT, dist > 100 ? dist - 100 : Infinity), rise = Math.max(-30, Math.min(30, up - f.y)); a.left -= Math.max(go, 6); sim.dash(f, a.dir * go, rise);
           if (a.left <= 0) rest();
@@ -195,18 +198,20 @@ export const lee = {
         // Each kick drives the body a little further and higher; he goes with it.
         const n = a.t - a.from, u = Math.min(1, n / a.beat), e = u * u * (3 - 2 * u);
         t.held = 3; t.knock = t.bounce = null; t.stun = 40; t.vx = t.vy = 0; t.x = a.x0 + (a.x1 - a.x0) * e; t.y = a.y0 + (a.y1 - a.y0) * e;
-        f.pass = 2; f.x = inside(t.x - a.dir * 118); f.y = Math.max(0, t.y - 12);
+        f.pass = 2; f.x = inside(t.x - a.dir * (a.n < BLIND.spin ? 118 : 100)); f.y = Math.max(0, t.y - 12);
         if (n < a.beat) return;
         if (a.n < d.blows) {
-          sim.hit(f, t, { kind: 'A', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 0.8, push: 0, freeze: a.n % 4 === 3 ? 7 : 4, dir: a.dir, y: t.y + (a.n % 3 ? 190 : 140) });
-          a.n++; lee.skills.A.next(f, sim, a, t);
+          sim.hit(f, t, { kind: 'A', dmg: d.blowDamage, scale: a.scale, level: 'none', stun: 0.8, push: 0, freeze: a.n < 4 ? 6 : 4, dir: a.dir, y: t.y + (a.n >= BLIND.spin ? 150 : a.n % 2 ? 130 : 165) });
+          a.n++; if (a.n === BLIND.spin) { a.spin = a.t; sim.emit('flare', { i: f.i }); }
+          lee.skills.A.next(f, sim, a, t);
         } else {
-          t.held = 0;
-          sim.hit(f, t, { kind: 'A2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 20, dir: a.dir, y: t.y + 150, knock: { distance: d.distance, seconds: d.seconds, lift: d.lift } });
-          f.after = { k: 'A', t: 9 }; f.vy = -420; f.vx = 0; sim.end(f);
+          // Against the wall it hangs a little longer: the second one is meant to be easier there.
+          const stop = t.x + a.dir * d.distance; t.held = 0;
+          sim.hit(f, t, { kind: 'A2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 22, dir: a.dir, y: t.y + 150, knock: { distance: d.distance, seconds: d.seconds + (inside(stop) === stop ? 0 : d.wallTime), lift: d.lift } });
+          f.chain = a.chain; if (a.last) t.spent = true; f.after = { k: 'A', t: 9 }; f.vy = -420; f.vx = 0; sim.end(f);
         }
       },
-      next(f, sim, a, t) { const n = a.n, end = n >= lee.data.A.blows; Object.assign(a, { from: a.t, beat: end ? 11 : at(BLIND.beat, n), x0: t.x, y0: t.y, x1: inside(t.x + a.dir * (end ? 6 : 15)), y1: end ? t.y : Math.max(at(BLIND.high, n), t.y * 0.86) }); },
+      next(f, sim, a, t) { const n = a.n, end = n >= lee.data.A.blows; Object.assign(a, { from: a.t, beat: end ? BLIND.end : at(BLIND.beat, n), x0: t.x, y0: t.y, x1: inside(t.x + a.dir * (end ? 6 : 15)), y1: end ? t.y : Math.max(at(BLIND.high, n), t.y * 0.86) }); },
     },
     // The big one. The first kick lands and everything stops; the body sails far off, he appears where it is going and kicks it back.
     // Each flight is shorter and quicker than the last, until it is a blur. Then up above it, and one foot through the belly, all the way down.
@@ -225,17 +230,15 @@ export const lee = {
       },
       tick(f, sim, a) {
         const d = lee.data.B, t = sim.foe(f), dist = (t.x - f.x) * a.dir, n = a.t - a.from, u = Math.min(1, n / a.beat);
-        if (a.step === 'rest') { if (f.y <= 0 && a.t >= a.until) sim.end(f); return; }
+        if (a.step === 'rest') { if (a.flip && f.y > 0) f.vy += GRAVITY * 0.36 * DT; if (f.y <= 0 && a.t >= a.until) sim.end(f); return; }
         if (a.step === 'ride') {                  // standing on it, down to the ground; a knockout does not interrupt this
           t.held = 3; t.x = a.x1; t.y = a.y1 * (1 - u * u); f.x = t.x; f.y = t.y + STOMP; f.pass = 2; if (t.knock) t.knock.t = 30;
           if (u < 1) return;
-          t.held = 0; t.y = 0; t.spent = true; t.knock = t.bounce = null; t.stun = 0; t.down = t.hp > 0 ? secs(RULES.down) + 28 : 1e9;
-          sim.freeze = Math.max(sim.freeze, 12); sim.emit('crash', { i: f.i, x: t.x }); a.step = 'stand'; a.from = a.t; f.y = STAND;
+          t.held = 0; t.y = 0; t.spent = true; t.knock = t.bounce = null; t.stun = 0; t.down = t.hp > 0 ? secs(RULES.down) + 34 : 1e9;
+          // Never stands there: the foot that went in is the one he leaves with, one slow turn backwards.
+          sim.freeze = Math.max(sim.freeze, 4); sim.emit('crash', { i: f.i, x: t.x }); sim.emit('spring', { i: f.i, x: t.x });
+          a.step = 'rest'; a.fixed = false; a.flip = a.t; a.until = a.t + 30; f.vy = 800; f.vx = -f.face * 330;
           return;
-        }
-        if (a.step === 'stand') {                 // on top of it for a moment, then off with one turn backwards
-          f.x = t.x; f.y = STAND; f.pass = 2; if (n < 17) return;
-          a.step = 'rest'; a.fixed = false; a.flip = a.t; a.until = a.t + 38; f.vy = 980; f.vx = -f.face * 330; sim.emit('spring', { i: f.i, x: f.x }); return;
         }
         if (sim.phase !== 'play') { a.gone = false; a.fixed = false; a.step = 'rest'; a.until = a.t + 20; return; }
         if (a.step === 'rush') {
@@ -284,7 +287,7 @@ export const lee = {
     },
   },
   // Shown after an attack that has no recovery. Only a picture: the player can already act.
-  afterPose: { A: 'flip', Q: 'palm', R: 'high', Q2: 'flat', Q2low: 'sweep', G: 'palm' },
+  afterPose: { A: 'heel', Q: 'palm', R: 'high', Q2: 'flat', Q2low: 'sweep', G: 'slam' },
   pose(f, a, p, sim) {
     const d = lee.data;
     if (a.k === 'Q') return a.second ? p('flat') : p('charge');
@@ -294,8 +297,7 @@ export const lee = {
     if (a.k === 'R') { const u = a.t / secs(d.R.startup); return p(u < 0.3 ? 'knee' : u < 0.8 ? 'turn' : 'high'); }
     if (a.k === 'B') {
       if (a.step === 'rush') return p(a.t <= 0 && sim.freeze ? sim.freeze > d.B.open * 0.67 ? 'raise' : 'knee' : a.t < 3 ? 'knee' : 'dash');
-      if (a.step === 'rest') { const u = a.flip ? Math.min(1, (a.t - a.flip) / 32) : 1; return f.y > 0 ? p('tuck', { tilt: -6.283 * u * u * (3 - 2 * u), pivot: 105 }) : p(a.until - a.t > 0 ? 'crouch' : 'low'); }
-      if (a.step === 'stand') return p('knee');
+      if (a.step === 'rest') { const u = a.flip ? Math.min(1, (a.t - a.flip) / 40) : 1; return f.y > 0 ? u < 1 || f.y > 60 ? p('tuck', { tilt: -6.283 * (u * 1.25 - 0.25 * u * u * u * u * u), pivot: 105 }) : p('low', { sy: 1.05 }) : p(a.until - a.t > 0 ? 'crouch' : 'low'); }
       if (a.step === 'ride') return p('stomp');
       const n = a.t - a.from, kick = KICKS[a.n % KICKS.length];
       if (n < Math.floor(a.beat * (a.step === 'above' ? 0.25 : 0.5))) return p(kick);
@@ -304,9 +306,11 @@ export const lee = {
     if (a.k === 'A') {
       if (a.step === 'rush') { const n = a.t - secs(d.A.startup); return n < 0 ? p('ready') : p(['turn', 'turn', 'high', 'high'][Math.floor(n / 3) % 4], { flip: Math.floor(n / 3) % 4 === 1 || Math.floor(n / 3) % 4 === 2 && n % 12 < 7 }); }
       if (a.step === 'rest') return p(f.y > 0 ? 'tuck' : 'low');
-      const n = a.t - a.from; if (!a.n) return p('high', { lunge: 10 });
-      if (a.n >= d.A.blows && n > 1) return p(n < a.beat - 2 ? 'turn' : 'flip');
-      return p(at(BLIND.look, a.n - 1), { lunge: 12 * Math.max(0, 1 - n / 4) });
+      const n = a.t - a.from; if (!a.n) return n < a.beat - 3 ? p('high', { lunge: 10 }) : p('flyKnee');
+      if (a.n >= BLIND.spin) { const s = Math.floor((a.t - a.spin) / 2.5) % 4; return a.n >= d.A.blows && n > a.beat - 3 ? p('heel') : p(s % 2 ? 'high' : 'turn', { flip: s > 1 }); }
+      // The leg that kicked comes back while the other knee comes up.
+      if (n > a.beat - 3 && a.beat > 5) return p(a.n % 2 ? 'flyKnee' : 'turn', { tilt: -0.1 });
+      const [name, tilt] = at(BLIND.look, a.n - 1); return p(name, { tilt, lunge: 16 * Math.max(0, 1 - n / 3) });
     }
     return null;
   },

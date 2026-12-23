@@ -67,7 +67,7 @@ export class View {
         case 'hit': this.onHit(sim, e); break;
         // Slammed into the edge of the stage.
         case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 560, 0.4, { dir: -e.dir, back: 1 }); this.glow('heavy', e.x - e.dir * 24, e.y, 420, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
-        case 'round': hurry(false); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.hpLag = [1, 1]; break;
+        case 'round': hurry(false); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.last = [null, null]; this.hpLag = [1, 1]; break;
         case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); break;
         case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; hurry(false); if (e.how === 'ko') { play('ko'); duck(1.6, 0.15); this.kick(16); } break;
       }

@@ -17,22 +17,26 @@ export class Room {
     try { await library(); } catch { if (mine()) this.fail('連線元件載入失敗，請重新整理。'); return; }
     if (!mine()) return;
     const id = 'hero-fight-' + this.code, opt = { debug: 0, ...self.PEER_OPT }, peer = this.peer = guest ? new self.Peer(opt) : new self.Peer(id, opt);
-    const limit = () => { clearTimeout(this.timer); this.timer = setTimeout(() => { if (mine() && !this.run) this.fail('等太久沒有連上，請檢查房號和兩邊的網路。'); }, 25000); };
+    const invite = () => { clearTimeout(this.timer); this.on.say('把房號傳給朋友，等他加入', this.code); };
+    // Someone found the room but could not get through: the room stays open under the same number.
+    const drop = () => { const l = this.link; this.link = null; try { l?.close(); } catch {} invite(); };
+    const limit = () => { clearTimeout(this.timer); this.timer = setTimeout(() => { if (!mine() || this.run) return; if (!guest && this.link && !this.beat) drop(); else this.fail(this.link ? '找到房間了，但兩邊的網路沒辦法直接連上。換個網路再試，例如手機熱點。' : '等太久沒有連上，請檢查網路後再試。'); }, 20000); };
     limit();
     const bind = link => {
       this.link = link; limit();
       const up = () => { if (!mine() || this.beat) return; this.last = performance.now(); this.on.say('連上了，準備開打…'); this.beat = setInterval(() => { if (!mine()) return; if (performance.now() - this.last > 12000) return this.fail('對方斷線了。'); this.send(); }, 50); };
-      link.on('open', up); link.on('data', d => { if (mine()) { up(); this.take(d); } }); link.on('close', () => { if (mine()) this.fail('對方離開了。'); }); if (link.open) up();
+      link.on('open', up); link.on('data', d => { if (mine()) { up(); this.take(d); } }); link.on('close', () => { if (!mine() || this.link !== link) return; if (!guest && !this.beat) drop(); else this.fail('對方離開了。'); }); if (link.open) up();
     };
-    peer.on('open', () => { if (!mine() || this.link) return; if (guest) bind(peer.connect(id, { reliable: false, serialization: 'json' })); else { clearTimeout(this.timer); this.on.say('把房號傳給朋友，等他加入', this.code); } });
+    peer.on('open', () => { if (!mine() || this.link) return; if (guest) bind(peer.connect(id, { reliable: false, serialization: 'json' })); else invite(); });
     peer.on('connection', link => { if (!mine()) return; if (this.link && this.link !== link) { link.on('open', () => { link.send({ full: 1 }); setTimeout(() => link.close(), 500); }); return; } bind(link); });
-    peer.on('error', e => { if (mine() && (!this.run || e.type === 'webrtc')) this.fail(FAIL[e.type] || '連線失敗，請再試一次。'); });
+    peer.on('error', e => { if (mine() && !guest && !this.run && this.link && !this.beat) return drop(); if (mine() && (!this.run || e.type === 'webrtc')) this.fail(FAIL[e.type] || '連線失敗，請再試一次。'); });
     peer.on('disconnected', () => { if (mine() && !peer.destroyed) try { peer.reconnect(); } catch {} });
   }
   // One whole message; called every tick while playing, and by a slow timer so a hidden tab stays connected.
   send() {
     if (!this.link?.open) return;
-    const fresh = this.ready > this.run, m = { v: VERSION, n: this.ready, g: this.run, t: Math.round(performance.now()), e: this.seen?.t || 0, h: fresh ? this.on.hello() : 0, r: this.run ? this.on.message() : 0 };
+    const fresh = this.ready > this.run || this.seen?.g !== this.run, m =            // repeated until they have started too
+      { v: VERSION, n: this.ready, g: this.run, t: Math.round(performance.now()), e: this.seen?.t || 0, h: fresh ? this.on.hello() : 0, r: this.run ? this.on.message() : 0 };
     try { this.link.send(m); } catch {}
   }
   take(m) {
@@ -40,7 +44,7 @@ export class Room {
     if (m.full) return this.fail('這個房間已經有兩個人了。');
     if (m.v !== VERSION) return this.fail('兩邊的遊戲版本不一樣，請兩邊都重新整理再連。');
     this.last = performance.now(); if (m.e) { const r = this.last - m.e; if (r >= 0 && r < 9999) this.rtt = this.rtt === null ? r : this.rtt * 0.9 + r * 0.1; }
-    this.seen = m; if (m.h) this.theirs = m.h;
+    this.seen = m; if (m.h && m.n > this.run) this.theirs = m.h;
     if (this.ready > this.run && m.n >= this.ready && this.theirs) { this.run = this.ready; clearTimeout(this.timer); this.on.start(this.theirs); this.theirs = null; }
     if (this.run && m.g === this.run && m.r) this.on.hear(m.r);
   }

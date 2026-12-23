@@ -17,6 +17,7 @@ let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = tangLee, slow 
 
 function begin(kind) {
   mode = kind; paused = false; held.clear(); taps.clear(); acc = 0; view.me = 0; $('pause').hidden = false; $('leave').textContent = '選單 Esc';
+  view.last = [null, null]; view.ghosts = [];
   sim = new Match([lee, foeKit], { training: kind === 'practice', freeEnergy: kind === 'practice' && $('free').checked });
   cpu = new Cpu(1, level, 1 + Math.floor(Math.random() * 1e6));
   $('menu').hidden = true; $('lobby').hidden = true; $('over').hidden = true; $('panel').hidden = kind !== 'practice'; $('bar').hidden = false; $('open').hidden = kind !== 'practice';
@@ -24,7 +25,7 @@ function begin(kind) {
 }
 function menu() { if (mode === 'net') quitNet(); mode = 'menu'; stopMusic(); view.me = 0; $('menu').hidden = false; $('lobby').hidden = true; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); scene(); $('goPractice').focus(); }
 // The menu shows the two who are about to fight.
-function scene() { sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 880; b.x = b.px = 1165; }
+function scene() { view.last = [null, null]; view.ghosts = []; sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 880; b.x = b.px = 1165; }
 function label() { $('pause').textContent = paused ? '繼續 P' : '暫停 P'; }
 function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
 function them() { if (mode === 'menu') return noInput(); if (mode === 'practice' && drill !== 'cpu') return drills[drill].go(sim); return cpu.think(sim); }

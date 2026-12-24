@@ -9,6 +9,7 @@ import { wake, sound } from './view/sfx.js';
 import { SONGS, music, playMusic, stopMusic, setSong } from './view/music.js';
 import { MOVES, BASICS, BOOK, COMBOS } from './ui/lessons.js';
 import { Coach, place } from './ui/coach.js';
+import { attack, skill, big, five, NAMES } from './ui/simple.js';
 
 const $ = id => document.getElementById(id), view = new View($('stage')), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
 const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
@@ -38,9 +39,9 @@ function menu() {
 }
 // The menu shows the two who are about to fight.
 function scene() { view.last = [null, null]; view.ghosts = []; view.fx = []; sim = new Match(picks.hero.map(h => HEROES[h].kit), { training: true }); view.dress(sim); const [a, b] = sim.f; a.x = a.px = 510; b.x = b.px = 1090; }
-function label() { $('pause').textContent = plain(paused ? '繼續 P' : '暫停 P'); const s = SONGS.find(o => o.id === music.song); $('tune').textContent = '音樂 ' + s.name; document.querySelectorAll('.songName').forEach(e => { e.textContent = s.name + (s.style ? '・' + s.style : ''); }); }
+function label() { $('pause').textContent = plain(paused ? '繼續 P' : '暫停 P'); const s = SONGS.find(o => o.id === music.song); $('tune').textContent = (touching() ? '♪ ' : '音樂 ') + s.name; document.querySelectorAll('.songName').forEach(e => { e.textContent = s.name + (s.style ? '・' + s.style : ''); }); }
 function pause(v = !paused) { if (mode === 'net' || mode === 'menu') return; paused = v; label(); }
-function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
+function me(peek) { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; if (!peek) taps.clear(); return o; }
 const name = i => mode === 'watch' ? '電腦 ' + levels[picks.level[i]] : i === view.me ? '你' : mode === 'cpu' ? '電腦 ' + levels[picks.level[1]] : mode === 'practice' ? (drill.startsWith('cpu') ? '電腦 ' + levels[+drill.slice(3)] : drills[drill].name) : mode === 'net' ? '對手' + (room.rtt === null ? '' : '　延遲 ' + Math.round(room.rtt / 2) + ' ms') : '';
 
 function tick() {
@@ -87,8 +88,8 @@ function frame(now) {
 // Held upright the picture is small, so the steps of the lesson stand under it, large enough to read.
 const tall = () => touching() && matchMedia('(orientation:portrait)').matches; let drawn = '';
 function steps() {
-  const on = mode === 'practice' && tall() && !!coach.lesson, key = on ? [coach.lesson.name, coach.at, coach.say, !!coach.demo, coach.done].join() : ''; if (key === drawn) return; drawn = key; $('steps').hidden = !on; if (!on) return;
-  const l = coach.lesson, list = [].concat(l.pad), head = make('p', coach.say || l.name + (coach.demo ? '　示範中' : coach.done ? '　成功 ' + coach.done + ' 次' : '')); if (coach.say) head.className = coach.say[0] === '成' ? 'good' : coach.say[0] === '示' ? '' : 'bad';
+  const on = mode === 'practice' && tall() && !!coach.lesson, key = on ? [simple, coach.lesson.name, coach.at, coach.say, !!coach.demo, coach.done].join() : ''; if (key === drawn) return; drawn = key; $('steps').hidden = !on; if (!on) return;
+  const l = coach.lesson, list = [].concat(pads(l.pad, l.cost)), head = make('p', coach.say || l.name + (coach.demo ? '　示範中' : coach.done ? '　成功 ' + coach.done + ' 次' : '')); if (coach.say) head.className = coach.say[0] === '成' ? 'good' : coach.say[0] === '示' ? '' : 'bad';
   $('steps').replaceChildren(head, ...list.map((s, i) => make('li', s, i < coach.at ? 'did' : i === coach.at ? 'next' : '')));
 }
 // ---- the menu ----
@@ -114,8 +115,9 @@ function build() {
   for (const l of BASICS) { const r = make('div'); r.append(make('b', l[0])); if (l[3]) r.append(make('small', l[3])); r.append(make('span', ''), make('i', l[4])); $('basics').append(r); }
   for (const [k, d] of Object.entries(drills)) $('drill').append(new Option(d.name, k)); levels.forEach((n, i) => $('drill').append(new Option('電腦 ' + n, 'cpu' + i)));
 }
-const text = l => touching() ? l.pad : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
-function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); [...$('basics').children].forEach((r, i) => { r.querySelector('span').textContent = BASICS[i][touching() ? 2 : 1].join('　'); }); }
+const pads = (list, energy = 0) => simple ? [].concat(list).map(s => five(s, energy)) : list;
+const text = l => touching() ? pads(l.pad, l.cost) : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
+function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); [...$('basics').children].forEach((r, i) => { r.querySelector('span').textContent = (touching() ? pads(BASICS[i][2]) : BASICS[i][1]).join('　'); }); }
 function choose(l) { coach.pick(l); for (const o of [...COMBOS, ...MOVES]) o.b.setAttribute('aria-pressed', o === l); words(); }
 function shut(v = !document.body.classList.contains('shut')) { document.body.classList.toggle('shut', v); document.body.classList.toggle('wide', !v && mode === 'practice'); focus(); }
 function demo() { if (mode !== 'practice') return; paused = false; label(); coach.play(sim); if (touching()) shut(true); focus(); }
@@ -124,7 +126,7 @@ function demo() { if (mode !== 'practice') return; paused = false; label(); coac
 function fill() {
   $('page').replaceChildren(...[['基本', BASICS], ['招式', BOOK]].map(([title, list]) => {
     const box = make('section'), dl = make('dl'); box.append(make('h3', title), dl);
-    for (const [n, k, pad, cost] of list) { if (touching() && pad.join() === n) continue; const r = make('div'), dd = make('dd'); dd.append(...(touching() ? pad : k).map(s => make('kbd', s))); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); dl.append(r); }
+    for (const [n, k, pad, cost] of list) { if (touching() && pad.join() === n) continue; const r = make('div'), dd = make('dd'); dd.append(...(touching() ? pads(pad) : k).map(s => make('kbd', s))); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); dl.append(r); }
     return box;
   })); $('page').scrollTop = 0;
 }
@@ -157,8 +159,19 @@ $('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.
 addEventListener('pagehide', () => room.leave());
 
 // ---- touch: a stick and buttons that need no motions ----
-function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
+// Five large buttons, or all ten for those who want every key under a thumb of its own.
+let simple = (() => { try { return localStorage.getItem('heroes.keys') !== 'ten'; } catch { return true; } })();
+function setKeys(v) { simple = v; document.body.classList.toggle('five', v); $('layout').textContent = v ? '換 10 鍵' : '換 5 鍵'; view.five = v; coach.loose = v && touching(); try { localStorage.setItem('heroes.keys', v ? 'five' : 'ten'); } catch {} if (COMBOS[0].b) words(); }
+$('layout').onclick = () => { setKeys(!simple); focus(); };
+document.querySelectorAll('[data-smart]').forEach(b => {
+  let ks = []; const up = () => { ks.forEach(k => held.delete(k)); ks = []; b.classList.remove('on'); };
+  b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; wake(); b.classList.add('on'); if (mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], n = me(true), what = b.dataset.smart; ks = [...(what === 'roll' ? 'DF' : what === 'attack' ? attack(sim, f) : what === 'skill' ? skill(sim, f, n) : big(sim, f, n))]; ks.forEach(k => { if (k !== 'd') held.add(k); taps.add(k); }); };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault();
+});
+function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('layout').hidden = false; setKeys(simple); for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
+// A phone only lets sound start when a finger is lifted, and takes it away again after a call or a trip to another app.
+for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => { if (mode !== 'menu') wake(); }, { capture: true, passive: true });
 document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.key], up = () => { ks.forEach(k => held.delete(k)); b.classList.remove('on'); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; ks.forEach(k => { held.add(k); taps.add(k); }); b.classList.add('on'); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
 { // eight directions; sideways gets a little more room than the diagonals, so walking does not turn into crouching
   const pad = $('stick'), knob = pad.querySelector('i'); let id = null;
@@ -167,13 +180,18 @@ document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.
   const off = e => { if (e.pointerId !== id) return; id = null; set(''); knob.style.transform = ''; pad.classList.remove('on'); };
   pad.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} coach.demo = null; pad.classList.add('on'); wake(); at(e); }; pad.onpointermove = e => { if (e.pointerId === id) at(e); }; pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = off; pad.oncontextmenu = e => e.preventDefault();
 }
+const say = (e, s) => { if (e.textContent !== s) e.textContent = s; }, few = Object.fromEntries([...document.querySelectorAll('#five button')].map(b => [b.dataset.smart || 'easy', [b, b.querySelector('small')]]));
 // The buttons say what they would do now, and go dim when they cannot.
 const slots = [...document.querySelectorAll('#acts [data-key]')].map(b => [b.dataset.key, b, b.querySelector('small')]);
 function buttons() {
   if (!view.touch || mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], kit = sim.def(f);
+  if (simple) {
+    const n = me(true), dry = k => f.energy + 1e-6 < kit.skills[k].cost(f, sim) || !!f.relock[k], s = skill(sim, f, n), g = big(sim, f, n), m = sim.easy(f, n);
+    say(few.skill[1], s === 'Q' && sim.foe(f).status.mark?.by === f.i ? '追擊' : NAMES[s]); few.skill[0].classList.toggle('dry', dry(s)); say(few.big[1], NAMES[g]); few.big[0].classList.toggle('dry', dry(g)); few.big[0].classList.toggle('full', g === 'B'); say(few.easy[1], m.label); few.easy[0].classList.toggle('hot', m.k === 'chase'); return;
+  }
   for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if (k === 'Q') { const n = sim.foe(f).status.mark?.by === f.i ? '追擊' : '氣波'; if (t.textContent !== n) t.textContent = n; } }
 }
 
-$('ver').textContent = VERSION; document.body.classList.toggle('shut', false); if (matchMedia('(pointer:coarse)').matches) touchOn();
+view.pads = l => pads(l.pad, l.cost); $('ver').textContent = VERSION; document.body.classList.toggle('shut', false); if (matchMedia('(pointer:coarse)').matches) touchOn();
 view.load(HEROES.map(h => h.kit.model)).then(() => { $('loading').hidden = true; build(); if (touching()) words(); menu(); if (/^#\d{6}$/.test(location.hash)) { picks.mode = 3; draw(); lobby('有人邀你對打。想換角色就先按「回選單」，好了按「加入」。'); $('pin').value = location.hash.slice(1); $('join').focus(); } requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '載入失敗，請重新整理。' + e.message; });
 window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, coach, picks, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) picks.level[1] = o.level; } };

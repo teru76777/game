@@ -118,7 +118,7 @@ export class Match {
   easy(f, n) {
     const kit = this.def(f), t = this.foe(f), a = f.act;
     if (!kit.easy) return { k: '', label: '沒有招式' };
-    if (f.y > 0 && !a?.art) return { k: 'F', low: true, label: '俯衝踢' };
+    if (f.y > 0 && !a?.art && !(a?.k === 'dive' && a.back)) return { k: 'F', low: true, label: '俯衝踢' };      // coming off a dive, it is already about the landing
     if (f.y <= 0 && (this.chasable(t) && t.hp > 0 || a?.art && kit.arts[a.m].chase)) return { k: 'chase', label: '追上去' };
     const x = ((n.r ? 1 : 0) - (n.l ? 1 : 0)) * f.face, k = kit.easy[(x > 0 ? 'f' : x < 0 ? 'b' : '') + (n.d ? 'd' : '')];
     // Each of them once per combo: after that the button is an ordinary kick. Typed motions are free of this.

@@ -18,8 +18,10 @@ export function* perform(m, i, act, d = 0, each = 1) {
   const was = landed(m.f[i]), move = act === 'u' || act === 'W', long = act === 'A' || act === 'B'; let n = 0;
   if (act === 'E+') while (landed(m.f[i]) === was && n++ < 110) yield keys('E', 1);
   else for (const k of press(act, m.f[i].face, each)) yield k;
-  for (n = 0; ;) {
+  for (let idle = 0, n = 0; ;) {
     const f = m.f[i], hit = landed(f) !== was;
+    // It came out and missed, or never came out: no use standing there waiting for it.
+    if (!move && !hit && !m.freeze && !f.act && !f.want && !m.shots.some(s => s.i === i && !s.gone)) { if (++idle > 3) return false; } else idle = 0;
     if (!m.freeze && (move ? !f.act && n > 3 : hit && !big(f))) return true;
     if (++n > (long ? 260 : 80) && !hit) return false;
     yield noInput();

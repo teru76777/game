@@ -21,7 +21,7 @@
 <section id="over" hidden><h2 id="who"></h2><p id="score"></p><button id="again">再打一場</button><button id="home">回選單</button></section>
 <section id="pages" hidden aria-label="招式表"><header><h2>招式表</h2><p>面向右邊時的方向，面向左邊就相反</p><button id="shut">關閉 Tab</button></header><div id="page" tabindex="0"></div></section>
 <ol id="steps" hidden></ol>
-<nav id="bar" hidden><button id="pause">暫停 P</button><button id="moves">招式表 Tab</button><button id="tune"></button><button id="mute">音效 開</button><button id="open">教學 N</button><button id="leave">選單 Esc</button></nav></div>
+<nav id="bar" hidden><button id="pause">暫停 P</button><button id="moves">招式表 Tab</button><button id="tune"></button><button id="mute">音效 開</button><button id="layout" hidden></button><button id="open">教學 N</button><button id="leave">選單 Esc</button></nav></div>
 <aside id="panel" hidden><h2>練習與教學</h2>
 <div class="two"><button id="demo">看示範 Enter</button><button id="place">重新站位 T</button></div>
 <label class="line"><span>對手</span><select id="drill"></select></label>
@@ -31,6 +31,7 @@
 <h3>招式</h3><div id="singles" class="list"></div>
 <h3>基本</h3><div id="basics" class="list"></div></aside>
 <div id="touch" hidden><div id="stick" role="group" aria-label="方向"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 9l8 11H42zM50 91l8-11H42zM9 50l11-8v16zM91 50l-11-8v16z"/></svg><i></i></div>
+<div id="five"><button data-smart="roll"><b>閃</b><small>翻滾</small></button><button data-smart="big" class="gold"><b>大招</b><small></small></button><button data-smart="skill"><b>技能</b><small></small></button><button data-key="S" class="easy"><b>招式</b><small></small></button><button data-smart="attack" class="hit"><b>攻擊</b></button></div>
 <div id="acts"><button data-key="Q"><b>Q</b><small>氣波</small></button><button data-key="W"><b>W</b><small>位移</small></button><button data-key="E"><b>E</b><small>按住蓄力</small></button><button data-key="R"><b>R</b><small>踢飛</small></button>
 <button data-key="DF"><b>閃</b><small>翻滾</small></button><button data-key="A" class="gold"><b>必殺</b><small>2.5 格</small></button><button data-key="B" class="gold"><b>究極</b><small>5 格</small></button>
 <button data-key="D" class="big"><b>拳</b></button><button data-key="F" class="big"><b>腳</b></button><button data-key="S" class="big easy"><b>招式</b><small id="easy">踏步肘擊</small></button></div></div>

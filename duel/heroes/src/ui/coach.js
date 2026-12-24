@@ -26,7 +26,7 @@ export function* show(m, i, lesson, each = 3, wait = 9) {
   return true;
 }
 export class Coach {
-  constructor() { this.lesson = null; this.at = 0; this.say = ''; this.t = 0; this.demo = null; this.done = 0; }
+  constructor() { this.lesson = null; this.at = 0; this.say = ''; this.t = 0; this.demo = null; this.done = 0; this.loose = false; }
   pick(lesson) { this.lesson = lesson; this.at = 0; this.done = 0; this.say = ''; this.demo = null; }
   play(sim) { if (!this.lesson) return; place(sim, this.lesson.gap || 200); sim.f[0].energy = 5; sim.f[1].energy = 0; this.at = 0; this.say = ''; this.demo = show(sim, 0, this.lesson); }
   // The keys of a demonstration, or null when the player has the hands.
@@ -40,7 +40,7 @@ export class Coach {
     for (const e of events) {
       if (e.i !== 0 || this.at >= this.steps.length) continue;
       const act = this.steps[this.at], hit = e.type === 'hit' && e.move;
-      const ok = act === 'u' ? e.type === 'dash' && e.k === 'chase' : act === 'W' ? e.type === 'dash' && e.k === 'W' : act === 'dive' ? e.type === 'dash' && e.k === 'dive' : hit && wants(act).includes(hit);
+      const ok = act === 'u' ? e.type === 'dash' && e.k === 'chase' : act === 'W' ? e.type === 'dash' && e.k === 'W' : act === 'dive' ? e.type === 'dash' && e.k === 'dive' : hit && (wants(act).includes(hit) || this.loose && 'DF'.includes(act) && [...wants('D'), ...wants('F')].includes(hit));
       if (ok) { this.at++; if (this.at === this.steps.length) { if (!this.demo) this.done++; tell(this.demo ? '示範完成，換你' : '成功！'); } }
       else if (hit && this.at && !this.steps.some(s => wants(s).includes(hit)) && !['A', 'B', '236K', '236K2'].includes(hit)) { this.at = 0; if (!this.demo) tell('順序不對，重來'); }
     }

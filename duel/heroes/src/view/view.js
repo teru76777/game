@@ -329,7 +329,7 @@ export class View {
   }
   // Practice: the combo being learned, one box per key; the ones that landed are gold, the next one is lit.
   lesson(l) {
-    const c = this.c, list = this.touch ? l.lesson.pad : l.lesson.key, keys = Array.isArray(list) ? list : [list], one = !Array.isArray(list); c.save(); c.textAlign = 'center'; c.lineJoin = 'round'; c.textBaseline = 'middle';
+    const c = this.c, list = this.touch ? this.pads?.(l.lesson) || l.lesson.pad : l.lesson.key, keys = Array.isArray(list) ? list : [list], one = !Array.isArray(list); c.save(); c.textAlign = 'center'; c.lineJoin = 'round'; c.textBaseline = 'middle';
     let size = 21, w; const pad = 11, gap = 7; do { c.font = '800 ' + size + 'px ' + FONT; w = keys.map(k => c.measureText(k).width + pad * 2); } while (w.reduce((a, b) => a + b + gap, -gap) > W - 90 && --size > 11);
     let x = W / 2 - w.reduce((a, b) => a + b + gap, -gap) / 2; const y = 150;
     c.font = '800 17px ' + FONT; c.lineWidth = 5; c.strokeStyle = '#05070fd9'; const head = l.lesson.name + (l.demo ? '　示範中' : l.done ? '　成功 ' + l.done + ' 次' : ''); c.strokeText(head, W / 2, y - 32); c.fillStyle = l.demo ? '#9fe3ff' : '#fff'; c.fillText(head, W / 2, y - 32); c.font = '800 ' + size + 'px ' + FONT;

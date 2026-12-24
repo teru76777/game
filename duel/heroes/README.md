@@ -11,7 +11,11 @@
 
 ## 手機
 
-觸控裝置會自動換成搖桿加按鍵，不用搓招。`招式` 鍵看方向出招（對照表是 `src/chars/leesin.js` 的 `easy`），人飛起來時變成追擊，在空中變成俯衝踢；`必殺`、`究極` 直接按。規則裡是 `S`、`A`、`B` 三個輸入。
+觸控裝置會自動換成搖桿加按鍵，不用搓招。預設是五個大按鍵，下方可以切換成十個。
+
+- `攻擊`、`技能`、`大招` 按下去要出哪一鍵，由 `src/ui/simple.js` 看當下的情況決定；`招式` 看方向（`src/chars/leesin.js` 的 `easy`）。`tests/five.test.mjs` 會確認每一套連段都能用五個鍵打出來。
+- 技能：不推是 Q，前是 W，下是 E（按住蓄力），後是 R。大招：滿 5 格是究極，推著下按是必殺。
+- 規則裡只多了 `S`、`A`、`B` 三個輸入（招式、必殺、究極）。
 
 ## 模式
 
@@ -25,6 +29,7 @@
 - 初階、中階、高階在 `src/ai/cpu.js`：看到動作後要等一段反應時間，會猜、會失手。
 - 究極在 `src/ai/brain.js`：每一格把比賽複製一份往前演，挑結果最好的動作。沒有額外的傷害或能量，一樣只按鍵。
 - 究極打中以後的連段在 `src/ai/routes.js`，由 `tools/find-combos.mjs` 搜尋、`tools/pack-combos.mjs` 整理。改了招式數值要重跑一次。
+- 究極會自己練習：`node tools/train.mjs combos 8` 拿實戰的開場去深入搜尋更痛的連段；`node tools/train.mjs weights 8` 只改一邊的想法（`src/ai/tuned.js`），兩邊同角色、輪流換邊，贏得夠多才留下。數字是分鐘。
 
 ## 究極必殺的畫面
 
@@ -107,4 +112,5 @@
 - `node tests/leesin.test.mjs`：逐項核對距離、速度、前後搖、耗能和接技。
 - `node tests/net.test.mjs`：模擬延遲、抖動、掉包，確認兩邊結果完全一樣。
 - `node tests/cpu.test.mjs`：每一級電腦都要打贏下一級，也看想一步要多久。
+- `node tests/five.test.mjs`：手機五鍵也打得出每一套連段。
 - `node tests/lessons.test.mjs`：教學裡的每一套連段用幾種手速真的按一遍，都要接得到。

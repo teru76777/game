@@ -1,11 +1,12 @@
 // Small synthesised sounds; no audio files.
 let ac, out, noise, up = 1; export const sound = { on: true };
 const boot = () => {
-  if (ac) return; ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = 0.55; out.connect(g).connect(ac.destination);
+  if (ac) return; try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}          // an iPhone switched to silent still plays, as with a video
+  ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); const g = ac.createGain(); g.gain.value = 0.55; out.connect(g).connect(ac.destination);
   noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
 };
 export const audio = () => ac && ac.state !== 'closed' ? ac : null;
-export const wake = () => { try { boot(); if (ac.state === 'suspended') ac.resume(); } catch {} };
+export const wake = () => { try { boot(); if (ac.state !== 'running') ac.resume(); } catch {} };
 const env = (g, v, a, d) => { const t = ac.currentTime; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); };
 const tone = (type, f0, f1, v, d, a = 0.003) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0 * up, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1 * up), t + d); env(g, v, a, d); o.connect(g).connect(out); o.start(); o.stop(t + d + a + 0.05); };
 const hiss = (f0, f1, q, v, d, a = 0.003) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime; s.buffer = noise; s.loop = true; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); env(g, v, a, d); s.connect(b).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d + a + 0.05); };

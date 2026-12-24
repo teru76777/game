@@ -1,7 +1,7 @@
 :root{color-scheme:dark;--ink:#eef2ff;--dim:#a9b4d2;--bg:#080a14;--card:#0f1424;--line:#2b3554;--gold:#ffd257;--me:#5fd4ff;--foe:#ff7d6b;font:15px/1.5 "Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif}
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh}
 main{display:grid;grid-template-columns:minmax(0,1fr);min-height:100vh;min-height:100dvh;align-content:center}
-.wide main{grid-template-columns:minmax(0,1fr) 316px;align-content:stretch}
+.wide main{grid-template-columns:minmax(0,1fr) 344px;align-content:stretch}
 #field{position:relative;width:100%;max-width:calc(100vh*16/9);margin:auto;aspect-ratio:16/9;overflow:hidden;background:#05070f;container-type:inline-size}
 canvas{display:block;outline:0}#stage{width:100%;height:100%}
 button,select,input{font:inherit;color:inherit;background:#171e34;border:1px solid var(--line);border-radius:4px}
@@ -32,9 +32,9 @@ button{min-height:36px;padding:4px 14px;cursor:pointer}button:hover{border-color
 #page{overflow:auto;padding:0 1.8em 1em;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1fr);gap:0 2.4em;align-content:start}#page h3{margin:0;padding-bottom:.15em;font-size:1em;color:var(--gold);border-bottom:2px solid var(--gold)}#page dl{margin:0}#page dl div{display:grid;grid-template-columns:6.2em minmax(0,1fr);align-items:center;min-height:1.86em;border-bottom:1px solid #ffffff14}#page dt{font-weight:800}#page dd{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:.3em}
 kbd{font:inherit;font-weight:800;line-height:1.45;padding:0 .5em;background:#1c2645;border:1px solid #51619a;border-radius:4px;white-space:nowrap}#page small{margin-left:auto;color:var(--gold);font-size:.82em;font-weight:700;white-space:nowrap}
 /* Practice */
-#panel{background:var(--card);border-left:1px solid var(--line);padding:14px;max-height:100vh;overflow:auto;font-size:14px}.shut #panel{display:none}#panel h2{font-size:17px;margin:0 0 8px}#panel h3{font-size:14px;margin:16px 0 6px;color:var(--dim)}#now{margin:8px 0 0;color:var(--ink);min-height:3em}
+#panel{background:var(--card);border-left:1px solid var(--line);padding:14px;max-height:100vh;overflow:auto;font-size:15.5px}.shut #panel{display:none}#panel h2{font-size:18px;margin:0 0 8px}#panel h3{font-size:16px;margin:18px 0 7px;padding-bottom:3px;color:var(--gold);border-bottom:2px solid var(--gold)}#panel .two{margin-bottom:10px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:6px}#demo{background:var(--gold);border-color:var(--gold);color:#171003;font-weight:800}
-.list{display:grid;gap:4px}.list button{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;min-height:0;padding:6px 10px;background:#141b30}.list b{font-weight:800}.list small{color:var(--dim);align-self:center}.list span{grid-column:1/-1;color:#c9d3f0;font-size:13px}.list [aria-pressed=true]{border-color:var(--gold);background:#2a2510}
+.list{display:grid;gap:6px}.list button,.list div{display:grid;grid-template-columns:1fr auto;gap:2px 8px;text-align:left;min-height:0;padding:8px 11px;background:#141b30;border:1px solid var(--line);border-radius:4px}.list b{font-weight:800;font-size:16.5px}.list small{color:var(--gold);align-self:center;font-size:13.5px}.list span{grid-column:1/-1;color:#fff;font-weight:700;line-height:1.6}.list i{grid-column:1/-1;font-style:normal;color:#b9c4e2;font-size:14.5px;line-height:1.5}.list [aria-pressed=true]{border-color:var(--gold);background:#2a2510}
 .line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:5px 0}select{width:150px;min-height:32px;padding:2px 6px}
 #touch{display:none}
 #steps{display:none}

@@ -110,11 +110,12 @@ function build() {
   }
   const step = d => { const i = SONGS.findIndex(o => o.id === music.song); setSong(SONGS[(i + d + SONGS.length) % SONGS.length].id); label(); };
   document.querySelector('.song .prev').onclick = () => { wake(); step(-1); }; document.querySelector('.song .next').onclick = () => { wake(); step(1); }; $('tune').onclick = () => { wake(); step(1); focus(); };
-  for (const [box, list] of [['combos', COMBOS], ['singles', MOVES]]) for (const l of list) { const b = make('button'); l.b = b; b.append(make('b', l.name)); if (l.steps) b.append(make('small', `${l.rank}　${l.hits} 下　${l.cost ? l.cost + ' 格' : '不花能量'}`)); b.append(make('span', '')); b.onclick = () => { choose(l); place(sim, l.gap || 300); if (touching()) shut(true); focus(); }; $(box).append(b); }
+  for (const [box, list] of [['combos', COMBOS], ['singles', MOVES]]) for (const l of list) { const b = make('button'); l.b = b; b.append(make('b', l.name)); if (l.steps) b.append(make('small', `${l.rank}　${l.hits} 下　${l.cost ? l.cost + ' 格' : '不花能量'}`)); b.append(make('span', '')); b.append(make('i', l.note)); b.onclick = () => { choose(l); place(sim, l.gap || 300); if (touching()) shut(true); focus(); }; $(box).append(b); }
+  for (const l of BASICS) { const r = make('div'); r.append(make('b', l[0])); if (l[3]) r.append(make('small', l[3])); r.append(make('span', ''), make('i', l[4])); $('basics').append(r); }
   for (const [k, d] of Object.entries(drills)) $('drill').append(new Option(d.name, k)); levels.forEach((n, i) => $('drill').append(new Option('電腦 ' + n, 'cpu' + i)));
 }
 const text = l => touching() ? l.pad : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
-function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); if (coach.lesson) $('now').textContent = coach.lesson.name + '：' + coach.lesson.note; }
+function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); [...$('basics').children].forEach((r, i) => { r.querySelector('span').textContent = BASICS[i][touching() ? 2 : 1].join('　'); }); }
 function choose(l) { coach.pick(l); for (const o of [...COMBOS, ...MOVES]) o.b.setAttribute('aria-pressed', o === l); words(); }
 function shut(v = !document.body.classList.contains('shut')) { document.body.classList.toggle('shut', v); document.body.classList.toggle('wide', !v && mode === 'practice'); focus(); }
 function demo() { if (mode !== 'practice') return; paused = false; label(); coach.play(sim); if (touching()) shut(true); focus(); }

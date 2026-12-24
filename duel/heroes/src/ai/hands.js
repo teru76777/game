@@ -13,15 +13,16 @@ export function press(act, face, each = 1) {
 }
 const landed = f => f.chain + '|' + f.began, big = f => !!f.act && 'AB'.includes(f.act.k) && f.act.step !== 'rest';
 // Waits `d` ticks, presses, and goes on until the move has connected and the next one may start. Returns whether it did.
-export function* perform(m, i, act, d = 0, each = 1) {
+// `quick`: a move that has missed or was guarded is over at once, so the guard is up on the next tick. Plans leave it off and so count on a slower one.
+export function* perform(m, i, act, d = 0, each = 1, quick = false) {
   for (; d > 0; d--) yield noInput();
-  const was = landed(m.f[i]), move = act === 'u' || act === 'W', long = act === 'A' || act === 'B'; let n = 0;
+  const was = landed(m.f[i]), had = m.f[i].act, move = act === 'u' || act === 'W', long = act === 'A' || act === 'B'; let n = 0;
   if (act === 'E+') while (landed(m.f[i]) === was && n++ < 110) yield keys('E', 1);
   else for (const k of press(act, m.f[i].face, each)) yield k;
-  for (let idle = 0, n = 0; ;) {
-    const f = m.f[i], hit = landed(f) !== was;
+  for (let idle = 0, n = 0, out = false; ;) {
+    const f = m.f[i], hit = landed(f) !== was; out ||= !!f.act && f.act !== had;
     // It came out and missed, or never came out: no use standing there waiting for it.
-    if (!move && !hit && !m.freeze && !f.act && !f.want && !m.shots.some(s => s.i === i && !s.gone)) { if (++idle > 3) return false; } else idle = 0;
+    if (!move && !hit && !m.freeze && !f.act && !f.want && !m.shots.some(s => s.i === i && !s.gone)) { if (quick && out || ++idle > 3) return false; } else idle = 0;
     if (!m.freeze && (move ? !f.act && n > 3 : hit && !big(f))) return true;
     if (++n > (long ? 260 : 80) && !hit) return false;
     yield noInput();

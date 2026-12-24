@@ -27,7 +27,7 @@ export class Cpu {
     const hold = dir => { if (dir > 0) o.r = 1; else if (dir < 0) o.l = 1; };
     // ---- noticing things, a human-sized delay late
     const shot = sim.shots.find(s => s.i !== f.i && !s.gone), near = shot && Math.abs(shot.x - f.x);
-    for (const [k, on] of [['shot', !!shot], ['slam', act?.k === 'E' && gap < 350], ['air', t.y > 30 && gap < 380 && !t.knock && !t.bounce], ['poke', !!act?.soft && gap < 260], ['over', act?.k === '214K' && gap < 430], ['super', act?.k === 'A' || act?.k === 'B'], ['roll', act?.k === 'roll']]) this.seen[k] = on ? (this.seen[k] || 0) + 1 : 0;
+    for (const [k, on] of [['shot', !!shot], ['slam', act?.k === 'E' && gap < 350], ['air', t.y > 30 && gap < 380 + Math.min(3, this.habit.dive) * 45 && !t.knock && !t.bounce], ['poke', !!act?.soft && gap < 260], ['over', act?.k === '214K' && gap < 430], ['super', act?.k === 'A' || act?.k === 'B'], ['roll', act?.k === 'roll']]) this.seen[k] = on ? (this.seen[k] || 0) + 1 : 0;
     if (act && act !== this.lastAct && act.k in this.habit) this.habit[act.k] = Math.min(6, this.habit[act.k] + 1);
     this.lastAct = act;
     if (t.block === 1) this.turtle = Math.min(1, this.turtle + 0.12);
@@ -41,7 +41,7 @@ export class Cpu {
       else if (ready('slam') && this.chance(L.dodge)) { if (this.chance(0.5)) o.u = 1; else guard(16); }
       else if (ready('super') && this.chance(L.guard + 0.25)) guard(44);
       else if (ready('over', this.habit['214K'] || 0) && this.chance(L.guard + 0.2)) guard(20);
-      else if (ready('air', this.habit.dive * 2) && this.chance(L.guard + 0.15 + this.habit.dive * 0.12)) { if (gap < 250 && this.chance(L.dodge + this.habit.dive * 0.06)) this.roll('623P', to); else if (this.chance(0.3) && gap > 120) this.tap('F'); else guard(26); }
+      else if (ready('air', this.habit.dive * 2) && this.chance(L.guard + 0.15 + this.habit.dive * 0.12)) { if ((gap < 250 || this.habit.dive > 1.2) && this.chance(L.dodge + this.habit.dive * 0.06)) this.roll('623P', to); else if (this.chance(0.3) && gap > 120) this.tap('F'); else guard(26); }
       else if (this.seen.poke === 4 && this.chance(L.guard + this.habit.F * 0.04)) guard(16 + this.rnd() * 14, this.chance(0.55) ? 1 : 0);
       else if (ready('roll') && gap < 420) this.tap(d.R && e >= d.R.cost && this.chance(L.skill) ? 'R' : 'F', 0, 6);
     }
@@ -85,7 +85,8 @@ export class Cpu {
       const skill = d.Q && this.chance(L.skill) && (!this.save || grand), pokeF = gap < N.F.range - 8, down = t.down;
       // Someone who keeps doing the same trick gets waited for.
       const trick = Math.max(...['236P', '236K', '214P', '214K', '22P', 'dive'].map(k => this.habit[k]));
-      if (trick > 2.2 && gap < 440 && !down && this.chance((trick - 2) * (0.1 + L.guard * 0.3))) this.start('guard', -to, 18 + this.rnd() * 16);
+      if (t.y > 30 && !open && gap < 520 && this.habit.dive > 1 && this.chance(L.guard * Math.min(1.1, this.habit.dive * 0.5))) this.start('guard', -to, 16);      // no swinging at someone who keeps coming from above
+      else if (trick > 2.2 && gap < 440 && !down && this.chance((trick - 2) * (0.1 + L.guard * 0.3))) this.start('guard', -to, 18 + this.rnd() * 16);
       else if (marked && gap <= d.Q2.range && !f.act) {
         if (gap > 180 && gap < 430 && e >= 3 && this.chance(L.combo * 0.6) && !f.relock.W) { this.tap('W', to); this.tap('R', 0, 6); this.tap('Q', 0, 40); }
         else { this.tap('Q'); if (e >= 1) this.tap('E', 0, 14); }
@@ -125,7 +126,7 @@ export class Cpu {
     if (p) {
       const n = p.n++;
       if (p.kind === 'walk') hold(p.dir);
-      else if (p.kind === 'guard') { hold(-to); if (p.low) o.d = 1; }
+      else if (p.kind === 'guard') { hold(-to); if (p.low && !(t.y > 40 && L.guard > 0.3)) o.d = 1; }      // what comes from above has to be guarded standing
       else if (p.kind === 'motion') { const x = +p.seq[Math.min(p.seq.length - 1, n >> 1)]; o.d = x < 4 ? 1 : 0; hold(((x - 1) % 3 - 1) * p.dir); if (n >= p.seq.length * 2 - 1) o[p.k] = 1; }
       else if (p.kind === 'hop' || p.kind === 'run') { if (n < 2 || n > 3) hold(p.dir); }
       else if (p.kind === 'jump') { hold(p.dir); if (n < 2) o.u = 1; if (f.y > 0 && f.vy < 150 && gap < N.jF.range - 10 && !p.hit) { p.hit = 1; this.tap(this.chance(0.7) ? 'F' : 'D'); } if (f.y > 0 && f.vy < 250 && gap > 130 && gap < 270 && f.y > 160 && !p.hit) { p.hit = 1; if (this.chance(0.45)) this.tap('F', 0, 0, 1); } if (n > 6 && f.y <= 0) p.t = 0; }

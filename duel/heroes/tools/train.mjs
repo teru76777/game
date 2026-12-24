@@ -53,7 +53,7 @@ if (!isMainThread) {
   } else if (kind === 'weights') {
     let best = { ...TUNED }, tried = 0, kept = 0; const first = { ...TUNED }, gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random());
     while (Date.now() < end) {
-      const P = { ...best }, keys = Object.keys(P).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 4)); for (const k of keys) P[k] = +(P[k] * Math.exp(0.38 * gauss())).toPrecision(3); P.poke = Math.min(0.9, P.poke); P.chase = Math.min(1, P.chase); P.bad = Math.min(1, P.bad); P.looks = Math.max(2, Math.min(9, Math.round(P.looks))); tried++;
+      const P = { ...best }, keys = Object.keys(P).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 4)); for (const k of keys) P[k] = +(P[k] * Math.exp(0.38 * gauss())).toPrecision(3); for (const k of ['poke', 'caution', 'sure', 'sky']) P[k] = Math.min(0.95, P[k]); P.chase = Math.min(1, P.chase); P.bad = Math.min(1, P.bad); P.looks = Math.max(2, Math.min(9, Math.round(P.looks))); tried++;
       const sum = [0, 0, 0, 0]; let ok = true, from = 0; for (const [n, least] of [[12, 0.54], [20, 0.55], [32, 0.56]]) { const r = await play(P, best, n, from); from += n; r.forEach((v, i) => { sum[i] += v; }); if (sum[0] / (sum[0] + sum[1]) < least) { ok = false; break; } }
       if (ok) { kept++; best = P; fs.writeFileSync(here('../src/ai/tuned.js'), fs.readFileSync(here('../src/ai/tuned.js'), 'utf8').replace(/export const TUNED = .*/, 'export const TUNED = ' + JSON.stringify(best).replace(/"/g, '').replace(/:/g, ': ').replace(/,/g, ', ').replace('{', '{ ').replace('}', ' }') + ';')); }
       log(`${ok ? '留下' : '丟掉'} ${sum[0]}:${sum[1]}　${keys.map(k => k + '=' + P[k]).join(' ')}`);

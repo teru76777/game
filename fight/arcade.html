@@ -492,7 +492,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.16</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.17</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -2976,61 +2976,108 @@ function heelDraw(s){
  c.restore()
 }
 
-// Bamboo breaks through the street under every throw and kick of Kitty's
-// ultimate. It is drawn from the grip clock alone, so poses, damage, hitstop
-// and the online snapshot stay as they are.
-const bambooTiles=[];
+// Spirit bamboo breaks through the street under every throw and kick of
+// Kitty's ultimate: clear jade stalks lit from inside and wrapped in holy fire.
+// It is drawn from the grip clock alone, so poses, damage, hitstop and the
+// online snapshot stay as they are.
+const bambooTiles=[],bambooFlames=[],flameLoop=16;
 function bambooTile(kind){
  if(bambooTiles[kind])return bambooTiles[kind];
- const W=170,H=430,S=1.5,tile=document.createElement('canvas');tile.width=W*S;tile.height=H*S;
+ const W=200,H=460,S=1.3,tile=document.createElement('canvas');tile.width=W*S;tile.height=H*S;
  const g=tile.getContext('2d');g.scale(S,S);g.translate(W/2,H);
- const half=y=>13.5-6*(y/H),path=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()};
+ const half=y=>13.5-6*(y/430),path=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()};
+ const lit=(color,blur)=>{g.shadowColor=color;g.shadowBlur=blur*S};
  const leaf=(x,y,angle,len)=>{
   g.save();g.translate(x,y);g.rotate(angle);g.beginPath();g.moveTo(0,0);
   g.quadraticCurveTo(len*.32,-len*.17,len,0);g.quadraticCurveTo(len*.36,len*.13,0,0);
-  const ink=g.createLinearGradient(0,0,len,0);ink.addColorStop(0,'#1d6b3a');ink.addColorStop(1,'#b6e06d');
-  g.fillStyle=ink;g.fill();g.strokeStyle='#0a3520';g.lineWidth=.9;g.stroke();
-  g.beginPath();g.moveTo(3,0);g.lineTo(len*.86,0);g.strokeStyle='#e4f7a466';g.stroke();g.restore()
+  const ink=g.createLinearGradient(0,0,len,0);ink.addColorStop(0,'#5fd9b026');ink.addColorStop(.55,'#a9f7d45c');ink.addColorStop(1,'#fff2bed0');
+  g.fillStyle=ink;lit('#7fe8c0',8);g.fill();g.strokeStyle='#f3fff29a';g.lineWidth=.7;g.stroke();
+  lit('#0000',0);g.beginPath();g.moveTo(3,0);g.lineTo(len*.9,0);g.strokeStyle='#ffffff80';g.lineWidth=.6;g.stroke();g.restore()
  };
  const nodes=kind?[0,58,124,196,274,352]:[0,70,146,226,300,364],tip=kind?418:408;
  for(let i=2;i<nodes.length;i++){
   const side=(i+kind)%2?1:-1,y=-nodes[i];
-  for(let j=0;j<3;j++){const a=-.95+j*.62;leaf(side*half(nodes[i]),y,side>0?a:pi-a,34+seed(i*7+j+kind*31)*24)}
+  for(let j=0;j<3;j++){const a=-.95+j*.62;leaf(side*half(nodes[i]),y,side>0?a:pi-a,36+seed(i*7+j+kind*31)*26)}
  }
  for(let i=0;i<nodes.length;i++){
   const low=nodes[i],top=nodes[i+1]??tip,w=half(low),v=half(top),last=i===nodes.length-1;
+  // Glass: bright at both rims, nearly clear between them.
   const skin=g.createLinearGradient(-w,0,w,0);
-  for(const [at,col] of [[0,'#0c4527'],[.22,'#3f9a4b'],[.42,'#c6ec86'],[.6,'#57ad4f'],[1,'#0a3a22']])skin.addColorStop(at,col);
-  // The top segment is cut on the slant, like a sharpened stake.
+  for(const [at,col] of [[0,'#f2fff4b8'],[.12,'#8df0c85c'],[.34,'#54d6a622'],[.62,'#5fe0b01c'],[.87,'#86edc450'],[1,'#e6fff0a0']])skin.addColorStop(at,col);
   if(last)path(-w,-low,w,-low,v,-top+46,-v,-top);else path(-w,-low,w,-low,v,-top,-v,-top);
-  g.fillStyle=skin;g.fill();g.strokeStyle='#06301c';g.lineWidth=1.5;g.stroke();
-  if(last){path(-v,-top,v,-top+46,v*.3,-top+42);g.fillStyle='#f3f7c4';g.fill();g.stroke()}
-  if(i){
-   g.beginPath();g.ellipse(0,-low,w+2.4,4.2,0,0,2*pi);g.fillStyle='#2c7a3e';g.fill();g.stroke();
-   g.beginPath();g.ellipse(-1,-low-1.4,w*.8,1.5,0,0,2*pi);g.fillStyle='#e0f5a5b0';g.fill()
-  }
+  g.fillStyle=skin;lit('#5fe8b8',12);g.fill();lit('#ffe6a0',5);g.strokeStyle='#f4fff0b0';g.lineWidth=.9;g.stroke();lit('#0000',0);
+  // The light held inside each segment, warm at its heart.
+  g.save();g.translate(0,-(low+top)/2);g.scale(w*.95,(top-low)*.54);
+  const core=g.createRadialGradient(0,0,0,0,0,1);core.addColorStop(0,'#fffbe0c0');core.addColorStop(.35,'#ffe9a070');core.addColorStop(1,'#7dffcb00');
+  g.fillStyle=core;g.fillRect(-1,-1,2,2);g.restore();
+  g.beginPath();g.moveTo(-w*.55,-low-9);g.lineTo(-v*.55,-top+(last?20:9));g.strokeStyle='#ffffffb0';g.lineWidth=1.7;g.lineCap='round';g.stroke();
+  if(last){path(-v,-top,v,-top+46,v*.3,-top+42);g.fillStyle='#fffbe0e8';lit('#ffe9a0',14);g.fill();lit('#0000',0)}
+  if(i){g.beginPath();g.ellipse(0,-low,w+2.2,3.6,0,0,2*pi);g.strokeStyle='#fff3c0f0';g.lineWidth=1.5;lit('#ffdf86',9);g.stroke();lit('#0000',0)}
  }
+ // The foot melts into the light on the street instead of ending in a cut.
+ g.globalCompositeOperation='destination-in';const foot=g.createLinearGradient(0,-64,0,0);foot.addColorStop(0,'#000');foot.addColorStop(1,'#0000');
+ g.fillStyle=foot;g.fillRect(-W/2,-H,W,H);
  return bambooTiles[kind]=tile
 }
+// One seamless loop of flame, computed once. Every fire in the scene shares it.
+function bambooFlame(n){
+ n=(Math.floor(n)%flameLoop+flameLoop)%flameLoop;
+ if(bambooFlames[n])return bambooFlames[n];
+ const W=72,H=144,tile=document.createElement('canvas');tile.width=W;tile.height=H;
+ const g=tile.getContext('2d'),data=g.createImageData(W,H),d=data.data;
+ // The lattice repeats every `rows`, so scrolling by whole periods closes the loop.
+ const cell=(x,y,rows,k)=>seed(x*3.7+((y%rows)+rows)%rows*17.3+k*91);
+ const noise=(x,y,rows,k)=>{const X=Math.floor(x),Y=Math.floor(y),u=smooth(x-X),v=smooth(y-Y),a=cell(X,Y,rows,k),b=cell(X+1,Y,rows,k),e=cell(X,Y+1,rows,k),f=cell(X+1,Y+1,rows,k);return a+(b-a)*u+(e-a)*v+(a-b-e+f)*u*v};
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const up=1-(y+.5)/H,q=n/flameLoop,side=(x+.5)/W*2-1;
+  // Broad at the foot, torn into separate tongues higher up.
+  const warp=(noise(x/22+30,y/30+q*4,4,3)-.5)*16*up,X=x+warp,u=side+warp/W*1.4;
+  const lick=.54*noise(X/12,y/34+q*4,4,1)+.3*noise(X/6,y/17+q*8,8,2)+.16*noise(X/3.2,y/9+q*16,16,4);
+  const rim=Math.pow(Math.abs(u)/(.94-.38*up),2.4),heat=lick+.42-up*.78-rim*.62;
+  const fade=smooth(up*6)*smooth((1-Math.abs(side))*5)*smooth((1-up)*5),i=(y*W+x)*4;
+  const body=smooth((heat-.08)/.42),gold=smooth((heat-.3)/.42),hot=smooth((heat-.62)/.34);
+  d[i]=46+205*gold;d[i+1]=206+18*gold+22*hot;d[i+2]=172-64*gold+110*hot;d[i+3]=215*body*fade*(.5+.5*smooth(up*2.4))
+ }
+ g.putImageData(data,0,0);return bambooFlames[n]=tile
+}
+if(typeof window!=='undefined'&&typeof window.setTimeout==='function'){
+ let next=0;
+ const warm=()=>{if(next<2)bambooTile(next);bambooFlame(next++);if(next<flameLoop)queue()};
+ const queue=()=>window.setTimeout(()=>typeof window.requestIdleCallback==='function'?window.requestIdleCallback(warm,{timeout:900}):warm(),70);
+ window.setTimeout(queue,900)
+}
+function bambooFire(x,y,w,h,n){c.drawImage(bambooFlame(reduceMotion?n*5:clock/42+n*5),x-w/2,y-h,w,h)}
 function bambooShoot(x,height,lean,age,life,kind){
  const up=reduceMotion?smooth((age+1)/4):age<4?1.09*smooth((age+1.6)/4.6):1.09-.09*smooth((age-4)/4);
- const sink=smooth((age-life*.62)/(life*.38)),shown=height*up*(1-sink);
- if(shown<=2)return;
- const k=height/420;
+ // It never sinks back: the stalk thins into light and drifts upward.
+ const gone=smooth((age-life*.5)/(life*.5)),shown=height*up;
+ if(shown<=2||gone>=1)return;
+ const k=height/420,n=Math.floor(Math.abs(x)*.37)+kind*7,alpha=c.globalAlpha*(1-gone),stretch=Math.max(1,up);
+ const stalk=()=>c.drawImage(bambooTile(kind),-100*k,-460*k*stretch+Math.max(0,height-shown)-22*gone,200*k,460*k*stretch);
  c.save();c.translate(x,577);
- // Everything below street level stays hidden while the stalk rises or sinks.
- c.beginPath();c.rect(-330,-640,660,642);c.clip();
- c.rotate(lean);c.globalAlpha*=1-smooth((sink-.55)/.45);
- c.drawImage(bambooTile(kind),-85*k,-430*k+(height-shown),170*k,430*k);c.restore()
+ // Everything below street level stays hidden while the stalk rises.
+ c.beginPath();c.rect(-330,-680,660,694);c.clip();c.rotate(lean);
+ // Tall fire breathes behind the glass, then licks across its foot and tip.
+ // The tall one is not additive, or a full row of them would burn out to white.
+ c.globalAlpha=alpha*.58;bambooFire(0,14,128*k+18,shown*1.1+40*gone,n);
+ c.globalAlpha=alpha*.9;stalk();
+ c.globalCompositeOperation='lighter';
+ c.globalAlpha=alpha*.2;bambooFire(0,14,86*k+14,shown*.46,n+2);
+ c.globalAlpha=alpha*.6;bambooFire(0,-shown+74*k,62*k+8,168*k,n+3);
+ // A flash runs up the stalk as it breaks the surface.
+ if(age<8&&!reduceMotion){c.globalAlpha=alpha*(1-age/8)*.6;stalk()}
+ c.restore()
 }
-function bambooSoil(x,size,age,n){
- if(age>15)return;
- const p=sat(age/15);
- c.save();c.translate(x,577);c.globalAlpha=1-smooth(p);
- c.save();c.scale(1,.2);glow(0,0,78*size,'#c9f27aa8');c.restore();
- if(!reduceMotion)for(let j=0;j<9;j++){
-  const q=seed(n*17+j)-.5,dx=q*(60+190*p)*size,dy=-(150+130*seed(n*5+j))*size*p*(1-p*.82),w=3+5*seed(j+n);
-  poly(j%3?'#4a3a31':'#8fce62',dx-w,dy,dx,dy-w,dx+w*.9,dy+w*.4)
+function bambooLight(x,size,age,life,n){
+ const p=sat(age/18),q=sat(age/life);
+ c.save();c.translate(x,577);c.globalCompositeOperation='lighter';const alpha=c.globalAlpha;
+ c.save();c.scale(1,.2);c.globalAlpha=alpha*(1-smooth(q));glow(0,0,112*size,'#5dffc070');glow(0,0,52*size,'#ffedaab0');
+ if(p<1)for(const [r,w,ink] of [[38+120*p,5,'#fff0b0'],[20+86*p,3,'#86ffd8']]){c.globalAlpha=alpha*(1-p);c.beginPath();c.arc(0,0,r*size,0,2*pi);c.strokeStyle=ink;c.lineWidth=w*(1-p*.6);c.stroke()}
+ c.restore();
+ if(!reduceMotion)for(let j=0;j<11;j++){
+  const born=seed(n*5+j)*.45,t=(q-born)/(1-born);if(t<=0||t>=1)continue;
+  const a=seed(n*17+j)-.5,dx=(a*170+Math.sin(t*5+j)*9)*size,dy=-(20+(150+190*seed(n*3+j))*t)*size,r=(1.5+2.6*seed(j*3+n))*(1-t*.5);
+  c.globalAlpha=alpha*Math.sin(pi*t)*.9;glow(dx,dy,r*4,j%3?'#6dffcaa0':'#ffe08ab0');c.beginPath();c.arc(dx,dy,r*.6,0,2*pi);c.fillStyle='#fffbe6';c.fill()
  }
  c.restore()
 }
@@ -3050,14 +3097,14 @@ function bambooScene(g,volley,front){
    if(end&&!last&&dt>14)continue;
    const fresh=i===count-1?Math.min(6,dt):0;
    bursts.push({n:i+5,x:x+f*(heelAdvance(at)-now+heelRig(at,0).bx+(last?34:0)),age:last?dt:end?heelFinish-at+dt*2:Math.max(t-at,fresh),
-     life:last?37:accent?44:30,size:last?1.2:accent?.92:.62,many:last?9:accent?3:1})
+     life:last?37:accent?44:30,size:last?1.2:accent?.92:.62,many:last?7:accent?3:1})
   }
  }
  for(const o of bursts){
   if(o.age<0||o.age>=o.life)continue;
   const many=reduceMotion?Math.min(3,o.many):o.many;
   if(front){
-   bambooSoil(o.x,o.size,o.age,o.n);
+   bambooLight(o.x,o.size,o.age,o.life,o.n);
    // Short stakes at the edges frame the hit without covering the fighters.
    if(many>1)for(const side of [-1,1])bambooShoot(o.x+side*(66+many*13),(78+26*seed(o.n+side+3))*o.size,side*.3,o.age-1,o.life,(o.n+side)&1);
    continue
@@ -3065,7 +3112,7 @@ function bambooScene(g,volley,front){
   for(let j=0;j<many;j++){
    const k=j-(many-1)/2,edge=many>1?Math.abs(k)/((many-1)/2):0;
    const height=(330-105*edge+46*seed(o.n*13+j))*o.size;
-   bambooShoot(o.x+k*31*o.size+(many===1?(seed(o.n)-.5)*34:0),height,k*.095+(seed(o.n*3+j)-.5)*.1,o.age-edge*1.6,o.life,(o.n+j)&1)
+   bambooShoot(o.x+k*(o.many===7?42:31)*o.size+(many===1?(seed(o.n)-.5)*34:0),height,k*.095+(seed(o.n*3+j)-.5)*.1,o.age-edge*1.6,o.life,(o.n+j)&1)
   }
  }
 }

@@ -25,6 +25,7 @@ export class Brain {
   }
   // What the other one might do meanwhile: just go on as now (0), guard well and strike back at anything left hanging (1), or hit back at once (2).
   other(m, solid, low, n) {
+    if (solid === 3) { const t = m.f[1 - this.i], d = m.f[this.i].x > t.x ? 1 : -1; if (n < this.late || t.act) return noInput(); return n < this.late + 3 ? this.bold ? keys(['f', 'd', 'fdD'][n - this.late], d) : keys('fDF', d) : keys('b', d); }
     const t = m.f[1 - this.i], f = m.f[this.i]; if (solid === 2) { if (n >= this.late && n < this.late + 3 && !t.act) { const d = f.x > t.x ? 1 : -1, g = Math.abs(f.x - t.x); return f.y > 40 && g < 260 ? keys(['f', 'd', 'fdD'][n - this.late], d) : n > this.late ? keys('b', d) : keys(g < 172 ? 'D' : 'F', d); } if (n < this.late) return noInput(); }
     if (!solid) return { ...noInput(), l: t.in?.l, r: t.in?.r, d: t.in?.d };
     const gap = Math.abs(f.x - t.x), open = f.act && !f.act.safe && !t.act && !t.block && (f.act.hit || f.act.met || f.act.t > 14) && f.y < 120;
@@ -33,13 +34,14 @@ export class Brain {
   }
   // Plays one idea forward and puts a number on it.
   value(sim, act, solid, low, span = 72) {
-    const m = this.start(sim), log = { out: 0, in: 0, hits: 0, n: 0 }, stay = act === 'high' || act === 'low' || act === 'none', g = stay ? null : perform(m, this.i, act);
+    const m = this.start(sim), log = { out: 0, in: 0, hits: 0, n: 0 }, stay = act === 'high' || act === 'low' || act === 'none', g = stay ? null : perform(m, this.i, act); let back = typeof solid === 'string' ? perform(m, 1 - this.i, solid, Math.round(this.P.lag)) : null;
     let done = false, rest = 0;
     while (log.n < span) {
       const f = m.f[this.i], away = m.f[1 - this.i].x > f.x ? -1 : 1; let k;
       if (g && !done) { const q = g.next(); if (q.done) { done = true; if (q.value) break; } else k = q.value; }
       k ||= act === 'none' ? noInput() : keys(act === 'low' ? 'fd' : 'f', away);
-      this.tick(m, k, this.other(m, solid, low, log.n), log);
+      let re; if (back) { const q = back.next(); if (q.done) back = null; else re = q.value; }
+      this.tick(m, k, re || this.other(m, typeof solid === 'string' ? 1 : solid, low, log.n), log);
       if (log.hurt) break; if (log.hits && !g) break;
       if ((done || stay) && !f.act && ++rest > (stay ? 40 : 10)) break;
       if (m.phase !== 'play') break;
@@ -49,6 +51,12 @@ export class Brain {
     if (log.hits && !log.hurt && act !== 'throw' && act !== 'toss') v += (this.worth(act, e) || 0) * (t.spent ? 0 : P.worth); else if (log.hits) v += 45;
     if (log.hurt) v -= P.fear; if (log.met && !log.hits) v -= P.met;
     return v - (NEED[act] || 0) * P.cost;
+  }
+  // The other one sees it coming and gives the answer that hurts most.
+  worst(sim, act, low, best) {
+    const f = sim.f[this.i], t = sim.f[1 - this.i], gap = Math.abs(f.x - t.x); let v = best;
+    for (const r of ['22P', '236P', 'D', '623P', 'R', 'cF', '214P', 'F', 'A'].slice(0, Math.round(this.P.replies))) { if (r === 'R' ? t.energy < 2 || t.relock.R || gap > 330 : gap > REACH[r] + 60) continue; if ((r === 'A' ? 2.5 : 0) > t.energy || this.spent > this.room * 1.5) continue; v = Math.min(v, this.value(sim, act, r, low, Math.round(this.P.span))); }
+    return v;
   }
   worth(act, e) { const r = ROUTES[act]?.[e]; return r?.length ? r[0][0] : 0; }
   // ---- after a clean hit ---------------------------------------------------
@@ -72,7 +80,7 @@ export class Brain {
     }
     const r = this.route, line = r.list.shift(); if (!line) return;
     const got = this.try(sim, line); if (!got.steps.length) return;
-    const score = got.kill ? 1e4 - got.used * 100 - got.steps.length : got.dmg - got.used * 16; if (!r.best || score > r.best.score) r.best = { score, steps: got.steps };
+    const score = got.kill ? 1e4 - got.used * 100 - got.steps.length : got.dmg - got.used * this.P.thrift; if (!r.best || score > r.best.score) r.best = { score, steps: got.steps };
   }
   // The other one is still reeling or in the air and nothing is planned: whatever reaches from here, and the best that follows it.
   extend(sim) {
@@ -115,40 +123,45 @@ export class Brain {
     if (sim.tick % 240 === 0) for (const k in this.luck) this.luck[k] += (1 - this.luck[k]) * 0.2;
     if (f.stun || f.knock || f.bounce || f.down) {
       if (this.job) this.learn(false); this.job = null; this.hold = none;
-      return !sim.freeze && t.combo >= 2 && sim.canBurst(f) && !f.prev.D ? { ...none, D: 1, F: 1 } : keys('b', toward);
+      return !sim.freeze && t.combo >= this.P.burst && sim.canBurst(f) && !f.prev.D ? { ...none, D: 1, F: 1 } : keys('b', toward);
     }
     if (this.job) {
       if (sim.freeze && !this.route?.done && this.mark(sim) !== this.from && !(this.route && !this.route.list.length) && (t.stun || t.knock || t.bounce) && ROUTES[this.act] && !this.busy) this.pick(sim, this.act);
-      const q = this.job.next(); if (!q.done) return q.value; this.job = null; this.learn(false);
+      const loose = this.act === 'Q' && !f.act && !f.want && !t.stun && !t.knock && !t.bounce && this.mark(sim) === this.from && sim.shots.some(s => s.i === f.i && !s.gone);      // the wave is on its way: no need to watch it fly
+      const q = loose ? { done: true } : this.job.next(); if (!q.done) return q.value; this.job = null; if (!loose) this.learn(false);
     }
     if (sim.freeze || f.act) return this.hold;
     if ((t.stun || t.knock || t.bounce) && !t.spent && !t.down && t.hp > 0) {
       const steps = this.extend(sim); if (steps) { this.job = this.walk(sim, steps); this.trial = null; const q = this.job.next(); if (!q.done) return q.value; this.job = null; }
+    }
+    // In the air there is no guard. If something is coming, get out of its way or hit first.
+    if (f.y > 0 && P.wings && t.act && this.gone !== t.act) {
+      const stay = this.value(sim, 'none', false, false, 34); if (stay < 0) { this.gone = t.act; let best = null, top = stay + 20; for (const k of ['W', 'v', 'F', 'D', 'E', 'Q']) { if (f.energy + 1e-6 < (NEED[k] || 0) || f.relock[k] || 'DF'.includes(k) && (f.string[k] || 0) > 1) continue; const v = this.value(sim, k, false, false, 50); if (v > top) { top = v; best = k; } } if (best) return this.go(sim, best); }
     }
     if (f.y > 0) { if (f.vy < 260 && gap < 235 && t.y < 150 && !t.down && this.air !== f.landAt) { this.air = f.landAt; return this.go(sim, 'F'); } return none; }
     // The habits of this opponent: does what I throw out get guarded, and guarded low?
     if (t.block && !this.was) { this.wall += (1 - this.wall) * 0.12; this.duck += ((t.crouch ? 1 : 0) - this.duck) * 0.2; } if (t.stun && !this.was) this.wall *= 0.93; this.was = t.block || t.stun;
     const can = k => f.energy + 1e-6 >= (k === 'Q' && t.status.mark?.by === f.i ? 0 : NEED[k] || 0) && !f.relock[k];
     // ---- is something about to land?
-    const danger = this.value(sim, 'none', false, false, 30);
+    const danger = this.value(sim, 'none', false, false, Math.round(P.sight));
     if (danger < 0) {
       let best = 'high', top = this.value(sim, 'high', false, false, 46); const low = this.value(sim, 'low', false, false, 46); if (low > top) { best = 'low'; top = low; }
-      if (this.seen !== t.act) { this.seen = t.act; for (const k of ['623P', 'D', 'cD', 'F', '22P', 'cF', '236P', 'roll', 'u', 'R', 'throw', 'A', 'back']) { if (!can(k) || this.spent > this.room) continue; const v = this.value(sim, k, false, false, 56); if (v > top + P.parry) { top = v; best = k; } } }
+      if (this.seen !== t.act) { this.seen = t.act; for (const k of ['623P', 'D', 'cD', 'F', '22P', 'cF', '236P', 'roll', 'u', 'R', 'throw', 'A', 'back']) { if (!can(k) || this.spent > this.room) continue; const v = this.value(sim, k, false, false, 56) - (k === 'u' && t.energy >= 2 && !t.relock.R ? P.fall : 0); if (v > top + P.parry) { top = v; best = k; } } }
       if (best === 'high' || best === 'low') return this.hold = keys(best === 'low' ? 'bd' : 'b', toward);
       return this.go(sim, best);
     }
     this.seen = null;
     // ---- is there something to take?
-    const lying = t.down || t.safe, busy = t.act || t.y > 0; let best = null, top = busy ? P.busy : P.eager + P.vary * this.rnd();
+    const lying = t.down > 0 || t.safe > P.rise, busy = t.act || t.y > 0; let best = null, top = busy ? P.busy : P.eager + P.vary * this.rnd() - (t.energy < 2 || t.relock.burst ? P.press : 0);
     if (!lying) {
       const all = Object.keys(REACH).filter(k => can(k) && gap < REACH[k] + (t.y > 0 ? 60 : 0) && (k !== 'A' && k !== 'B' || busy)), n = busy ? 9 : P.looks, low = this.rnd() < this.duck;
       for (let j = 0; j < n && all.length && this.spent < this.room; j++) {
-        const k = all.splice(Math.floor(this.rnd() * all.length), 1)[0], a = this.value(sim, k, 0, low), b = this.value(sim, k, 1, low), x = busy || (this.late = Math.round(P.late + this.rnd() * P.lateVary)) && this.value(sim, k, 2, low), v = busy ? a * 0.2 + b * 0.8 : (a * (1 - this.wall) + b * this.wall) * (1 - P.poke) + x * P.poke; const w = this.trust(v, k); if (w > top) { top = w; best = k; }
+        const k = all.splice(Math.floor(this.rnd() * all.length), 1)[0], a = this.value(sim, k, 0, low), b = this.value(sim, k, 1, low), x = busy || (this.late = Math.round(P.late + this.rnd() * P.lateVary)) && (this.bold = this.rnd() < 0.5, this.value(sim, k, this.rnd() < P.wild ? 3 : 2, low)), v = busy ? a * 0.2 + b * 0.8 : (a * (1 - this.wall) + b * this.wall) * (1 - P.poke) + x * P.poke; let w = this.trust(v, k); { const c = busy ? P.sure : P.caution; if (w > top && c) w = w * (1 - c) + this.worst(sim, k, low, w) * c; } if (w > top) { top = w; best = k; }
       }
     }
     if (best) return this.go(sim, best);
     // ---- nothing yet: stand where the other one cannot reach and I nearly can
-    if (sim.tick % 9 === 0 || !this.step) { const r = this.rnd(), want = lying ? P.meaty : P.space; this.step = gap > 520 ? 'run' : gap > want + 40 ? (r < P.chase ? 'run' : 'f') : gap < want - 50 && !lying ? (r < 0.55 ? 'b' : 'f') : r < 0.45 ? 'f' : r < 0.8 ? 'b' : 'bd'; if (gap > 330 && r > 0.9 && !lying) this.step = 'fu'; }
+    if (sim.tick % 9 === 0 || !this.step) { const r = this.rnd(), want = lying ? P.meaty : P.space; this.step = gap > 520 ? 'run' : gap > want + 40 ? (r < P.chase ? 'run' : 'f') : gap < want - 50 && !lying ? (r < 0.55 ? 'b' : 'f') : r < 0.45 ? 'f' : r < 0.8 ? 'b' : 'bd'; if (gap > 330 && r > 0.9 && !lying && (P.hop || t.energy < 2)) this.step = 'fu'; }
     if (this.step === 'run') { const c = sim.tick % 60; if (f.run) return this.hold = keys('f', toward); return this.hold = c % 6 < 2 || c % 6 > 3 ? keys('f', toward) : none; }
     const s = this.step; if (s === 'fu') this.step = ''; return this.hold = keys(s, toward);
   }

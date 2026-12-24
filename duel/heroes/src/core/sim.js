@@ -210,7 +210,7 @@ export class Match {
     const t = this.foe(f), dir = t.x >= f.x ? 1 : -1;
     f.energy -= RULES.burst; f.relock.burst = secs(RULES.burstRest); f.want = null; f.stun = f.flinch = 0; f.knock = f.bounce = null; f.spent = false; f.vx = f.vy = 0; f.safe = secs(0.4); f.slide = 0; f.face = dir;
     t.chain = 0; t.seen = {}; t.comboT = t.combo = t.comboDmg = 0; f.juggle = 0;
-    if (this.gap(f) < 320 && !t.knock && !t.down) { t.act = null; t.want = null; t.run = 0; t.stun = secs(0.3); t.flinch = 10; t.slide = dir * 1500; if (t.y > 0) { t.vy = 150; t.vx = dir * 320; } }
+    if (this.gap(f) < 320 && !t.knock && !t.down) { t.act = null; t.want = null; t.run = 0; t.stun = secs(0.1); t.flinch = 10; t.slide = dir * 2100; if (t.y > 0) { t.vy = 150; t.vx = dir * 320; } }
     this.freeze = Math.max(this.freeze, 10); this.emit('escape', { i: f.i, x: f.x, y: f.y, roll: 2 });
   }
   airString(f, k) { return (f.string[k] || 0) < 2; }

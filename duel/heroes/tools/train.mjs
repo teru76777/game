@@ -48,7 +48,9 @@ if (!isMainThread) {
   const N = Math.max(1, os.cpus().length), pool = Array.from({ length: N }, () => new Worker(new URL(import.meta.url))), ask = (w, job) => new Promise((ok, no) => { const bad = e => no(e); w.once('error', bad); w.once('message', r => { w.off('error', bad); ok(r); }); w.postMessage(job); });
   const kind = process.argv[2], end = Date.now() + (+process.argv[3] || 5) * 60000, log = s => console.log(new Date().toTimeString().slice(0, 8), s);
   const play = async (P, Q, n, from) => { const r = [0, 0, 0, 0], got = await Promise.all(pool.map((w, i) => ask(w, { kind: 'match', P, Q, games: Array.from({ length: n }, (_, g) => from + g).filter(g => g % N === i || N === 2 && (g >> 1) % 2 === i) }))); for (const g of got) g.forEach((v, i) => { r[i] += v; }); return r; };
-  if (kind === 'weights') {
+  if (kind === 'try') {                    // node tools/train.mjs try burst=3 sight=38,looks=6 60 : each set of changes against the present self
+    const n = +process.argv.at(-1); for (const set of process.argv.slice(3, -1)) { const P = { ...TUNED }; for (const s of set.split(',')) { const [k, v] = s.split('='); P[k] = +v; } const r = await play(P, TUNED, n, 0); log(`${set}　回合 ${r[0]}:${r[1]}　${(r[0] / (r[0] + r[1]) * 100).toFixed(0)}%　傷害 ${r[2]}:${r[3]}`); }
+  } else if (kind === 'weights') {
     let best = { ...TUNED }, tried = 0, kept = 0; const first = { ...TUNED }, gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.283 * Math.random());
     while (Date.now() < end) {
       const P = { ...best }, keys = Object.keys(P).sort(() => Math.random() - 0.5).slice(0, 2 + Math.floor(Math.random() * 4)); for (const k of keys) P[k] = +(P[k] * Math.exp(0.38 * gauss())).toPrecision(3); P.poke = Math.min(0.9, P.poke); P.chase = Math.min(1, P.chase); P.bad = Math.min(1, P.bad); P.looks = Math.max(2, Math.min(9, Math.round(P.looks))); tried++;

@@ -1,5 +1,5 @@
 // World units are the numbers in the design sheet. Feet on the ground = y 0, y grows upwards.
-export const VERSION = '1.0';             // both sides of an online match must agree on this
+export const VERSION = '1.1';             // both sides of an online match must agree on this
 export const TICKS = 60, DT = 1 / TICKS;
 // Left edge 0, right edge `width`. The two can never be further than `apart`, so nobody gets small. zoom is the closest the camera gets.
 export const STAGE = { width: 1600, apart: 800, zoom: 1.5 };

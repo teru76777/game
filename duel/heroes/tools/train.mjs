@@ -1,5 +1,6 @@
 // The strongest computer practises against itself.
 //   node tools/train.mjs weights 8   : 8 minutes of trying other weights (src/ai/tuned.js); one is kept only if it wins clearly
+//   node tools/train.mjs climb 9 f.json : 9 minutes of trying one number at a time, a few matches first and more only if it looks good; goes on from f.json next time
 //   node tools/train.mjs combos 8    : 8 minutes of fights; every opening is searched deeply, and better combos go into src/ai/routes.js
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads'; import fs from 'node:fs'; import os from 'node:os'; import { fileURLToPath } from 'node:url';
 const { Match, noInput } = await import('../src/core/sim.js'), { lee, tangLee } = await import('../src/chars/leesin.js'), { Brain } = await import('../src/ai/brain.js'), { perform } = await import('../src/ai/hands.js'), { ROUTES } = await import('../src/ai/routes.js'), { TUNED } = await import('../src/ai/tuned.js');
@@ -48,6 +49,17 @@ if (!isMainThread) {
   const N = Math.max(1, os.cpus().length), pool = Array.from({ length: N }, () => new Worker(new URL(import.meta.url))), ask = (w, job) => new Promise((ok, no) => { const bad = e => no(e); w.once('error', bad); w.once('message', r => { w.off('error', bad); ok(r); }); w.postMessage(job); });
   const kind = process.argv[2], end = Date.now() + (+process.argv[3] || 5) * 60000, log = s => console.log(new Date().toTimeString().slice(0, 8), s);
   const play = async (P, Q, n, from) => { const r = [0, 0, 0, 0], got = await Promise.all(pool.map((w, i) => ask(w, { kind: 'match', P, Q, games: Array.from({ length: n }, (_, g) => from + g).filter(g => g % N === i || N === 2 && (g >> 1) % 2 === i) }))); for (const g of got) g.forEach((v, i) => { r[i] += v; }); return r; };
+  if (kind === 'climb') {
+    const file = process.argv[4], st = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)) : { P: { ...TUNED }, queue: [], kept: [], cur: null }, save = () => fs.writeFileSync(file, JSON.stringify(st)); if (process.argv[5]) st.queue.push(...process.argv.slice(5));
+    const left = () => end - Date.now(); let per = 4000;
+    while (left() > 0 && (st.cur || st.queue.length)) {
+      st.cur ||= { set: st.queue.shift(), r: [0, 0, 0, 0], n: 0 }; const c = st.cur, P = { ...st.P }; for (const x of c.set.split(',')) { const [k, v] = x.split('='); P[k] = +v; }
+      if (per * 12 > left()) break; const t0 = Date.now(), r = await play(P, st.P, 12, seed() * 4); per = (Date.now() - t0) / 12; r.forEach((v, i) => { c.r[i] += v; }); c.n += 12;
+      const w = c.r[0] / (c.r[0] + c.r[1]), d = c.r[2] / (c.r[2] + c.r[3]), bad = c.n < 24 ? w < 0.5 || w + d < 1.03 : c.n < 48 ? w + d < 1.06 : w < 0.54, good = c.n >= 72 && w >= 0.55 || c.n >= 48 && w >= 0.61;
+      if (good) { st.P = P; st.kept.push(`${c.set} ${c.r[0]}:${c.r[1]}`); } if (good || bad || c.n >= 96) { log(`${good ? '留' : '－'} ${c.set.padEnd(14)} ${c.r[0]}:${c.r[1]} ${(w * 100).toFixed(0)}%`); st.cur = null; } save();
+    }
+    save(); log(`還有 ${st.queue.length + (st.cur ? 1 : 0)} 項　留下：${st.kept.join('、') || '無'}`); process.exit(0);
+  }
   if (kind === 'try') {                    // node tools/train.mjs try burst=3 sight=38,looks=6 60 : each set of changes against the present self
     const n = +process.argv.at(-1); for (const set of process.argv.slice(3, -1)) { const P = { ...TUNED }; for (const s of set.split(',')) { const [k, v] = s.split('='); P[k] = +v; } const r = await play(P, TUNED, n, 0); log(`${set}　回合 ${r[0]}:${r[1]}　${(r[0] / (r[0] + r[1]) * 100).toFixed(0)}%　傷害 ${r[2]}:${r[3]}`); }
   } else if (kind === 'weights') {

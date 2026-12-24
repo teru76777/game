@@ -4,7 +4,7 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/teru76777/game/tree/main/leaderboard)
 
-部署後，把 Worker 網址填入 `fight/index.html` 與 `fight/arcade.html` 的 `rankApi`。沒有填網址時，遊戲只記錄在玩家自己的裝置。
+目前使用 https://night-circuit-leaderboard.teru76777.workers.dev 。重新部署到別的網址時，更新 `fight/index.html` 與 `fight/arcade.html` 的 `rankApi`。網址留空時，遊戲只記錄在玩家自己的裝置。
 
 - `GET /scores`：前 10 名
 - `POST /scores`：新增紀錄，或用同一組 `id` 與 `key` 改名字

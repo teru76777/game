@@ -141,6 +141,12 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #galPad:active{cursor:grabbing}
 #galNav{position:absolute;bottom:48px;display:flex;justify-content:center;gap:38px;width:100%;font-size:20px}
 #galAuto{color:#90e6ff}
+#rankRow{margin:4px 0 0;font-size:18px}#rankName{user-select:text;-webkit-user-select:text;width:170px;padding:7px 10px;margin-left:8px;text-align:center;font:700 19px "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#fff;background:#070e1b;border:1px solid #63718a}
+#ranks{z-index:12;background:#070b16eb;text-align:center}
+#rankBox{width:760px;padding:24px 36px 20px;background:linear-gradient(115deg,#192439,#111625);border-block:3px solid #e3b44a}
+#rankBox h2{margin:0;font-size:36px;font-style:italic;color:#ffdb63}#rankBox p{margin:4px 0 12px;font-size:16px;color:#c1cbe0}
+#rankBox table{width:100%;border-collapse:collapse;font-size:18px}#rankBox th{font-size:15px;color:#a5b4cf;font-weight:700}#rankBox th,#rankBox td{padding:6px 5px;border-bottom:1px solid #ffffff1c;white-space:nowrap}
+#rankBox td:last-child{font-weight:900;color:#ffdb63}#rankBox tr.fresh td{background:#ffce2126}#rankClose{margin-top:16px;padding:8px 24px;font-size:19px}
 /* The canvas keeps its 1280×720 coordinates. Phone controls use unscaled CSS pixels. */
 .mobile,.mobile body {width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 .mobile body {background:#060919}
@@ -180,7 +186,9 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #phoneTip b {color:#87eaff}
 .mobile #cab:not(.upright) #phoneTip {display:none}
 .mobile #cab.upright #settings {width:min(88%,550px)}
-.mobile #cab.upright #modes {display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);height:calc(var(--row) * 2 + var(--gap))}
+.mobile #cab.upright #modes {display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap);height:calc(var(--row) * 2 + var(--gap))}
+.mobile #cab.upright #modes button:nth-child(-n+3) {grid-column:span 2}
+.mobile #cab.upright #modes button:nth-child(n+4) {grid-column:span 3}
 .mobile #cab.upright #modes button {height:var(--row);max-width:none;font-size:clamp(14px,3.6vw,18px)}
 .mobile #cab.upright #select {display:grid;grid-template-rows:auto var(--row);grid-auto-flow:column;grid-auto-columns:1fr;gap:5px;height:auto}
 .mobile #cab.upright #select button {padding:0;letter-spacing:-.4px;font-size:clamp(12px,3.4vw,16px)}
@@ -259,6 +267,10 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 .mobile #pauseBox #again {margin-bottom:10px}
 .mobile #audioRow {display:flex;justify-content:center;gap:12px}
 .mobile #pauseBox #audioRow button {font-size:13px;width:auto;color:var(--cyan);margin:0 5px;height:33px}
+.mobile #rankRow {font-size:14px}.mobile #rankName {width:120px;font-size:16px;padding:4px 6px}
+.mobile #rankBox {width:min(96%,620px);padding:12px 8px}.mobile #rankBox h2 {font-size:22px}.mobile #rankBox p {font-size:13px;margin:2px 0 6px}
+.mobile #rankBox table {font-size:clamp(12px,3.4vw,15px)}.mobile #rankBox th {font-size:12px}.mobile #rankBox th,.mobile #rankBox td {padding:5px 2px}
+.mobile #rankClose {margin-top:8px;font-size:16px;min-height:40px}
 .mobile #guide {width:100%;z-index:11;padding:0 10px 12px;touch-action:pan-y}
 .mobile #guide>div {max-width:990px}
 .mobile #guide h2 {font-size:20px;line-height:48px;background:#0a0d1b;position:sticky;top:0;z-index:2}
@@ -480,10 +492,10 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.15</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.16</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
-<div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
-<div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
+<div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
+<div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
 <div class="startButtons"><button class="act" id="play">開戰<small>ENTER　▶</small></button><button id="seeCombo">實戰示範 <kbd>F</kbd></button></div></div>
 <a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div id="menuHelp" class="help" style="right:32px">← → 模式　W 換角　E 對手（可同角）　Q 鍵位</div>
 </div>
@@ -507,7 +519,10 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 </section></div><div id="netNote" role="status" hidden></div>
 <div id="top"><button id="galOpen">3D 道具</button><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
 <div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="speed" hidden>L　半速</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
-<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
+<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><div id="rankRow" hidden><label>上榜名字（公開） <input id="rankName" maxlength="8" autocomplete="off" placeholder="玩家"></label><button id="rankSee">看排行榜</button></div><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
+<div class="layer shade" id="ranks" role="dialog" aria-modal="true" aria-label="闖關排行榜" hidden><section id="rankBox"><h2>闖關排行榜</h2><p id="rankNote" role="status"></p>
+<table><thead><tr><th>名次</th><th>名字</th><th>選手</th><th>強度</th><th>時間</th><th>分數</th></tr></thead><tbody id="rankList"></tbody></table><p id="rankEmpty">還沒有通關紀錄，打贏三人就能上榜。</p>
+<button id="rankClose">返回　Esc</button></section></div>
 <div class="layer shade" id="guide" hidden><div>
 <h2>招式表<span>COMMAND LIST</span></h2><button id="close">返回　<kbd>Tab</kbd> ×</button>
 <div id="board"></div>
@@ -684,6 +699,117 @@ const catLooks=['經典紅白','耀金靛藍','新春旗袍','日式公主','奶
 function catOutfit(side=0){return (catChoice+Number(side===1&&hero===3&&rival===3))%catLooks.length}
 let mode=0,hero=3,rival=1,level=1,screen='menu',muted=false,book=false,paused=false,dummy=false;
 const fighterId=i=>i?rival:hero;
+// Gauntlet: one fighter against everyone else, one round each. It runs on the
+// solo rules (mode 0), so the CPU, HUD and controls need no second code path.
+// Each win gives back only part of the health lost so far, never a full bar.
+const trialOrder=[3,0,2,1],trialRecover=.5,menuOrder=[0,4,1,2,3];
+let trial=false,trialRun=null,trialRival=1;
+// The shared board lives in /leaderboard. While this address is empty, or the
+// board cannot be reached, records stay on the device and are sent later.
+const rankApi='';
+// Everything that touches records is in this store: list() and save(row).
+// Saving the same row again only changes its name.
+const rankStore=(()=>{
+ const key='nightCircuit.trialRanks',keep=50;
+ const order=(a,b)=>b.score-a.score||a.time-b.time||a.at-b.at;
+ const valid=o=>o&&typeof o.id==='string'&&typeof o.name==='string'&&names[o.hero]&&levels[o.level]&&Number.isFinite(o.score)&&Number.isFinite(o.time);
+ let memory=[];
+ const read=()=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v.filter(valid):[]}catch{return memory}};
+ const write=rows=>{memory=rows;try{localStorage.setItem(key,JSON.stringify(rows))}catch{}};
+ const put=row=>{const rows=[...read().filter(o=>o.id!==row.id),row].sort(order).slice(0,keep);write(rows);return rows.findIndex(o=>o.id===row.id)+1};
+ async function call(body){
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);
+  try{
+   const res=await fetch(rankApi+'/scores',{signal:stop.signal,...(body&&{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+   if(res.ok)return await res.json();
+   // The board has judged this run, so sending it again cannot help.
+   if(body&&(res.status===400||res.status===409))return {place:0};
+   throw Error('rank '+res.status)
+  }finally{clearTimeout(timer)}
+ }
+ async function send(row){
+  const {id,key,name,hero,level,score,time}=row,{place}=await call({id,key,name,hero,level,score,time});
+  const now=read().find(o=>o.id===id);
+  if(now&&now.name===name)put({...now,sent:true});
+  return place
+ }
+ return {
+  async list(){
+   if(rankApi)try{
+    // Runs finished offline go up first. A refusal must not hide the board.
+    try{for(const row of read().filter(o=>o.key&&!o.sent).slice(0,5))await send(row)}catch(e){console.warn('Leaderboard',e)}
+    const {rows}=await call();
+    return {shared:true,rows:rows.filter(valid)}
+   }catch(e){console.warn('Leaderboard',e)}
+   return {shared:false,rows:read().sort(order).slice(0,10)}
+  },
+  async save(row){
+   const place=put({...row,sent:false});
+   if(rankApi)try{return {shared:true,place:await send(row)}}catch(e){console.warn('Leaderboard',e)}
+   return {shared:false,place}
+  }
+ }
+})();
+// Every stage pays for the win, the health kept and the time left.
+const stageScore=(hp,left)=>Math.round((1000+hp*10+Math.ceil(left)*10)*[1,1.5,2][level]);
+const trialClock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
+const rankNameKey='nightCircuit.rankName';
+let rankLast='';
+try{rankLast=localStorage.getItem(rankNameKey)||''}catch{}
+let rankView=0;
+async function showRanks(){
+ const view=++rankView,body=$('rankList');
+ body.textContent='';$('rankEmpty').hidden=true;$('rankNote').textContent='載入中…';
+ $('rankClose').textContent=touchMode?'返回':'返回　Esc';
+ $('ranks').hidden=false;$('rankClose').focus();
+ const {rows,shared}=await rankStore.list();
+ if(view!==rankView)return;
+ rows.forEach((o,i)=>{
+  const tr=document.createElement('tr');
+  if(o.id===trialRun?.record?.id)tr.className='fresh';
+  for(const text of [i+1,o.name,names[o.hero],levels[o.level],trialClock(o.time),o.score.toLocaleString('en-US')]){
+   const td=document.createElement('td');td.textContent=text;tr.append(td)
+  }
+  body.append(tr)
+ });
+ $('rankNote').textContent=shared?'所有玩家的前 10 名':rankApi?'暫時連不上共用排行榜，先顯示這台裝置的紀錄':'這台裝置上的前 10 名';
+ $('rankEmpty').hidden=rows.length>0
+}
+function hideRanks(){rankView++;$('ranks').hidden=true}
+async function saveRecord(t){
+ const hex=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),v=>v.toString(16).padStart(8,'0')).join('');
+ t.record={id:Date.now().toString(36)+hex().slice(0,8),key:hex(),
+  name:rankLast||'玩家',hero,level,score:t.score,time:Math.round(t.time*10)/10,at:Date.now()};
+ $('rankName').value=rankLast;$('rankRow').hidden=false;
+ const {shared,place}=await rankStore.save(t.record);
+ if(trialRun===t&&place)$('detail').textContent+='　／　'+(rankApi&&!shared?'本機第 ':'第 ')+place+' 名'
+}
+$('rankOpen').onclick=()=>void showRanks();$('rankClose').onclick=hideRanks;
+let renameTimer,renameRow=null;
+function flushName(){
+ clearTimeout(renameTimer);const row=renameRow;renameRow=null;
+ return row?rankStore.save(row):Promise.resolve()
+}
+$('rankSee').onclick=async()=>{await flushName();void showRanks()};
+$('rankName').oninput=e=>{
+ rankLast=e.target.value.trim();
+ try{localStorage.setItem(rankNameKey,rankLast)}catch{}
+ if(!trialRun?.record)return;
+ trialRun.record.name=rankLast||'玩家';renameRow={...trialRun.record};
+ clearTimeout(renameTimer);renameTimer=setTimeout(flushName,900)
+};
+$('rankName').onchange=()=>void flushName();
+// Typing a name must not reach the fight shortcuts (M leaves, Enter restarts).
+$('rankName').onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&!e.isComposing)e.target.blur()};
+const trialFoes=()=>trialOrder.filter(id=>id!==hero);
+const menuMode=()=>trial?4:mode;
+function setMode(n){
+ const on=n===4;
+ if(on&&!trial)trialRival=rival;
+ if(!on&&trial)rival=trialRival;
+ trial=on;mode=on?0:n
+}
+const stepMode=n=>setMode(menuOrder[(menuOrder.indexOf(menuMode())+n+5)%5]);
 // A mirror match shares the move set, never player identity or HUD colours.
 const sideTone=i=>hero===rival?i:fighterId(i);
 const sideName=i=>i?(mode===0?'CPU':'2P'):'1P';
@@ -795,16 +921,17 @@ function changeCostume(){
 }
 $('costume').onclick=$('wardrobe').onclick=changeCostume;
 function options(){
+ if(trial)rival=trialFoes()[0];
  refreshCatButtons();warmArt();
- [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',mode===i));
+ [...$('modes').children].forEach((b,i)=>b.setAttribute('aria-pressed',menuMode()===menuOrder[i]));
  const label=id=>touchMode?'◀ '+names[id]+' ▶':'◀　'+names[id]+'　▶';
  $('pick').textContent=label(hero);$('level').textContent='◀　'+levels[level]+'　▶';
  $('rival').textContent=label(rival);
  const online=mode===3;
  $('keyLabel').textContent=online?'本機鍵位':'1P 鍵位';
  $('pickLabel').textContent=online?'預選角色':'1P 選手';
- $('rivalLabel').hidden=$('rival').hidden=online;
- $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':'← → 模式　W 換角　E 對手（可同角）　Q 鍵位';
+ $('rivalLabel').hidden=$('rival').hidden=online||trial;$('rankLabel').hidden=$('rankOpen').hidden=!trial;
+ $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':trial?'體力不補滿　W 換角　R 排行榜':'← → 模式　W 換角　E 對手（可同角）　Q 鍵位';
  if(!$('play').disabled)$('play').innerHTML=(mode===3?'連線大廳':'開戰')+'<small>ENTER　▶</small>';
  $('level').hidden=$('dif').hidden=mode!==0;
  keyset();
@@ -823,6 +950,7 @@ const skillKinds=['wave','rise','chain','spin','rush','storm','ultra','item'];
 const skillSlot=k=>({Skill0:[0,9],Skill1:[1,9],Super0:[0,10],Super1:[1,10],Ultimate0:[0,11],Ultimate1:[1,11]})[k];
 // Read the facing-relative double forward at button-down.
 const waferTitle='哲嘉能乎';
+const kickTitle='新☆竹☆ 交大踢拿',kickShort='交大踢拿';
 const waferWardHint='蓄力時前兩擊減傷 50% 且不中斷，第三擊破甲。超必殺或究極必殺命中即破甲。';
 const ultimateById=[null,'wafer','date','catCross'];
 function ultimateMotion(p,at=tick){return !!p?.hist&&doubleForward(p,at)}
@@ -892,7 +1020,7 @@ function drawGuide(){
   if(id===3||id===1){
     const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
     const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
-    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交 踢拿<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
+    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':kickTitle+'<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
@@ -923,7 +1051,7 @@ function playReel(){
  if(book||paused||net.active||!$('lobby').hidden)return;
  if(screen==='fight'&&mode===2){if(showcase)newRound();else runReel();return}
  if(screen!=='menu')return;
- mode=2;wantReel=true;options();start()
+ setMode(2);wantReel=true;options();start()
 }
 $('seeCombo').onclick=$('reel').onclick=playReel;
 function runReel(){
@@ -1141,6 +1269,10 @@ function keyboard(e,down){
  }
  if(!$('viewer').hidden){inspectKey(e,down);return}
  const k=e.code;
+ if(!$('ranks').hidden){
+   if(down&&(k==='Escape'||k==='Enter')){e.preventDefault();if(!e.repeat)hideRanks()}
+   return
+ }
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(!$('lobby').hidden){
   if(!down)return;
@@ -1179,11 +1311,12 @@ function keyboard(e,down){
  if(screen==='menu'){
    if(k==='KeyO'&&!$('weapon').hidden){e.preventDefault();if(!e.repeat)changeCatProp();return}
    if(k==='KeyC'&&!$('costume').hidden){e.preventDefault();changeCostume();return}
+   if(k==='KeyR'&&trial){e.preventDefault();void showRanks();return}
    if(k==='KeyF'){e.preventDefault();playReel();return}
    if(k==='Enter'||k==='Space'){e.preventDefault();start();return}
-   if(k==='KeyQ')arrowMode=!arrowMode;if(k==='KeyW')cycleFighter(0);if(k==='KeyE'&&mode!==3)cycleFighter(1);if(k==='KeyS'&&!mode)level=(level+1)%3;
-   if(['ArrowRight','KeyD'].includes(k))mode=(mode+1)%4;
-   if(['ArrowLeft','KeyA'].includes(k))mode=(mode+3)%4;options();return;
+   if(k==='KeyQ')arrowMode=!arrowMode;if(k==='KeyW')cycleFighter(0);if(k==='KeyE'&&mode!==3&&!trial)cycleFighter(1);if(k==='KeyS'&&!mode)level=(level+1)%3;
+   if(['ArrowRight','KeyD'].includes(k))stepMode(1);
+   if(['ArrowLeft','KeyA'].includes(k))stepMode(-1);options();return;
  }
  if(k==='Escape'){pause();return}if(k==='KeyR'&&mode===2){newRound();return}
  if(mode===2&&k==='KeyT'){
@@ -1220,8 +1353,8 @@ addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyb
 addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
-function pause(){paused=!paused;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent='第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
-function home(){showcase=null;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
+function pause(){paused=!paused;$('rankRow').hidden=true;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent=trialRun?'第 '+round+' 關，共 '+trialRun.foes.length+' 關':'第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
+function home(){showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 async function start(){
  if(net.selecting)return;
  if(mode===3&&!net.active){roomMenu();return}
@@ -1250,19 +1383,66 @@ async function start(){
    return
  }
  $('play').title='';
+ trialRun=trial?{foes:trialFoes(),stage:0,hp:100,ate:false,time:0,score:0,busy:false}:null;
+ enterFight(all)
+}
+function enterFight(all){
  if(!net.active)void streamArt(all.filter(n=>deferredArt.has(n)));
  if(hero===3||rival===3)fetchArt(['cat-kicks112'],'low');
  loadModels();
- soundOn();if(mode===2)beep('start');screen='fight';paused=false;round=1;wins=[0,0];dummy=false;
+ soundOn();if(mode===2)beep('start');screen='fight';paused=false;dummy=false;
+ if(trialRun?.stage)round=trialRun.stage+1;else{round=1;wins=[0,0]}
  $('home').hidden=$('top').hidden=$('pause').hidden=true;$('tools').hidden=false;
  newRound();keyset();syncMusic();if(wantReel&&mode===2)runReel();wantReel=false
+}
+// Called once the K.O. pose has finished. A draw replays the same stage with
+// the health the player brought into it.
+function trialRoundEnd(){
+ const t=trialRun,a=actors[0];
+ if(win<0){newRound();return}
+ t.time+=60-seconds;if(!win)t.score+=stageScore(a.hp,seconds);
+ $('rankRow').hidden=true;
+ screen='done';syncMusic();beep('start');
+ $('pause').hidden=false;$('again').disabled=false;
+ const enter=touchMode?'':'　Enter',spent=trialClock(t.time)+'　／　'+t.score+' 分';
+ if(win){
+   $('result').textContent='挑戰結束';
+   $('detail').textContent='止步第 '+(t.stage+1)+' 關　／　'+names[rival]+'　／　'+spent;
+   $('again').textContent='從頭挑戰'+enter;t.over=true;return
+ }
+ if(t.stage===t.foes.length-1){
+   $('result').textContent='闖關成功';
+   $('detail').textContent='剩餘體力 '+a.hp+'　／　'+spent;
+   $('again').textContent='再闖一次'+enter;t.over=true;void saveRecord(t);return
+ }
+ const before=a.hp;
+ t.hp=before+Math.floor((100-before)*trialRecover);t.ate=!!a.ate;t.stage++;
+ $('result').textContent='第 '+t.stage+' 關突破';
+ $('detail').textContent='體力 '+before+' → '+t.hp+'　／　下一位：'+names[t.foes[t.stage]];
+ $('again').textContent='下一關'+enter;
+ void streamArt(openingArt(uniqueArt(fighterArt(t.foes[t.stage],1))))
+}
+// The next opponent may still be downloading. Leaving for the menu cancels it.
+async function nextStage(){
+ const t=trialRun,foe=t.foes[t.stage],again=$('again');
+ if(t.busy)return;
+ const need=openingArt(uniqueArt(['night',fighterArt(hero,0),fighterArt(foe,1)]));
+ if(need.some(n=>!drawn(art[n]))){
+   t.busy=true;again.disabled=true;again.textContent='載入中…';
+   const failed=await streamArt(need,n=>{if(trialRun===t)again.textContent='載入中 '+n+'%'}).catch(()=>['art']);
+   t.busy=false;
+   if(trialRun!==t||screen!=='done')return;
+   again.disabled=false;
+   if(failed.length){again.textContent='重試';return}
+ }
+ rival=foe;enterFight(battleArt())
 }
 function newRound(){
  stopCall();lastCall='';
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
- actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:100,trail:100,wait:0,meter:mode===2?300:round>1?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
+ actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:trialRun&&!i?trialRun.hp:100,trail:trialRun&&!i?trialRun.hp:100,ate:!!trialRun?.ate&&!i,wait:0,meter:mode===2?300:round>1&&!(trialRun&&i)?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
-[...$('modes').children].forEach((b,i)=>b.onclick=()=>{mode=i;options();if(i===3)roomMenu()});
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{setMode(menuOrder[i]);options();if(mode===3)roomMenu()});
 $('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};
 for(let k of ['manual','close','help','book'])$(k).onclick=guide;
 $('stop').onclick=pause;$('again').onclick=()=>paused?pause():rematch();$('exit').onclick=home;
@@ -1636,7 +1816,7 @@ function beatHeight(id,m){
 }
 const isTwin=m=>m.k==='item'&&!m.dive&&m.reach>0;
 const specials=['wave','rise','chain','spin','rush','storm','ultra','item','heal','toast','shots','date','catCross','wafer'];
-moveNames[3][specials.indexOf('catCross')]='足交 踢拿';
+moveNames[3][specials.indexOf('catCross')]=kickTitle;
 moveNames[1][specials.indexOf('wafer')]=waferTitle;
 const labels={reversal:'防禦反擊',jab:'輕拳',kick:'輕腳',cross:'重拳',high:'重腳',lowjab:'蹲輕拳',low:'下段踢',upper:'上勾拳',sweep:'掃腿',blow:'吹飛',grab:'背摔',roll:'緊急迴避',max:'爆氣'};
 const light=k=>['jab','lowjab','kick','low'].includes(k);
@@ -2796,6 +2976,100 @@ function heelDraw(s){
  c.restore()
 }
 
+// Bamboo breaks through the street under every throw and kick of Kitty's
+// ultimate. It is drawn from the grip clock alone, so poses, damage, hitstop
+// and the online snapshot stay as they are.
+const bambooTiles=[];
+function bambooTile(kind){
+ if(bambooTiles[kind])return bambooTiles[kind];
+ const W=170,H=430,S=1.5,tile=document.createElement('canvas');tile.width=W*S;tile.height=H*S;
+ const g=tile.getContext('2d');g.scale(S,S);g.translate(W/2,H);
+ const half=y=>13.5-6*(y/H),path=(...p)=>{g.beginPath();for(let i=0;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.closePath()};
+ const leaf=(x,y,angle,len)=>{
+  g.save();g.translate(x,y);g.rotate(angle);g.beginPath();g.moveTo(0,0);
+  g.quadraticCurveTo(len*.32,-len*.17,len,0);g.quadraticCurveTo(len*.36,len*.13,0,0);
+  const ink=g.createLinearGradient(0,0,len,0);ink.addColorStop(0,'#1d6b3a');ink.addColorStop(1,'#b6e06d');
+  g.fillStyle=ink;g.fill();g.strokeStyle='#0a3520';g.lineWidth=.9;g.stroke();
+  g.beginPath();g.moveTo(3,0);g.lineTo(len*.86,0);g.strokeStyle='#e4f7a466';g.stroke();g.restore()
+ };
+ const nodes=kind?[0,58,124,196,274,352]:[0,70,146,226,300,364],tip=kind?418:408;
+ for(let i=2;i<nodes.length;i++){
+  const side=(i+kind)%2?1:-1,y=-nodes[i];
+  for(let j=0;j<3;j++){const a=-.95+j*.62;leaf(side*half(nodes[i]),y,side>0?a:pi-a,34+seed(i*7+j+kind*31)*24)}
+ }
+ for(let i=0;i<nodes.length;i++){
+  const low=nodes[i],top=nodes[i+1]??tip,w=half(low),v=half(top),last=i===nodes.length-1;
+  const skin=g.createLinearGradient(-w,0,w,0);
+  for(const [at,col] of [[0,'#0c4527'],[.22,'#3f9a4b'],[.42,'#c6ec86'],[.6,'#57ad4f'],[1,'#0a3a22']])skin.addColorStop(at,col);
+  // The top segment is cut on the slant, like a sharpened stake.
+  if(last)path(-w,-low,w,-low,v,-top+46,-v,-top);else path(-w,-low,w,-low,v,-top,-v,-top);
+  g.fillStyle=skin;g.fill();g.strokeStyle='#06301c';g.lineWidth=1.5;g.stroke();
+  if(last){path(-v,-top,v,-top+46,v*.3,-top+42);g.fillStyle='#f3f7c4';g.fill();g.stroke()}
+  if(i){
+   g.beginPath();g.ellipse(0,-low,w+2.4,4.2,0,0,2*pi);g.fillStyle='#2c7a3e';g.fill();g.stroke();
+   g.beginPath();g.ellipse(-1,-low-1.4,w*.8,1.5,0,0,2*pi);g.fillStyle='#e0f5a5b0';g.fill()
+  }
+ }
+ return bambooTiles[kind]=tile
+}
+function bambooShoot(x,height,lean,age,life,kind){
+ const up=reduceMotion?smooth((age+1)/4):age<4?1.09*smooth((age+1.6)/4.6):1.09-.09*smooth((age-4)/4);
+ const sink=smooth((age-life*.62)/(life*.38)),shown=height*up*(1-sink);
+ if(shown<=2)return;
+ const k=height/420;
+ c.save();c.translate(x,577);
+ // Everything below street level stays hidden while the stalk rises or sinks.
+ c.beginPath();c.rect(-330,-640,660,642);c.clip();
+ c.rotate(lean);c.globalAlpha*=1-smooth((sink-.55)/.45);
+ c.drawImage(bambooTile(kind),-85*k,-430*k+(height-shown),170*k,430*k);c.restore()
+}
+function bambooSoil(x,size,age,n){
+ if(age>15)return;
+ const p=sat(age/15);
+ c.save();c.translate(x,577);c.globalAlpha=1-smooth(p);
+ c.save();c.scale(1,.2);glow(0,0,78*size,'#c9f27aa8');c.restore();
+ if(!reduceMotion)for(let j=0;j<9;j++){
+  const q=seed(n*17+j)-.5,dx=q*(60+190*p)*size,dy=-(150+130*seed(n*5+j))*size*p*(1-p*.82),w=3+5*seed(j+n);
+  poly(j%3?'#4a3a31':'#8fce62',dx-w,dy,dx,dy-w,dx+w*.9,dy+w*.4)
+ }
+ c.restore()
+}
+function bambooScene(g,volley,front){
+ const bursts=[];
+ if(g){
+  // Old throws keep their own place even though the pair has moved on.
+  for(let i=0;i<(g.drops||0);i++){
+   const last=i===4,at=last?238:lotusBeats[i],fresh=i===g.drops-1?Math.min(8,tick-g.lastDrop):0;
+   bursts.push({n:i,x:last?g.dropX:lotusPose({...g,t:at,pivot:g.takeoff}).cx,age:Math.max(g.t-at,fresh),life:last?50:58,size:last?1.05:.84,many:last?5:3})
+  }
+ }
+ if(volley){
+  const {t,f,x,count,end,dt}=volley,now=heelAdvance(Math.min(t,heelFinish));
+  for(let i=Math.max(0,count-9);i<count;i++){
+   const at=heelTimes[i],last=i===heelTimes.length-1,accent=heelScore[i][3]>=4;
+   if(end&&!last&&dt>14)continue;
+   const fresh=i===count-1?Math.min(6,dt):0;
+   bursts.push({n:i+5,x:x+f*(heelAdvance(at)-now+heelRig(at,0).bx+(last?34:0)),age:last?dt:end?heelFinish-at+dt*2:Math.max(t-at,fresh),
+     life:last?37:accent?44:30,size:last?1.2:accent?.92:.62,many:last?9:accent?3:1})
+  }
+ }
+ for(const o of bursts){
+  if(o.age<0||o.age>=o.life)continue;
+  const many=reduceMotion?Math.min(3,o.many):o.many;
+  if(front){
+   bambooSoil(o.x,o.size,o.age,o.n);
+   // Short stakes at the edges frame the hit without covering the fighters.
+   if(many>1)for(const side of [-1,1])bambooShoot(o.x+side*(66+many*13),(78+26*seed(o.n+side+3))*o.size,side*.3,o.age-1,o.life,(o.n+side)&1);
+   continue
+  }
+  for(let j=0;j<many;j++){
+   const k=j-(many-1)/2,edge=many>1?Math.abs(k)/((many-1)/2):0;
+   const height=(330-105*edge+46*seed(o.n*13+j))*o.size;
+   bambooShoot(o.x+k*31*o.size+(many===1?(seed(o.n)-.5)*34:0),height,k*.095+(seed(o.n*3+j)-.5)*.1,o.age-edge*1.6,o.life,(o.n+j)&1)
+  }
+ }
+}
+
 function lotusCarry(a,b,m){
  const g=m.grip,n=g.t=lotusFilm[++g.scoreTick],f=g.f;
  // Drift in from a corner during the airborne recatch, before planting
@@ -3869,7 +4143,8 @@ function physics(){
      if(!victor.y){victor.act=null;victor.vy=victor.vx=victor.jt=0;victor.airUsed=false;dust(victor)}
    }
    if(elapsed>126){
-    if(wins.includes(2)){screen='done';showResult()}
+    if(trialRun)trialRoundEnd();
+    else if(wins.includes(2)){screen='done';showResult()}
     else{round++;newRound()}
    }return
  }
@@ -3879,7 +4154,7 @@ function physics(){
  if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught||(f.act?.ember||f.act?.fanRush)&&f.act.lock))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
-function showResult(){syncMusic();$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
+function showResult(){syncMusic();$('rankRow').hidden=true;$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
 
 
 const fill=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
@@ -8449,7 +8724,7 @@ function score(a,i){
    plate(113,49,hp+8,9,3,'#ffffff36');
  }
  for(let j=1;j<10;j++)plate(113+j*44.1,60,2.4,12,3,'#150c214a');
- for(let j=0;j<2;j++)plate(530-25*j,29,21,10,4,wins[i]>j?'#ffdd65':'#556072');
+ for(let j=0;j<(trialRun?i?0:trialRun.foes.length:2);j++)plate(530-25*j,29,21,10,4,wins[i]>j?'#ffdd65':'#556072');
  fill(col,109,78,442,2);
  c.restore();
  word(names[id],x+dir*90,32,25,'#fff',left,true,3);
@@ -8515,7 +8790,7 @@ function hud(){
  poly('#070a16ea',569,15,711,15,680,87,600,87);
  poly('#f8ca58',595,77,685,77,681,81,599,81);
  word(mode===2?'∞':Math.ceil(seconds).toString().padStart(2,'0'),640,43,52,seconds<10?'#ff6642':'#fff','center',true);
- word(showcase?(showcase.half?'DEMO  0.5×':'DEMO'):mode===2?'TRAINING':'ROUND  '+round,640,97,14,'#fff','center',true,3);
+ word(showcase?(showcase.half?'DEMO  0.5×':'DEMO'):mode===2?'TRAINING':trialRun?'闖關 '+round+'／'+trialRun.foes.length:'ROUND  '+round,640,97,14,'#fff','center',true,3);
  if(mode===2){
    let a=actors[0],progress=tick-a.strikeTick<67?a.strikeStep:0;
    let n=showcase?.n;
@@ -8644,8 +8919,8 @@ function crossTitle(s){
   sweepStroke(d*91,-60,d*148,-60,d*219,-60,2,'#ffc679');
   poly('#ffdd91',d*80,-60,d*86,-64,d*92,-60,d*86,-56)
  }
- word('足交 踢拿',0,7,65,'#a12852','center',true,8);
- word('足交 踢拿',0,2,65,grad(0,-29,0,31,'#fff9dc','#fff2e2','#ffbad6','#ff82ad'),'center',true,2);
+ word(kickTitle,0,7,54,'#a12852','center',true,8);
+ word(kickTitle,0,2,54,grad(0,-29,0,31,'#fff9dc','#fff2e2','#ffbad6','#ff82ad'),'center',true,2);
  c.restore()
 }
 // A rotating pair of tapered silk arcs follows the cartwheel. Only draw
@@ -10458,6 +10733,7 @@ function fight(delta=1000/60){
  const supers=actors.filter(f=>f.act?.k==='ultra'&&!f.act.blocked);
  const car=supers.find(f=>f.id===0&&(f.act.lock||f.act.finishing));
  const drawFighter=f=>sprite(f,views[f.i]);
+ if(pin||volley)bambooScene(grip,volley,false);
  if(volley)heelDraw(volley);
  else if(lockCat)lotusPair(lockCat,actors[1-lockCat.i],pin);
  else if(shot){
@@ -10472,6 +10748,7 @@ function fight(delta=1000/60){
    }
    else for(const f of b.act&&!a.act?[a,b]:[b,a])drawFighter(f)
  }
+ if(pin||volley)bambooScene(grip,volley,true);
  for(const f of actors)if(f.cancel)cancelCue(f);
  for(const smith of smiths)dieAvatar(smith,shot,true);
  for(const f of supers)if(f.id===1)handset(f,actors[1-f.i]);
@@ -10962,7 +11239,7 @@ function beginNet(){
  start();netLabel();linkStatus();if(localHold())sendNet(['hold',true])
 }
 function rematch(){
- if(!net.active){start();return}
+ if(!net.active){if(trialRun&&!trialRun.over)void nextStage();else{if(trial)rival=trialFoes()[0];start()}return}
  if(net.ready)return;
  net.ready=true;sendNet(['again']);$('again').textContent='等待對手…';$('again').disabled=true;
  checkReady()
@@ -11106,7 +11383,7 @@ $('inspectOpen').onclick=()=>{
 $('switchView').onclick=()=>{seen=(seen+1)%names.length;frameNo=0;inspectDraw()};
 $('leaveView').onclick=exitView;
 $('stepL').onclick=()=>moveView(-1);$('stepR').onclick=()=>moveView(1);
-$('tryNow').onclick=()=>{mode=2;exitView();selectFighter(seen);start()};
+$('tryNow').onclick=()=>{setMode(2);exitView();selectFighter(seen);start()};
 function inspectKey(e,down){
  if(!down||e.ctrlKey||e.altKey||e.metaKey||e.code==='Tab')return;
  e.preventDefault();if(e.repeat)return;
@@ -11480,7 +11757,7 @@ function installTouch(){
    if(has){
      const heldHere=charging&&counts[i][11]>0;
      const low=a.meter<200&&!heldHere;
-     const label=heldHere?'蓄力中':low?'需兩格氣':['',waferTitle,'曖昧助攻','足交 踢拿'][a.id];
+     const label=heldHere?'蓄力中':low?'需兩格氣':['',waferTitle,'曖昧助攻',kickShort][a.id];
      if(direct.lastElementChild.textContent!==label||direct.dataset.night!==['','wafer','date','cross'][a.id]){
        direct.lastElementChild.textContent=label;
        direct.setAttribute('aria-label','究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])]+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
@@ -11490,7 +11767,7 @@ function installTouch(){
      direct.classList.toggle('filling',heldHere);
      if(heldHere)direct.style.setProperty('--sweep',(a.act.charge*3)+'deg')
    }
-   const name=(el,text)=>{const cross=text==='足交 踢拿',wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?'足交 踢拿':text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
+   const name=(el,text)=>{const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickShort:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
    set('a',1,channel?'蓄力中':x*a.f<0&&!a.y&&!a.max?'爆氣':move(10),name);
    const kind=evade(a,x*a.f,y);
@@ -11498,7 +11775,7 @@ function installTouch(){
     el.lastChild.data=text;el.dataset.ready=kind==='counter';
     el.dataset.night=kind;el.firstElementChild.innerHTML=glyph[{blow:'67',counter:'8',roll:'45',toast:'toast',shots:'shots'}[kind]]
    });
-   bank.querySelector('[data-keys="a"]').classList.toggle('spent',!channel&&a.meter<(['足交 踢拿','曖昧助攻',waferTitle].includes(move(10))?200:100))
+   bank.querySelector('[data-keys="a"]').classList.toggle('spent',!channel&&a.meter<([kickTitle,'曖昧助攻',waferTitle].includes(move(10))?200:100))
   })
  }
  function update(force=false){

@@ -1,0 +1,6 @@
+// node tests/cpu.test.mjs : every level of the computer beats the one below it, and thinks fast enough to do so while drawing.
+import { Match } from '../src/core/sim.js'; import { lee, tangLee } from '../src/chars/leesin.js'; import { player, levels } from '../src/ai/cpu.js';
+let bad = 0;
+const series = (la, lb, n) => { const w = [0, 0]; let sec = 0, slow = 0; for (let g = 0; g < n; g++) { const m = new Match(g % 2 ? [lee, tangLee] : [tangLee, lee]), s = g >> 1 & 1, c = [player(0, s ? lb : la, 101 + g * 7), player(1, s ? la : lb, 9001 + g * 13)]; while (m.phase !== 'over' && m.tick < 60000) { const t = performance.now(), k = c.map(o => o.think(m)); slow = Math.max(slow, performance.now() - t); m.step(k); m.events = []; } w[0] += m.wins[s]; w[1] += m.wins[1 - s]; sec += m.tick / 60; } return { w, sec: sec / (w[0] + w[1]), slow }; };
+for (const [a, b, n, least] of [[1, 0, 16, 0.6], [2, 1, 16, 0.6], [3, 2, 6, 0.9], [3, 0, 4, 0.9]]) { const r = series(a, b, n), rate = r.w[0] / (r.w[0] + r.w[1]), ok = rate >= least; if (!ok) bad++; console.log((ok ? 'ok   ' : 'FAIL ') + `${levels[a]} 對 ${levels[b]}　回合 ${r.w.join(' 比 ')}　每回合 ${r.sec.toFixed(0)} 秒　想最久 ${r.slow.toFixed(0)} ms`); }
+console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);

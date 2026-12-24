@@ -13,6 +13,9 @@ const S = {
   swing: () => hiss(900, 2400, 1.4, 0.16, 0.09), jump: () => hiss(400, 900, 1, 0.1, 0.1), land: () => hiss(300, 120, 0.8, 0.22, 0.1), thud: () => { tone('sine', 110, 38, 0.7, 0.22); hiss(260, 90, 0.7, 0.5, 0.2); },
   S: () => { hiss(1500, 220, 0.6, 0.95, 0.15); tone('sine', 175, 40, 1, 0.24); tone('square', 240, 70, 0.12, 0.09); },
   V: () => { hiss(2600, 200, 0.6, 1, 0.2); tone('sine', 260, 36, 1, 0.3); tone('sawtooth', 420, 90, 0.2, 0.14); },
+  // Electricity: the crack of it breaking out, and the small ticks while it lasts.
+  zap: () => { hiss(7200, 1900, 1.1, 0.75, 0.09, 0.001); hiss(3000, 420, 0.8, 0.6, 0.26, 0.004); tone('sawtooth', 92, 46, 0.24, 0.3); for (const n of [70, 128, 210]) setTimeout(() => { if (ac?.state === 'running') hiss(6400, 3000, 3, 0.35, 0.035, 0.001); }, n); },
+  spark: () => { hiss(4200 + 4200 * Math.random(), 2600, 4, 0.16, 0.03 + 0.03 * Math.random(), 0.001); },
   grip: () => { hiss(1700, 700, 1.6, 0.4, 0.07); tone('triangle', 190, 90, 0.35, 0.08); },
   // Fire catching and winding up, then the blow it was for: a deep boom, the roar after it, and embers.
   flare: () => { hiss(260, 2600, 0.7, 0.75, 0.42, 0.12); hiss(900, 5200, 1.1, 0.32, 0.4, 0.16); tone('sawtooth', 58, 170, 0.2, 0.42, 0.1); },

@@ -1,7 +1,8 @@
 // The opening of the full-bar super. The camera, the street, the other fighter and the bars all stay as they are; the fighter acts it out where he stands:
-// both palms high, a snap into fist and knee that shakes his whole body, hair blown up, an eye burning through the cloth, golden lightning around him.
+// both palms high, a snap into fist and knee that shakes his whole body, hair blown up, an eye burning through the cloth, and he stays charged (surge.js) until the last blow.
 // The rules only stand still for `open` ticks. Everything here is worked out from the frozen tick count, so pausing and stepping frame by frame work.
 import { clamp } from '../core/const.js';
+import { matter } from './matter.js';
 const TAU = Math.PI * 2, FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif';
 export const SNAP = 0.33, IGNITE = 0.47;                      // shares of the opening: the change of pose, the eye
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -13,30 +14,6 @@ export function opening(sim) {
   for (const f of sim.f) { const a = f.act; if (a?.k === 'B' && a.step === 'rush' && a.t <= 0 && sim.freeze > 0) { const n = sim.def(f).data.B.open; return { f, n, u: clamp(1 - sim.freeze / n, 0, 1), d: f.face, tick: n - sim.freeze }; } }
   return null;
 }
-// ---- lightning ----
-// A bolt wanders, forks and thins out. Growing one is slow, so a handful are grown once, given their glow, and shown for a few ticks at a time.
-const PW = 460, PH = 660; let plates = null;
-export function growBolts() {
-  if (plates) return; const sheet = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
-  plates = [3, 17, 29, 41, 58, 73].map(seed => {
-    const r = dice(seed), v = sheet(PW, PH), g = v.getContext('2d'), arms = [];
-    const grow = (x, y, aim, len, w, deep) => { const pts = [[x, y, w]]; let dir = aim, gone = 0; while (gone < len) { dir = aim + (dir - aim) * 0.55 + (r() - 0.5) * 1.5; const step = 8 + 15 * r(); x += Math.cos(dir) * step; y += Math.sin(dir) * step; gone += step; const left = 1 - gone / len, W = w * (0.18 + 0.82 * Math.max(0, left)); pts.push([x, y, W]); if (deep < 3 && r() < (deep ? 0.13 : 0.2)) grow(x, y, dir + (r() < 0.5 ? -1 : 1) * (0.45 + 0.75 * r()), len * (0.18 + 0.3 * r()) * (0.4 + left), W * 0.62, deep + 1); } arms.push(pts); };
-    grow(PW / 2, PH - 20, -Math.PI / 2 + (r() - 0.5) * 0.3, 560, 4.6, 0); g.lineCap = g.lineJoin = 'round';
-    for (const [k, col, a] of [[4.6, '#ff6a08', 0.1], [2.4, '#ff9620', 0.4], [1.25, '#ffcf55', 0.95], [0.55, '#fffdf0', 1]]) { g.strokeStyle = col; g.globalAlpha = a; for (const p of arms) for (let i = 1; i < p.length; i++) { g.lineWidth = Math.max(0.5, p[i][2] * k); g.beginPath(); g.moveTo(p[i - 1][0], p[i - 1][1]); g.lineTo(p[i][0], p[i][1]); g.stroke(); } }
-    const glow = sheet(PW, PH), q = glow.getContext('2d'); q.globalCompositeOperation = 'lighter'; for (const [n, a] of [[4, 0.5], [12, 0.75], [30, 0.9]]) { const s = sheet(Math.ceil(PW / n), Math.ceil(PH / n)); s.getContext('2d').drawImage(v, 0, 0, s.width, s.height); q.globalAlpha = a; q.drawImage(s, 0, 0, PW, PH); }
-    g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.85; g.drawImage(glow, 0, 0); return v;
-  });
-}
-// One grown bolt, standing on a point. tall is its height on screen.
-const bolt = (c, id, x, y, tall, rot, flip, a) => { if (a < 0.02) return; const k = tall / PH; c.save(); c.globalAlpha = Math.min(1, a); c.translate(x, y); c.rotate(rot); c.scale(k * flip, k); c.drawImage(plates[id % plates.length], -PW / 2, -PH + 20); c.restore(); };
-// A short one that jumps between two places on the body.
-function spark(c, [x, y], [X, Y], seed, w) {
-  const r = dice(seed), d = Math.hypot(X - x, Y - y) || 1, n = Math.max(5, Math.round(d / 9)), pts = [[x, y]], bow = (r() - 0.5) * 0.5; let off = 0;
-  for (let i = 1; i < n; i++) { const s = i / n; off = off * 0.6 + (r() - 0.5) * 20; const m = off + bow * d * 4 * s * (1 - s); pts.push([x + (X - x) * s - (Y - y) / d * m, y + (Y - y) * s + (X - x) / d * m]); } pts.push([X, Y]);
-  const size = pts.map(() => 0.45 + 0.9 * r());
-  for (const [k, col, a] of [[6, '#ff7a10', 0.13], [2.6, '#ffab2c', 0.5]]) { c.globalAlpha = a; c.strokeStyle = col; c.lineWidth = w * k; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); }
-  c.globalAlpha = 1; c.strokeStyle = '#fffbe6'; for (let i = 1; i < pts.length; i++) { c.lineWidth = w * size[i]; c.beginPath(); c.moveTo(pts[i - 1][0], pts[i - 1][1]); c.lineTo(pts[i][0], pts[i][1]); c.stroke(); }
-}
 // ---- layers, back to front ----
 // Behind him: light on the street, warm air, the tall bolts.
 export function behind(v, o, show, p) {
@@ -44,15 +21,8 @@ export function behind(v, o, show, p) {
   c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round';
   pool(c, X, Y + 6, 330 * z, [[0, `rgba(255,164,52,${0.55 * up})`], [0.45, `rgba(214,84,18,${0.26 * up})`], [1, 'rgba(0,0,0,0)']], 1 + 0.4 * hit, 0.17);
   pool(c, X + o.d * 14 * z, Y - 165 * z, 270 * z, [[0, `rgba(255,150,46,${0.3 * up + 0.4 * hit})`], [0.5, `rgba(190,62,14,${0.15 * up})`], [1, 'rgba(0,0,0,0)']], 0.86, 1.15);
-  if (!v.calm) {
-    const beat = Math.floor(t / 3), fade = [1, 0.62, 0.3][t % 3], r = dice(beat * 19 + 1), power = o.u < SNAP ? 0.22 * up : (0.72 + 0.5 * hit) * end;
-    if (o.u > 0.08) for (const side of [-1, 1]) bolt(c, Math.floor(r() * 97), X + side * (18 + 46 * r()) * z, Y + 4, (o.u < SNAP ? 250 : 400 + 90 * r()) * z, side * (0.12 + 0.42 * r()), r() < 0.5 ? -1 : 1, power * fade * (0.7 + 0.3 * r()));
-    if (o.u >= SNAP && beat % 2 === 0) bolt(c, Math.floor(r() * 97), X + (r() - 0.5) * 60 * z, Y + 4, 470 * z, (r() - 0.5) * 0.3, 1, 0.55 * fade * end);
-    // along the ground, both ways, at the snap
-    if (t >= s && t < s + 12) for (const side of [-1, 1]) bolt(c, beat + (side > 0 ? 2 : 4), X, Y + 2, 380 * z, side * (Math.PI / 2 - 0.05), side, (1 - (t - s) / 12) * 0.9);
-  }
   // pieces of the street lift off
-  c.globalCompositeOperation = 'source-over'; if (t >= s) for (let i = 0; i < 18; i++) { const q = dice(i * 7 + 3), a = (q() - 0.5) * 360, w = 40 + 130 * q(), h = Math.min(190, (t - s) * (1.2 + 3 * q())), g = (2 + 5 * q()) * z; c.globalAlpha = end * (0.5 + 0.5 * q()); c.fillStyle = i % 3 ? '#6b5444' : '#c98a3c'; c.save(); c.translate(X + (a + a / Math.abs(a || 1) * w * 0.2) * z, Y - (6 + h) * z); c.rotate(t * 0.05 * (q() - 0.5) + q() * 3); c.fillRect(-g / 2, -g / 2, g, g * 0.8); c.restore(); }
+  c.globalCompositeOperation = 'source-over'; if (t >= s) for (let i = 0; i < 18; i++) { const q = dice(i * 7 + 3), a = (q() - 0.5) * 360, w = 40 + 130 * q(), h = Math.min(190, (t - s) * (1.2 + 3 * q())), g = (2 + 5 * q()) * z; c.globalAlpha = end * (0.5 + 0.5 * q()); c.save(); c.translate(X + (a + a / Math.abs(a || 1) * w * 0.2) * z, Y - (6 + h) * z); c.rotate(t * 0.05 * (q() - 0.5) + q() * 3); c.drawImage(matter.chips[i % 6], -g, -g, 2 * g, 2 * g); c.restore(); }
   c.restore();
 }
 // The fighter. He has large pictures, or falls back to his ordinary ones.
@@ -69,14 +39,19 @@ export function actor(v, o, show, p) {
   put(late ? 'stance' : 'raise', shake, 1, 1 + give + reach);
   o.shake = shake;
 }
+// The large picture he is shown with right now, or null when he has none.
+export function large(v, o, show, p) {
+  const t = o.tick - Math.round(o.n * SNAP), late = t >= 0, big = show[late ? 'stance' : 'raise'], im = big.r && v.img[show.art]; if (!im) return null;
+  const list = Array.isArray(big.r[0]) ? big.r : [big.r], r = list[late && list.length > 1 ? 1 + Math.floor(t / 3) % (list.length - 1) : 0], k = o.d / big.s;
+  return { im, r: [...r], o: big.o, scale: big.s, put: (c, z) => { c.scale(z * k, z / big.s); c.drawImage(im, r[0], r[1], r[2], r[3], -big.o[0], -big.o[1], r[2], r[3]); }, spot: ([x, y]) => [p.x + x * o.d, p.y + y] };
+}
 // In front: palms, the flash, the eye, small bolts on the body.
 export function front(v, o, show, p) {
-  const c = v.c, z = v.cam.z, t = o.tick, s = Math.round(o.n * SNAP), g = Math.round(o.n * IGNITE), at = ([x, y]) => [v.sx(p.x + o.d * x + (o.shake || 0)), v.sy(p.y + y)], beat = Math.floor(t / 3), fade = 1 - ease((o.u - 0.93) / 0.07);
+  const c = v.c, z = v.cam.z, t = o.tick, s = Math.round(o.n * SNAP), g = Math.round(o.n * IGNITE), at = ([x, y]) => [v.sx(p.x + o.d * x + (o.shake || 0)), v.sy(p.y + y)], fade = 1 - ease((o.u - 0.93) / 0.07);
   c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round';
   if (t < s) { const a = ease(o.u / SNAP); for (const q of show.palms) { const [x, y] = at(q); pool(c, x, y, (20 + 34 * a) * z, [[0, `rgba(255,236,170,${0.75 * a})`], [0.3, `rgba(255,160,44,${0.4 * a})`], [1, 'rgba(0,0,0,0)']]); }
-    if (!v.calm) { if (show.palms[1] && t > 7) spark(c, at(show.palms[0]), at(show.palms[1]), beat, 1.3 * z); for (let i = 0; i < 26; i++) { const q = dice(i * 5 + 2), x = (q() - 0.5) * 190, h = (q() * 290 + t * (5 + 6 * q())) % 300, [X, Y] = at([x * (1 - h / 420), h]); c.globalAlpha = a * (0.3 + 0.6 * q()); c.fillStyle = i % 3 ? '#ffb43c' : '#fff0c0'; c.fillRect(X, Y, 2 * z, (3 + 9 * q()) * z); } } }
+    if (!v.calm) { for (let i = 0; i < 26; i++) { const q = dice(i * 5 + 2), x = (q() - 0.5) * 190, h = (q() * 290 + t * (5 + 6 * q())) % 300, [X, Y] = at([x * (1 - h / 420), h]); c.globalAlpha = a * (0.3 + 0.6 * q()); c.fillStyle = i % 3 ? '#ffb43c' : '#fff0c0'; c.fillRect(X, Y, 2 * z, (3 + 9 * q()) * z); } } }
   if (t >= s && t < s + 10) { const a = 1 - (t - s) / 10, [x, y] = at([10, 150]); pool(c, x, y, 330 * z, [[0, `rgba(255,236,190,${0.42 * a * a})`], [0.35, `rgba(255,160,50,${0.22 * a})`], [1, 'rgba(0,0,0,0)']]); c.globalAlpha = a; c.strokeStyle = '#ffe2a0'; c.lineWidth = 7 * a * z; c.beginPath(); c.ellipse(v.sx(p.x), v.sy(p.y), (60 + 300 * (1 - a)) * z, (9 + 34 * (1 - a)) * z, 0, 0, TAU); c.stroke(); }
-  if (t >= s && !v.calm) { const r = dice(beat * 23 + 5), body = [...show.body, [show.body[0][0] - 10, 6], [-24, 4]]; for (let i = 0; i < 2; i++) { const a = body[Math.floor(r() * body.length)], b = body[Math.floor(r() * body.length)]; if (a !== b) spark(c, at(a), at(b), beat * 7 + i, (0.9 + 0.5 * r()) * z * fade); } for (const q of show.body.slice(0, 2)) { const [x, y] = at(q); pool(c, x, y, 34 * z, [[0, `rgba(255,196,90,${0.5 * fade})`], [1, 'rgba(0,0,0,0)']]); } }
   if (t >= g) {
     const on = Math.min(1, (t - g) / 4) * fade, flare = 1 + 1.6 * Math.max(0, 1 - (t - g) / 8);
     show.eyes.forEach((q, i) => {

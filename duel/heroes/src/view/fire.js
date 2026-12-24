@@ -5,7 +5,7 @@ export const flame = (v, x, y, size, rot, flip, a, n) => { const im = v.img['fx-
 // Which way the flame streams in each kick, as an angle from straight back; up is negative.
 const WAY = { front: 0.5, high: 0.85, flat: 0.15, heel: 1, flyKick: 0.2, airKick: 0.4, turn: 0.7, ready: 1.4, knee: 1.4, flyKnee: 1.2 };
 // Where a point of a picture ends up once the picture is leaned.
-const spot = (p, f, pose, [x, y]) => { const t = pose.tilt || 0, q = t ? pose.pivot || 125 : 0, X = x * Math.cos(t) + (y - q) * Math.sin(t), Y = q - x * Math.sin(t) + (y - q) * Math.cos(t), s = f.face * (pose.flip ? -1 : 1); return [p.x + (X + (pose.lunge || 0)) * s, p.y + Y + (pose.lift || 0), s]; };
+export const spot = (p, f, pose, [x, y]) => { const t = pose.tilt || 0, q = t ? pose.pivot || 125 : 0, X = x * Math.cos(t) + (y - q) * Math.sin(t), Y = q - x * Math.sin(t) + (y - q) * Math.cos(t), s = f.face * (pose.flip ? -1 : 1); return [p.x + (X + (pose.lunge || 0)) * s, p.y + Y + (pose.lift || 0), s]; };
 export function footFire(v, sim, f, p, pose) {
   const a = f.act; const last = !a && f.after?.k === 'A'; if (a?.k !== 'A' && !last) { v.soot && (v.soot[f.i] = null); return; }
   const m = sim.def(f).model, at = m.feet[pose.k]; if (!at || a?.step === 'rest') return;

@@ -1,27 +1,36 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>英雄格鬥試作場</title><meta name="claude:search" content="橫向一對一格鬥遊戲的試作版。鍵盤方向鍵移動，QWER 放技能，D 拳 F 腳。練習場可以看每招的距離尺和判定框，並即時修改招式數值；也能和電腦對打。畫面是夜晚的老街。"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>英雄格鬥</title><meta name="claude:search" content="橫向一對一格鬥遊戲，測試版。小九和堂堂在夜晚的老街對打，可以打電腦、看電腦對打、練習連段。鍵盤或手機觸控都能玩。"><meta name="robots" content="noindex"><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
 <body>
 <main>
 <div id="field"><canvas id="stage" width="1280" height="720" tabindex="0" aria-label="對戰畫面"></canvas>
 <p id="loading">載入中</p>
-<section id="menu" hidden><h1>英雄格鬥<small>試作場 <span id="ver"></span></small></h1>
-<div class="go"><button id="goPractice">練習場</button><button id="goCpu">對打電腦</button><button id="goNet">連線對戰</button></div>
-<div class="row"><span>電腦強度</span><div id="level" class="seg"></div></div><div class="row"><span>對手</span><div id="foe" class="seg"></div></div>
-<div id="phoneHelp"><dl><div><dt>左邊搖桿</dt><dd>走、跳、蹲。往後推是防禦，往前連推兩下是跑步，下再上是大跳</dd></div><div><dt>招式</dt><dd>不用搓。推著方向按，會出不同的招，鍵上會寫招名。同一套連段裡每招只能用一次，再按會變成踢</dd></div><div><dt>　不推</dt><dd>踏步肘擊，往前突進</dd></div><div><dt>　前</dt><dd>騰空三連踢</dd></div><div><dt>　後</dt><dd>三連，再按拳、拳；中間按腳是挑空</dd></div><div><dt>　下</dt><dd>跪步推掌，把人推上天</dd></div><div><dt>　前下</dt><dd>升龍肘，打跳過來的人</dd></div><div><dt>　後下</dt><dd>躍起下劈，要站著防</dd></div><div><dt>人飛起來時</dt><dd>招式會變「追上去」，在空中會變「俯衝踢」</dd></div><div><dt>好學的連段</dt><dd>下＋招式　招式　拳　腳　拳　腳　招式</dd></div><div><dt>閃</dt><dd>翻滾。防禦中按花 1 格脫身，被連段時按花 2 格震開對手</dd></div><div><dt>貼近 前＋拳</dt><dd>摔，防不住</dd></div></dl></div><div class="lists"><dl><div><dt>方向鍵</dt><dd>走、跳、蹲。前前跑步，後後後跳，↓↑ 大跳</dd></div><div><dt>按住後</dt><dd>防禦。站著防跳攻擊，蹲著防掃腿</dd></div><div><dt>D　F</dt><dd>拳、腳，蹲和跳各有一套</dd></div><div><dt>D＋F</dt><dd>翻滾。防禦中按花 1 格脫身；被連段時一起按，花 2 格震開對手</dd></div><div><dt>貼近 前或後＋D</dt><dd>摔，防不住。被摔馬上按 D 可以拆</dd></div><div><dt>Q</dt><dd>氣波，打中再按一次追過去</dd></div><div><dt>W</dt><dd>位移加護盾</dd></div><div><dt>E</dt><dd>拍地，跳起來能躲。按住蓄力，範圍和傷害變大，蓄滿會把人震飛。空中按會往下砸</dd></div><div><dt>R</dt><dd>踢飛，防不住</dd></div></dl><dl><div><dt>↓↘→ D</dt><dd>踏步肘擊，往前突進</dd></div><div><dt>→↓↘ D</dt><dd>升龍肘，對空，起手無敵</dd></div><div><dt>↓↙← D</dt><dd>三連，再按 D　D</dd></div><div><dt>三連途中 F</dt><dd>挑空踢，再按 ↑ 追上去打</dd></div><div><dt>↓↙← F</dt><dd>躍起下劈，要站著防</dd></div><div><dt>↓↘→ F</dt><dd>騰空三連踢，踢完人還在空中</dd></div><div><dt>↓放↓ D</dt><dd>跪步推掌，把人推上天，再按 ↑ 追</dd></div><div><dt>空中 ↓＋F</dt><dd>俯衝踢，把浮空的人砸到地上</dd></div><div><dt>↓↘→↓↘→ D 或 F</dt><dd>必殺・眼盲心不盲，2.5 格</dd></div><div><dt>↓↘→↓↙← D 或 F</dt><dd>究極必殺・絕境老李，5 格</dd></div><div class="note"><dt></dt><dd>箭頭是面向右邊時的方向，面向左邊就左右相反</dd></div></dl></div></section>
-<section id="lobby" hidden><h2>連線對戰</h2><div class="row"><span>你用誰</span><div id="hero" class="seg"></div></div>
+<section id="menu" hidden>
+<header><h1>英雄格鬥</h1><p>測試版 <span id="ver"></span></p></header>
+<div id="picks">
+<div class="pick" id="pick0"><p class="tag"></p><strong></strong><em></em><div class="faces" role="group" aria-label="左邊的角色"></div><div class="levels" role="group" aria-label="左邊電腦的強度"></div></div>
+<div class="pick right" id="pick1"><p class="tag"></p><strong></strong><em></em><div class="faces" role="group" aria-label="右邊的角色"></div><div class="levels" role="group" aria-label="右邊電腦的強度"></div></div>
+</div>
+<div id="deck"><nav id="modes" aria-label="模式"></nav>
+<div id="start"><button id="go">開打</button><button id="book">招式表</button><div class="song"><button class="prev" aria-label="上一首">◀</button><span><small>音樂</small><b class="songName"></b></span><button class="next" aria-label="下一首">▶</button></div></div></div>
+</section>
+<section id="lobby" hidden><h2>連線對戰</h2><p id="mine"></p>
 <p id="netSay" role="status"></p><strong id="code" hidden></strong>
 <div id="entry" class="row"><button id="host">開房間</button><label>房號 <input id="pin" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="六個數字"></label><button id="join">加入</button></div>
 <div class="row"><button id="copyLink" hidden>複製邀請</button><button id="stopNet" hidden>取消</button><button id="backNet">回選單</button></div></section>
 <section id="over" hidden><h2 id="who"></h2><p id="score"></p><button id="again">再打一場</button><button id="home">回選單</button></section>
-<nav id="bar" hidden><button id="pause">暫停 P</button><button id="mute">音效 開</button><button id="music">音樂 開</button><button id="open">收起 N</button><button id="leave">選單 Esc</button></nav></div>
-<aside id="panel" hidden><h2>練習設定</h2>
-<label class="line"><span>對手動作</span><select id="drill"></select></label><label class="line"><span>兩人中心距離</span><input id="gapSet" type="number" value="440" min="80" max="800" step="50"></label>
-<div class="checks"><label><input type="checkbox" id="ranges" checked>技能範圍 G</label><label><input type="checkbox" id="boxes">判定框 H</label><label><input type="checkbox" id="free" checked>能量無限</label><label><input type="checkbox" id="slow">慢動作</label></div>
-<button id="place">重新站位 T</button>
-<details class="cmd" open><summary>搓招</summary><dl><div><dt>↓↘→ D</dt><dd>踏步肘擊，往前突進</dd></div><div><dt>→↓↘ D</dt><dd>升龍肘，對空，起手無敵</dd></div><div><dt>↓↙← D</dt><dd>三連，再按 D　D</dd></div><div><dt>三連途中 F</dt><dd>挑空踢，再按 ↑ 追上去打</dd></div><div><dt>↓↙← F</dt><dd>躍起下劈，要站著防</dd></div><div><dt>↓↘→ F</dt><dd>騰空三連踢，踢完人還在空中</dd></div><div><dt>↓放↓ D</dt><dd>跪步推掌，把人推上天，再按 ↑ 追</dd></div><div><dt>空中 ↓＋F</dt><dd>俯衝踢，把浮空的人砸到地上</dd></div><div><dt>↓↘→↓↘→ D 或 F</dt><dd>必殺・眼盲心不盲，2.5 格</dd></div><div><dt>↓↘→↓↙← D 或 F</dt><dd>究極必殺・絕境老李，5 格</dd></div></dl><p>面向左邊時左右相反。左下角會顯示你剛按的方向和出了什麼招。打中後可以再接 Q W E R 或必殺。</p></details>
-<details class="cmd combo" open><summary>連段，照順序按</summary><dl><div><dt>↓放↓D　↑　D　F　D　F　↓F　F　→↓↘D</dt><dd>不花能量，8 下。最好學的空中連段</dd></div><div><dt>↓放↓D　↑　D　F　D　F　E</dt><dd>1 格，6 下，把人從空中砸到地上</dd></div><div><dt>D　F　↓放↓D　↑　D　F　D　F　E　F</dt><dd>1 格，9 下，從拳腳開始</dd></div><div><dt>D　F　↓↙←D　D　D　F　→↓↘D</dt><dd>不花能量，7 下，都在地上</dd></div><div><dt>↓↘→D　F　↓↘→F　F　↓F　F　→↓↘D</dt><dd>不花能量，9 下，遠一點也能起手</dd></div><div><dt>↓↙←D　D　↓↘→↓↙←F</dt><dd>5 格，14 下，三連打兩下接大招最好接</dd></div><div><dt>E　↓↘→D　F　R　Q　Q</dt><dd>4 格</dd></div><div><dt>↓↑＋→　最高點 ↓F　↓放↓D　↑　D　F　D　F　E</dt><dd>1 格，7 下。大跳俯衝起手，很遠也打得到，能越過氣波</dd></div><div><dt>↓↘→↓↘→F　↓↘→↓↘→F</dt><dd>5 格，必殺踢完再搓一次必殺，22 下。場地中央約 0.5 秒內開始搓，靠牆約 0.7 秒</dd></div><div><dt>按住 E 蓄滿　↑　D　F　D　F　↓F　F</dt><dd>1 格，震飛以後追上去打</dd></div><div><dt>↓↑＋→　最高點 ↓F　↓↘→↓↙←F</dt><dd>5 格，俯衝打中直接接究極</dd></div></dl><p>等前一下打中再按下一招。追上去以後，拳和腳可以交替按，各最多兩下，最後用 ↓F 或 E 收尾。空中的 ↓F 是按住蹲再按腳。拳腳打中時按 ↑ 可以馬上跳。砸下來之後先按 F 也沒關係，落地會自動踢出去。大跳俯衝要站著防；貼近時大跳飛過頭頂再按 ↓F，會從背後踢，對手得換邊擋。同一套裡搓招重複打中第二次就會倒地（跪步推掌例外，最多接 8 下）；一套超過 6 秒或 15 下也會倒地。</p></details>
-<h2>小九（李星）數值</h2><p>改了馬上生效，黃色是改過的。暫停後按句號鍵可以一格一格看。</p><div id="numbers"></div><div class="two"><button id="copy">複製全部數值</button><button id="reset">還原</button></div><textarea id="dump" hidden readonly rows="6"></textarea></aside>
+<section id="pages" hidden aria-label="招式表"><header><h2>招式表</h2><nav id="tabs"></nav><button id="shut" aria-label="關閉招式表">關閉</button></header><div id="page" tabindex="0"></div></section>
+<ol id="steps" hidden></ol>
+<nav id="bar" hidden><button id="pause">暫停 P</button><button id="moves">招式表 Tab</button><button id="tune"></button><button id="mute">音效 開</button><button id="open">教學 N</button><button id="leave">選單 Esc</button></nav></div>
+<aside id="panel" hidden><h2>練習與教學</h2>
+<div class="two"><button id="demo">看示範 Enter</button><button id="place">重新站位 T</button></div>
+<p id="now"></p>
+<h3>連段</h3><div id="combos" class="list"></div>
+<h3>招式</h3><div id="singles" class="list"></div>
+<h3>練習設定</h3>
+<label class="line"><span>對手</span><select id="drill"></select></label>
+<label class="line"><span>能量</span><select id="free"><option value="1">一直是滿的</option><option value="">跟對戰一樣</option></select></label>
+<label class="line"><span>速度</span><select id="slow"><option value="">正常</option><option value="1">慢動作</option></select></label></aside>
 <div id="touch" hidden><div id="stick" role="group" aria-label="方向"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 9l8 11H42zM50 91l8-11H42zM9 50l11-8v16zM91 50l-11-8v16z"/></svg><i></i></div>
 <div id="acts"><button data-key="Q"><b>Q</b><small>氣波</small></button><button data-key="W"><b>W</b><small>位移</small></button><button data-key="E"><b>E</b><small>按住蓄力</small></button><button data-key="R"><b>R</b><small>踢飛</small></button>
 <button data-key="DF"><b>閃</b><small>翻滾</small></button><button data-key="A" class="gold"><b>必殺</b><small>2.5 格</small></button><button data-key="B" class="gold"><b>究極</b><small>5 格</small></button>

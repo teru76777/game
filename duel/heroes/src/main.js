@@ -1,128 +1,180 @@
 import { Match, noInput } from './core/sim.js';
-import { STAGE, VERSION } from './core/const.js';
+import { VERSION } from './core/const.js';
 import { lee, tangLee } from './chars/leesin.js';
-import { vayne } from './chars/vayne.js';
-import { Cpu, drills, levels } from './ai/cpu.js';
-import { View, W, H } from './view/view.js';
-import { Tuner } from './ui/tuner.js';
+import { drills, levels, player } from './ai/cpu.js';
+import { View } from './view/view.js';
 import { Rollback, pack } from './net/rollback.js';
 import { Room } from './net/room.js';
 import { wake, sound } from './view/sfx.js';
-import { music, playMusic, stopMusic, toggleMusic } from './view/music.js';
+import { SONGS, TRACKS, music, playMusic, stopMusic, setSong } from './view/music.js';
+import { MOVES, BASICS, COMBOS } from './ui/lessons.js';
+import { Coach, place } from './ui/coach.js';
 
-const $ = id => document.getElementById(id), view = new View($('stage'));
+const $ = id => document.getElementById(id), view = new View($('stage')), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
 const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
-const held = new Set(), taps = new Set();
-let sim, cpu, mode = 'menu', drill = 'stand', level = 1, foeKit = tangLee, slow = false, paused = false, stepOnce = false, last = 0, acc = 0, tuner;
+const HEROES = [{ kit: lee, name: '小九', line: '李星的招式' }, { kit: tangLee, name: '堂堂', line: '暫時借李星的招式' }];
+const MODES = [{ id: 'cpu', name: '對打電腦', go: '開打' }, { id: 'watch', name: '看電腦對打', go: '開始看' }, { id: 'practice', name: '練習與教學', go: '進練習場' }, { id: 'net', name: '連線對戰', go: '找對手' }];
+// What was picked last time.
+const saved = (() => { try { return JSON.parse(localStorage.getItem('heroes.picks')) || {}; } catch { return {}; } })(), ok = (v, n, d) => Number.isInteger(v) && v >= 0 && v < n ? v : d;
+const picks = { mode: ok(saved.mode, 4, 0), hero: [ok(saved.hero?.[0], 2, 0), ok(saved.hero?.[1], 2, 1)], level: [ok(saved.level?.[0], levels.length, 2), ok(saved.level?.[1], levels.length, 1)] };
+const keep = () => { try { localStorage.setItem('heroes.picks', JSON.stringify(picks)); } catch {} };
+const held = new Set(), taps = new Set(), coach = new Coach();
+let sim, brains = [], mode = 'menu', drill = 'stand', slow = false, paused = false, last = 0, acc = 0;
+const touching = () => document.body.classList.contains('touch'), plain = s => touching() ? s.replace(/ (Esc|Tab|Enter|[A-Z])$/, '') : s, focus = () => $('stage').focus({ preventScroll: true });
 
+// ---- starting and leaving a fight ----
 function begin(kind) {
-  mode = kind; paused = false; held.clear(); taps.clear(); acc = 0; view.me = 0; $('pause').hidden = false; $('leave').textContent = plain('選單 Esc');
-  view.last = [null, null]; view.ghosts = [];
-  sim = new Match([lee, foeKit], { training: kind === 'practice', freeEnergy: kind === 'practice' && $('free').checked });
-  cpu = new Cpu(1, level, 1 + Math.floor(Math.random() * 1e6));
-  $('menu').hidden = true; $('lobby').hidden = true; $('over').hidden = true; $('panel').hidden = kind !== 'practice'; $('bar').hidden = false; $('open').hidden = kind !== 'practice';
-  document.body.classList.toggle('wide', kind === 'practice' && !document.body.classList.contains('shut')); $('stage').focus(); wake(); playMusic(); label();
+  mode = kind; paused = false; held.clear(); taps.clear(); acc = 0; view.me = kind === 'watch' ? -1 : 0; view.last = [null, null]; view.ghosts = []; view.fx = []; view.comboSay = null;
+  sim = new Match(picks.hero.map(h => HEROES[h].kit), { training: kind === 'practice', freeEnergy: kind === 'practice' && !!$('free').value });
+  const seed = () => 1 + Math.floor(Math.random() * 1e6); brains = [kind === 'watch' ? player(0, picks.level[0], seed()) : null, kind === 'cpu' || kind === 'watch' ? player(1, picks.level[1], seed()) : drill.startsWith('cpu') ? player(1, +drill.slice(3), seed()) : null];
+  view.dress(sim); for (const id of ['menu', 'lobby', 'over', 'pages']) $(id).hidden = true;
+  const teach = kind === 'practice'; $('panel').hidden = !teach; $('bar').hidden = false; $('open').hidden = !teach; $('pause').hidden = kind === 'net'; $('leave').textContent = kind === 'net' ? '離開房間' : plain('選單 Esc');
+  document.body.classList.toggle('wide', teach && !document.body.classList.contains('shut')); if (teach) { if (!coach.lesson) choose(COMBOS[0]); place(sim, coach.lesson.gap || 300); }
+  focus(); wake(); playMusic(true).then(label); label();
 }
-function menu() { if (mode === 'net') quitNet(); mode = 'menu'; stopMusic(); view.me = 0; $('menu').hidden = false; $('lobby').hidden = true; $('panel').hidden = true; $('over').hidden = true; $('bar').hidden = true; document.body.classList.remove('wide'); scene(); $('goPractice').focus(); }
+function menu() {
+  if (mode === 'net') quitNet(); mode = 'menu'; stopMusic(); view.me = 0; paused = false; coach.demo = null; $('menu').hidden = false; for (const id of ['lobby', 'panel', 'over', 'bar', 'pages']) $(id).hidden = true;
+  document.body.classList.remove('wide'); scene(); draw(); $('go').focus({ preventScroll: true });
+}
 // The menu shows the two who are about to fight.
-function scene() { view.last = [null, null]; view.ghosts = []; sim = new Match([lee, foeKit], { training: true }); const [a, b] = sim.f; a.x = a.px = 880; b.x = b.px = 1165; }
-function label() { $('pause').textContent = plain(paused ? '繼續 P' : '暫停 P'); }
+function scene() { view.last = [null, null]; view.ghosts = []; view.fx = []; sim = new Match(picks.hero.map(h => HEROES[h].kit), { training: true }); view.dress(sim); const [a, b] = sim.f; a.x = a.px = 510; b.x = b.px = 1090; }
+function label() { $('pause').textContent = plain(paused ? '繼續 P' : '暫停 P'); const s = SONGS.find(o => o.id === music.song); $('tune').textContent = '音樂 ' + s.name; document.querySelectorAll('.songName').forEach(e => { e.textContent = s.name + (s.style ? '・' + s.style : ''); }); }
+function pause(v = !paused) { if (mode === 'net' || mode === 'menu') return; paused = v; label(); }
 function me() { const o = noInput(); for (const k of held) o[k] = 1; for (const k of taps) o[k] = 1; taps.clear(); return o; }
-function them() { if (mode === 'menu') return noInput(); if (mode === 'practice' && drill !== 'cpu') return drills[drill].go(sim); return cpu.think(sim); }
+const name = i => mode === 'watch' ? '電腦 ' + levels[picks.level[i]] : i === view.me ? '你' : mode === 'cpu' ? '電腦 ' + levels[picks.level[1]] : mode === 'practice' ? (drill.startsWith('cpu') ? '電腦 ' + levels[+drill.slice(3)] : drills[drill].name) : mode === 'net' ? '對手' + (room.rtt === null ? '' : '　延遲 ' + Math.round(room.rtt / 2) + ' ms') : '';
 
 function tick() {
-  if (mode === 'net') { const kept = [...taps], news = session.advance(pack(me())); if (news) view.events(sim, news); else for (const k of kept) taps.add(k); room.send(); if (session.over && $('over').hidden) netOver(); return; }
-  sim.step([me(), them()]); view.events(sim, sim.events); sim.events.some(e => e.type === 'over') && over(); sim.events = []; }
-function over() { $('over').hidden = false; $('who').textContent = sim.winner === 0 ? '你贏了' : '電腦贏了'; $('score').textContent = sim.wins.join(' 比 '); $('again').disabled = false; $('again').textContent = '再打一場'; $('again').focus(); }
+  if (mode === 'net') { const kept = [...taps], news = session.advance(pack(me())); if (news) view.events(sim, news); else for (const k of kept) taps.add(k); room.send(); if (session.over && $('over').hidden) over(); return; }
+  const mine = me(), shown = mode === 'practice' && coach.keys(), a = shown || (brains[0] ? brains[0].think(sim) : mode === 'menu' ? noInput() : mine), b = mode === 'menu' || shown ? noInput() : brains[1] ? brains[1].think(sim) : drills[drill].go(sim);
+  sim.step([a, b]); view.events(sim, sim.events); if (mode === 'practice') coach.watch(sim, sim.events); const done = sim.events.some(e => e.type === 'over'); sim.events = []; if (done) over();
+}
+function over() {
+  const w = sim.winner; $('over').hidden = false; $('who').textContent = mode === 'watch' ? sim.def(sim.f[w]).name + '（' + levels[picks.level[w]] + '）贏了' : w === view.me ? '你贏了' : mode === 'net' ? '對手贏了' : '電腦贏了';
+  $('score').textContent = sim.wins.join(' 比 '); $('again').disabled = false; $('again').textContent = mode === 'watch' ? '再看一場' : '再打一場'; $('again').focus();
+}
+function rematch() { if (mode !== 'net') return begin(mode); room.again(); $('again').disabled = true; $('again').textContent = '等對手按…'; }
+
 // ---- online: both sides run the match, see net/rollback.js ----
-let session = null, hero = 0, mineNumbers = null, sure = 0;
-const HEROES = [[lee, '小九'], [tangLee, '堂堂']], boxed = /claude/.test(location.hostname);
+let session = null, sure = 0;
+const boxed = /claude/.test(location.hostname);
 const room = new Room({
   say(text, code) { $('netSay').textContent = text; $('code').hidden = !code; $('code').textContent = code || ''; $('copyLink').hidden = !code; $('entry').hidden = true; $('stopNet').hidden = false; },
-  hello: () => ({ hero, numbers: room.guest ? 0 : tuner.all() }),
+  hello: () => ({ hero: picks.hero[0] }),
   start(theirs) {
-    const guest = room.guest, foe = HEROES[theirs.hero === 1 ? 1 : 0][0], own = HEROES[hero][0];
-    if (guest) { mineNumbers ||= tuner.all(); tuner.use(theirs.numbers); }          // the host's numbers count
-    begin('net'); view.me = guest ? 1 : 0; sim = new Match(guest ? [foe, own] : [own, foe]); view.events(sim, sim.events); sim.events = []; session = new Rollback(sim, view.me); sure = 0;
-    $('pause').hidden = true; $('leave').textContent = '離開房間';
+    const guest = room.guest, foe = HEROES[theirs.hero === 1 ? 1 : 0].kit, own = HEROES[picks.hero[0]].kit;
+    begin('net'); view.me = guest ? 1 : 0; sim = new Match(guest ? [foe, own] : [own, foe]); view.dress(sim); view.events(sim, sim.events); sim.events = []; session = new Rollback(sim, view.me); sure = 0;
   },
   message: () => session?.message() || 0,
   hear(m) { if (session) view.events(sim, session.hear(m)); },
   gone(text) { const was = mode === 'net'; quitNet(); if (was) menu(); lobby(text); },
 });
-function quitNet() { room.leave(); session = null; if (mineNumbers) { tuner.use(mineNumbers); mineNumbers = null; } }
+function quitNet() { room.leave(); session = null; }
 function lobby(text = '') {
-  $('lobby').hidden = false; $('entry').hidden = boxed; $('code').hidden = $('copyLink').hidden = $('stopNet').hidden = true;
-  $('netSay').textContent = text || (boxed ? '這個頁面不能連線。連線版還沒開放，先跟電腦或練習場打。' : '一個人開房間，另一個人輸入房號加入。'); if (!boxed) $('host').focus();
+  $('lobby').hidden = false; $('entry').hidden = boxed; $('code').hidden = $('copyLink').hidden = $('stopNet').hidden = true; $('mine').textContent = '你用' + HEROES[picks.hero[0]].name;
+  $('netSay').textContent = text || (boxed ? '這個頁面不能連線。連線版還沒開放，先跟電腦打，或進練習場。' : '一個人開房間，另一個人輸入房號加入。'); (boxed ? $('backNet') : $('host')).focus();
 }
-function netOver() { over(); $('who').textContent = sim.winner === view.me ? '你贏了' : '對手贏了'; }
-function rematch() { if (mode !== 'net') return begin('cpu'); room.again(); $('again').disabled = true; $('again').textContent = '等對手按…'; }
-function leaveNet() { if (mode !== 'net' || performance.now() - sure < 2500 || !$('over').hidden) return menu(); sure = performance.now(); $('leave').textContent = '再按一次離開'; setTimeout(() => { if (mode === 'net') $('leave').textContent = '離開房間'; }, 2500); }
+function leave() { if (mode !== 'net' || performance.now() - sure < 2500 || !$('over').hidden) return menu(); sure = performance.now(); $('leave').textContent = '再按一次離開'; setTimeout(() => { if (mode === 'net') $('leave').textContent = '離開房間'; }, 2500); }
+
 function frame(now) {
   requestAnimationFrame(frame);
   let dt = Math.min(0.1, (now - last) / 1000 || 0); last = now;
-  const rate = slow && mode !== 'net' ? 0.3 : sim.phase === 'end' && sim.phaseT < 50 && view.say?.s === 'K.O.' ? 0.45 : 1;
-  if (stepOnce) { stepOnce = false; tick(); acc = 0; } else if (!paused && mode !== 'over') { acc += dt * rate; let n = 0; while (acc >= 1 / 60 && n++ < 6) { tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
-  view.draw(sim, paused ? 1 : Math.min(1, acc * 60), paused ? 0 : dt * rate, { quiet: mode === 'menu', foe: mode === 'cpu' ? '電腦 ' + levels[level] : mode === 'practice' ? drill === 'cpu' ? '電腦 ' + levels[level] : drills[drill].name : mode === 'net' ? '對手' + (room.rtt === null ? '' : '　延遲 ' + Math.round(room.rtt / 2) + ' ms') : '', wait: mode !== 'net' ? '' : session.torn ? '兩邊畫面不同步了，請重開一場' : session.stuck > 30 ? '等待對手的訊號…' : '' });
-  buttons(); if (mode === 'net' && !$('over').hidden && room.asked && !$('again').disabled) $('again').textContent = '對手想再打一場';
+  const rate = slow && mode === 'practice' ? 0.35 : sim.phase === 'end' && sim.phaseT < 50 && view.say?.s === 'K.O.' ? 0.45 : 1;
+  if (!paused) { acc += dt * rate; let n = 0; while (acc >= 1 / 60 && n++ < 6) { tick(); acc -= 1 / 60; } if (n > 6) acc = 0; }
+  view.draw(sim, paused ? 1 : Math.min(1, acc * 60), paused ? 0 : dt * rate, { quiet: mode === 'menu', names: [name(0), name(1)], lesson: mode === 'practice' && !tall() && coach, low: mode === 'practice', wait: mode !== 'net' ? '' : session.torn ? '兩邊畫面不同步了，請重開一場' : session.stuck > 30 ? '等待對手的訊號…' : '' });
+  steps(); buttons(); if (mode === 'net' && !$('over').hidden && room.asked && !$('again').disabled) $('again').textContent = '對手想再打一場';
 }
 
+// Held upright the picture is small, so the steps of the lesson stand under it, large enough to read.
+const tall = () => touching() && matchMedia('(orientation:portrait)').matches; let drawn = '';
+function steps() {
+  const on = mode === 'practice' && tall() && !!coach.lesson, key = on ? [coach.lesson.name, coach.at, coach.say, !!coach.demo, coach.done].join() : ''; if (key === drawn) return; drawn = key; $('steps').hidden = !on; if (!on) return;
+  const l = coach.lesson, list = [].concat(l.pad), head = make('p', coach.say || l.name + (coach.demo ? '　示範中' : coach.done ? '　成功 ' + coach.done + ' 次' : '')); if (coach.say) head.className = coach.say[0] === '成' ? 'good' : coach.say[0] === '示' ? '' : 'bad';
+  $('steps').replaceChildren(head, ...list.map((s, i) => make('li', s, i < coach.at ? 'did' : i === coach.at ? 'next' : '')));
+}
+// ---- the menu ----
+function face(kit) { const c = make('canvas'), m = kit.model, [n, x, y, s] = m.face, r = m.frames[n].r; c.width = c.height = 96; c.getContext('2d').drawImage(view.img[m.art[0]], r[0] + x, r[1] + y, s, s, 0, 0, 96, 96); return c; }
+const press = (box, i) => [...box.children].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
+function draw() {
+  const m = MODES[picks.mode].id; press($('modes'), picks.mode); $('go').textContent = MODES[picks.mode].go; $('menu').dataset.mode = m;
+  for (const s of [0, 1]) {
+    const p = $('pick' + s), h = HEROES[picks.hero[s]], cpu = m === 'watch' || m === 'cpu' && s; p.hidden = m === 'net' && s === 1;
+    p.querySelector('.tag').textContent = cpu ? '電腦' : s ? '對手' : '你'; p.querySelector('strong').textContent = h.name; p.querySelector('em').textContent = h.line; press(p.querySelector('.faces'), picks.hero[s]); const l = p.querySelector('.levels'); l.hidden = !cpu; press(l, picks.level[s]);
+  }
+  label(); keep();
+}
+function build() {
+  MODES.forEach((m, i) => { const b = make('button', m.name); b.onclick = () => { picks.mode = i; draw(); }; $('modes').append(b); });
+  for (const s of [0, 1]) {
+    const p = $('pick' + s); HEROES.forEach((h, i) => { const b = make('button'); b.append(face(h.kit), make('span', h.name)); b.onclick = () => { picks.hero[s] = i; scene(); draw(); }; p.querySelector('.faces').append(b); });
+    levels.forEach((n, i) => { const b = make('button', n); b.onclick = () => { picks.level[s] = i; draw(); }; p.querySelector('.levels').append(b); });
+  }
+  const step = d => { const i = SONGS.findIndex(o => o.id === music.song); setSong(SONGS[(i + d + SONGS.length) % SONGS.length].id); label(); };
+  document.querySelector('.song .prev').onclick = () => { wake(); step(-1); }; document.querySelector('.song .next').onclick = () => { wake(); step(1); }; $('tune').onclick = () => { wake(); step(1); focus(); };
+  for (const [box, list] of [['combos', COMBOS], ['singles', MOVES]]) for (const l of list) { const b = make('button'); l.b = b; b.append(make('b', l.name)); if (l.steps) b.append(make('small', `${l.rank}　${l.hits} 下　${l.cost ? l.cost + ' 格' : '不花能量'}`)); b.append(make('span', '')); b.onclick = () => { choose(l); place(sim, l.gap || 300); if (touching()) shut(true); focus(); }; $(box).append(b); }
+  for (const [k, d] of Object.entries(drills)) $('drill').append(new Option(d.name, k)); levels.forEach((n, i) => $('drill').append(new Option('電腦 ' + n, 'cpu' + i)));
+}
+const text = l => touching() ? l.pad : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
+function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); if (coach.lesson) $('now').textContent = coach.lesson.name + '：' + coach.lesson.note; }
+function choose(l) { coach.pick(l); for (const o of [...COMBOS, ...MOVES]) o.b.setAttribute('aria-pressed', o === l); words(); }
+function shut(v = !document.body.classList.contains('shut')) { document.body.classList.toggle('shut', v); document.body.classList.toggle('wide', !v && mode === 'practice'); focus(); }
+function demo() { if (mode !== 'practice') return; paused = false; label(); coach.play(sim); if (touching()) shut(true); focus(); }
+
+// ---- the book: opens over anything, and stops the fight while it is read ----
+const PAGES = [
+  ['基本', () => rows(BASICS.map(([n, k, p]) => [n, touching() ? p : k, '']))],
+  ['招式', () => rows(MOVES.map(m => [m.name, text(m), m.note]), touching() ? '' : '箭頭是面向右邊時的方向，面向左邊就左右相反。')],
+  ['連段', () => rows(COMBOS.map(c => [`${c.name}`, line(c), `${c.rank}　${c.hits} 下　${c.cost ? c.cost + ' 格' : '不花能量'}。${c.note}`]), '等前一下打中再按下一招。練習場可以看示範，也會一步一步幫你打勾。')],
+  ['音樂', () => { const d = rows(TRACKS.map(t => [t.name, t.style, ''])); [...d.querySelectorAll('dd')].forEach((e, i) => { const a = make('a', TRACKS[i].title + '，' + TRACKS[i].by); a.href = TRACKS[i].from; a.target = '_blank'; a.rel = 'noopener'; e.append(make('br'), a); }); d.prepend(make('p', '全部是公眾領域（CC0）音樂，來自 OpenGameArt。')); return d; }],
+];
+function rows(list, tip = '') { const box = make('div'), dl = make('dl'); if (tip) box.append(make('p', tip)); for (const [a, b, c] of list) { const r = make('div'), dd = make('dd', b); if (c) dd.append(make('small', c)); r.append(make('dt', a), dd); dl.append(r); } box.append(dl); return box; }
+let page = 1, wasPaused = false;
+function turn(i) { page = i; press($('tabs'), i); $('page').replaceChildren(PAGES[i][1]()); $('page').scrollTop = 0; }
+function read(on = $('pages').hidden) { if (on === !$('pages').hidden || mode === 'net' && on && $('over').hidden === false) return; $('pages').hidden = !on; if (on) { wasPaused = paused; pause(true); turn(page); $('shut').focus(); } else { pause(wasPaused); if (mode === 'menu') $('book').focus(); else focus(); } }
+PAGES.forEach(([n], i) => { const b = make('button', n); b.onclick = () => turn(i); $('tabs').append(b); });
+
+// ---- keys ----
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const typing = e.target.matches?.('input[type=number],#pin');
-  if (typing) { if (e.target.id === 'pin') { if (e.code === 'Enter') $('join').click(); else if (e.code === 'Escape') menu(); return; } if (e.code === 'Enter' || e.code === 'Escape') { e.target.blur(); $('stage').focus(); } return; }
-  const k = KEY[e.code];
-  if (k && mode !== 'menu' && $('over').hidden) { e.preventDefault(); if (!e.repeat) { held.add(k); taps.add(k); } wake(); return; }
+  if (!$('pages').hidden) { if (['Escape', 'Tab', 'KeyM'].includes(e.code) && !(e.code === 'Tab' && mode === 'menu')) { e.preventDefault(); read(false); } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); turn((page + (e.code === 'ArrowLeft' ? PAGES.length - 1 : 1)) % PAGES.length); } return; }
+  if (e.target.id === 'pin') { if (e.code === 'Enter') $('join').click(); else if (e.code === 'Escape') menu(); return; }
+  const fight = mode !== 'menu' && $('over').hidden, k = KEY[e.code];
+  if (k && fight && e.target.tagName !== 'SELECT') { e.preventDefault(); if (!e.repeat) { held.add(k); taps.add(k); if (coach.demo && mode === 'practice') coach.demo = null; } wake(); return; }
   if (e.repeat) return;
-  const hot = { KeyH: () => $('boxes').click(), KeyG: () => $('ranges').click(), KeyT: () => $('place').click(), KeyP: () => { if (mode !== 'net') $('pause').click(); }, Period: () => { if (paused) stepOnce = true; }, Escape: leaveNet, KeyN: () => $('open').click() }[e.code];
-  if (hot && mode !== 'menu') { e.preventDefault(); hot(); } else if (e.code === 'Escape' && !$('lobby').hidden) { quitNet(); menu(); }
+  const hot = fight && { Tab: () => read(true), KeyT: () => $('place').click(), KeyP: () => { pause(); focus(); }, Escape: leave, KeyN: () => mode === 'practice' && shut(), Enter: () => mode === 'practice' && !['BUTTON', 'SELECT'].includes(e.target.tagName) && demo() }[e.code];
+  if (hot) { if (e.code !== 'Enter' || mode === 'practice' && !['BUTTON', 'SELECT'].includes(e.target.tagName)) e.preventDefault(); hot(); } else if (e.code === 'Escape' && !$('lobby').hidden) { quitNet(); menu(); } else if (e.code === 'Escape' && !$('over').hidden) menu();
 });
 addEventListener('keyup', e => { const k = KEY[e.code]; if (k) held.delete(k); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic(true); else if (mode !== 'menu') playMusic(); });
-addEventListener('blur', () => { held.clear(); if (mode === 'cpu' && !paused) { paused = true; label(); } });
-
-$('goPractice').onclick = () => begin('practice'); $('goCpu').onclick = () => begin('cpu'); $('again').onclick = rematch; $('home').onclick = menu; $('leave').onclick = leaveNet;
-$('goNet').onclick = () => lobby(); $('host').onclick = () => { wake(); room.enter(''); }; $('stopNet').onclick = () => { room.leave(); lobby(); }; $('backNet').onclick = () => { quitNet(); menu(); };
+addEventListener('blur', () => { held.clear(); if (mode === 'cpu' && !paused) pause(true); });
+$('go').onclick = () => { const m = MODES[picks.mode].id; if (m === 'net') lobby(); else begin(m); }; $('book').onclick = () => read(true); $('moves').onclick = () => read(true); $('shut').onclick = () => read(false);
+$('again').onclick = rematch; $('home').onclick = menu; $('leave').onclick = leave; $('pause').onclick = () => { pause(); focus(); }; $('open').onclick = () => shut(); $('demo').onclick = demo;
+$('mute').onclick = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音效 開' : '音效 關'; focus(); };
+$('place').onclick = () => { coach.demo = null; coach.at = 0; coach.say = ''; place(sim, coach.lesson?.gap || 300); focus(); };
+$('drill').onchange = e => { drill = e.target.value; brains[1] = drill.startsWith('cpu') ? player(1, +drill.slice(3), 7 + Math.floor(Math.random() * 1e6)) : null; focus(); }; $('free').onchange = e => { sim.opt.freeEnergy = !!e.target.value; focus(); }; $('slow').onchange = e => { slow = !!e.target.value; focus(); };
+$('host').onclick = () => { wake(); room.enter(''); }; $('stopNet').onclick = () => { room.leave(); lobby(); }; $('backNet').onclick = () => { quitNet(); menu(); };
 $('join').onclick = () => { const c = $('pin').value.trim(); if (!/^\d{6}$/.test(c)) { $('netSay').textContent = '房號是六個數字'; $('pin').focus(); return; } wake(); room.enter(c); };
 $('pin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 6); };
 $('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.code + '\n' + location.href.split('#')[0] + '#' + room.code; try { await navigator.clipboard.writeText(t); $('copyLink').textContent = '已複製'; } catch { $('copyLink').textContent = '複製失敗，請直接念房號'; } setTimeout(() => { $('copyLink').textContent = '複製邀請'; }, 1800); };
-HEROES.forEach(([, name], i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', i === hero); b.onclick = () => { hero = i; [...$('hero').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('hero').append(b); });
 addEventListener('pagehide', () => room.leave());
-$('pause').onclick = () => { paused = !paused; label(); $('stage').focus(); };
-$('mute').onclick = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音效 開' : '音效 關'; $('stage').focus(); };
-const tune = () => { $('music').textContent = music.on ? '音樂 開' : '音樂 關'; }; tune();
-$('music').onclick = () => { wake(); toggleMusic(); tune(); $('stage').focus(); };
-$('open').onclick = () => { const shut = document.body.classList.toggle('shut'); document.body.classList.toggle('wide', !shut); $('open').textContent = plain(shut ? '數值 N' : '收起 N'); $('stage').focus(); };
-$('boxes').onchange = e => { view.show.boxes = e.target.checked; $('stage').focus(); }; $('ranges').onchange = e => { view.show.ranges = e.target.checked; $('stage').focus(); };
-$('free').onchange = e => { sim.opt.freeEnergy = e.target.checked; $('stage').focus(); }; $('slow').onchange = e => { slow = e.target.checked; $('stage').focus(); };
-$('place').onclick = () => { begin('practice'); $('gapSet').onchange({ target: $('gapSet') }); };
-$('gapSet').onchange = e => { const g = Math.max(80, Math.min(STAGE.apart, +e.target.value || 440)), [a, b] = sim.f; const mid = STAGE.width / 2; a.x = mid - g / 2; b.x = mid + g / 2; a.y = b.y = 0; for (const f of sim.f) { f.act = f.knock = f.bounce = null; f.stun = f.down = f.block = f.run = 0; f.vx = f.vy = 0; f.px = f.x; f.status = {}; } };
-for (const [k, d] of [...Object.entries(drills), ['cpu', { name: '電腦' }]]) $('drill').append(new Option(d.name, k)); $('drill').onchange = e => { drill = e.target.value; $('stage').focus(); };
-levels.forEach((n, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', i === level); b.onclick = () => { level = i; [...$('level').children].forEach((x, j) => x.setAttribute('aria-pressed', j === i)); }; $('level').append(b); });
-const foes = [[tangLee, '堂堂（借用李星技能）'], [lee, '小九（同角色）'], [vayne, '堂堂（汎，還沒有技能）']];
-for (const [k, name] of foes) { const b = document.createElement('button'); b.type = 'button'; b.textContent = name; b.setAttribute('aria-pressed', k === foeKit); b.onclick = () => { foeKit = k; [...$('foe').children].forEach(x => x.setAttribute('aria-pressed', x === b)); scene(); }; $('foe').append(b); }
-$('copy').onclick = async () => { const t = tuner.text(); try { await navigator.clipboard.writeText(t); $('copy').textContent = '已複製'; } catch { $('dump').hidden = false; $('dump').value = t; $('dump').select(); } setTimeout(() => { $('copy').textContent = '複製全部數值'; }, 1500); };
-$('reset').onclick = () => tuner.reset();
+
 // ---- touch: a stick and buttons that need no motions ----
-function touchOn() { if (document.body.classList.contains('touch')) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('open').textContent = '數值 N'; $('ranges').checked = view.show.ranges = false; for (const id of ['pause', 'open', 'leave']) $(id).textContent = plain($(id).textContent); }
-const plain = s => document.body.classList.contains('touch') ? s.replace(/ (Esc|[A-Z])$/, '') : s;
-if (matchMedia('(pointer:coarse)').matches) touchOn(); addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
-document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.key], up = () => { ks.forEach(k => held.delete(k)); b.classList.remove('on'); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} ks.forEach(k => { held.add(k); taps.add(k); }); b.classList.add('on'); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
+function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
+document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.key], up = () => { ks.forEach(k => held.delete(k)); b.classList.remove('on'); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; ks.forEach(k => { held.add(k); taps.add(k); }); b.classList.add('on'); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
 { // eight directions; sideways gets a little more room than the diagonals, so walking does not turn into crouching
   const pad = $('stick'), knob = pad.querySelector('i'); let id = null;
   const set = dirs => { for (const k of 'lrud') { if (dirs.includes(k)) { if (!held.has(k)) { held.add(k); taps.add(k); } } else held.delete(k); } };
   const at = e => { const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left) / R - 1, y = (e.clientY - r.top) / R - 1; const d = Math.hypot(x, y), a = Math.atan2(-y, x) * 180 / Math.PI, s = Math.min(1, 0.72 / (d || 1)); knob.style.transform = `translate(${x * s * R * 0.72}px,${y * s * R * 0.72}px)`; if (d < 0.26) return set(''); const v = Math.abs(a), side = v < 30 ? 'r' : v > 150 ? 'l' : v < 62 ? 'r' : v > 118 ? 'l' : '', tall = v < 30 || v > 150 ? '' : a > 0 ? 'u' : 'd'; set(side + tall); };
   const off = e => { if (e.pointerId !== id) return; id = null; set(''); knob.style.transform = ''; pad.classList.remove('on'); };
-  pad.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} pad.classList.add('on'); wake(); at(e); }; pad.onpointermove = e => { if (e.pointerId === id) at(e); }; pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = off; pad.oncontextmenu = e => e.preventDefault();
+  pad.onpointerdown = e => { e.preventDefault(); id = e.pointerId; try { pad.setPointerCapture(id); } catch {} coach.demo = null; pad.classList.add('on'); wake(); at(e); }; pad.onpointermove = e => { if (e.pointerId === id) at(e); }; pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = off; pad.oncontextmenu = e => e.preventDefault();
 }
 // The buttons say what they would do now, and go dim when they cannot.
 const slots = [...document.querySelectorAll('#acts [data-key]')].map(b => [b.dataset.key, b, b.querySelector('small')]);
 function buttons() {
-  if (!view.touch || mode === 'menu') return; const f = sim.f[view.me], kit = sim.def(f);
+  if (!view.touch || mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], kit = sim.def(f);
   for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if (k === 'Q') { const n = sim.foe(f).status.mark?.by === f.i ? '追擊' : '氣波'; if (t.textContent !== n) t.textContent = n; } }
 }
 
-$('ver').textContent = VERSION; tuner = new Tuner($('numbers'), lee);
-scene();
-view.load([lee.model, tangLee.model]).then(() => { $('loading').hidden = true; menu(); if (/^#\d{6}$/.test(location.hash)) { lobby('有人邀你對打，選好角色後按「加入」。'); $('pin').value = location.hash.slice(1); $('join').focus(); } requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '圖片載入失敗，請重新整理。' + e.message; });
-window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) level = o.level; } };
+$('ver').textContent = VERSION; document.body.classList.toggle('shut', false); if (matchMedia('(pointer:coarse)').matches) touchOn();
+view.load(HEROES.map(h => h.kit.model)).then(() => { $('loading').hidden = true; build(); if (touching()) words(); menu(); if (/^#\d{6}$/.test(location.hash)) { picks.mode = 3; draw(); lobby('有人邀你對打。想換角色就先按「回選單」，好了按「加入」。'); $('pin').value = location.hash.slice(1); $('join').focus(); } requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '載入失敗，請重新整理。' + e.message; });
+window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, coach, picks, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) picks.level[1] = o.level; } };

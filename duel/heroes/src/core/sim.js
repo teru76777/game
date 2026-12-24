@@ -345,7 +345,7 @@ export class Match {
       t.knock = { dir, v: k.distance / k.seconds, t: secs(k.seconds), full: secs(k.seconds), y0: t.y, lift: k.lift ?? 130, bounce: k.bounce || 0, wall: k.wall || null, spike: !!k.spike, launch: !!k.launch };
     } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal || h.wall); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, (h.freeze || 0) + (counter ? 5 : 0));
-    this.emit('hit', { counter, freeze: h.freeze || 0, i: f.i, t: t.i, kind: h.kind, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
+    this.emit('hit', { counter, freeze: h.freeze || 0, i: f.i, t: t.i, kind: h.kind, move, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
     if (t.hp <= 0) {
       t.hp = 0; if (lying) t.down = 1e9; else if (!t.knock) { t.stun = 0; t.knock = { dir, v: 330, t: secs(0.6), full: secs(0.6), y0: t.y, lift: 130 }; }
       this.freeze = Math.max(this.freeze, 16); this.finish(f.i, 'ko');

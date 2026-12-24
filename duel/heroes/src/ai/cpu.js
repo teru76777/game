@@ -1,12 +1,15 @@
 // Computer player. It only sees the same state a person sees, a few ticks late, and answers with key presses.
 import { noInput } from '../core/sim.js';
 import { secs, right } from '../core/const.js';
+import { Brain } from './brain.js';
 const LEVEL = [
-  { name: '新手', react: 30, think: 28, guard: 0.15, dodge: 0.15, skill: 0.4, combo: 0.15 },
-  { name: '標準', react: 20, think: 17, guard: 0.38, dodge: 0.4, skill: 0.62, combo: 0.5 },
-  { name: '高手', react: 11, think: 6, guard: 0.78, dodge: 0.8, skill: 0.9, combo: 0.95 },
+  { name: '初階', react: 30, think: 28, guard: 0.15, dodge: 0.15, skill: 0.4, combo: 0.15 },
+  { name: '中階', react: 20, think: 17, guard: 0.38, dodge: 0.4, skill: 0.62, combo: 0.5 },
+  { name: '高階', react: 11, think: 6, guard: 0.78, dodge: 0.8, skill: 0.9, combo: 0.95 },
 ];
-export const levels = LEVEL.map(l => l.name);
+export const levels = [...LEVEL.map(l => l.name), '究極'];
+// Whoever plays this side: the last level is another kind of player altogether.
+export const player = (i, level, seed) => level >= LEVEL.length ? new Brain(i, seed) : new Cpu(i, level, seed);
 const SHORT = { '236P': ['236', 'D'], '236K': ['236', 'F'], '214P': ['214', 'D'], '214K': ['214', 'F'], '623P': ['623', 'D'], '22P': ['252', 'D'], A: ['236236', 'D'], B: ['236214', 'D'] };
 export class Cpu {
   constructor(i, level = 1, seed = 11) { this.i = i; this.L = LEVEL[level]; this.s = seed; this.wait = 0; this.queue = []; this.seen = {}; this.plan = null; this.habit = { D: 0, F: 0, Q: 0, '236P': 0, '236K': 0, '214P': 0, '214K': 0, '22P': 0, dive: 0 }; this.turtle = 0; this.last = ''; }
@@ -38,7 +41,7 @@ export class Cpu {
       else if (ready('slam') && this.chance(L.dodge)) { if (this.chance(0.5)) o.u = 1; else guard(16); }
       else if (ready('super') && this.chance(L.guard + 0.25)) guard(44);
       else if (ready('over', this.habit['214K'] || 0) && this.chance(L.guard + 0.2)) guard(20);
-      else if (ready('air') && this.chance(L.guard + 0.15)) { if (gap < 200 && this.chance(L.dodge)) this.roll('623P', to); else if (this.chance(0.4) && gap > 120) this.tap('F'); else guard(20); }
+      else if (ready('air', this.habit.dive * 2) && this.chance(L.guard + 0.15 + this.habit.dive * 0.12)) { if (gap < 250 && this.chance(L.dodge + this.habit.dive * 0.06)) this.roll('623P', to); else if (this.chance(0.3) && gap > 120) this.tap('F'); else guard(26); }
       else if (this.seen.poke === 4 && this.chance(L.guard + this.habit.F * 0.04)) guard(16 + this.rnd() * 14, this.chance(0.55) ? 1 : 0);
       else if (ready('roll') && gap < 420) this.tap(d.R && e >= d.R.cost && this.chance(L.skill) ? 'R' : 'F', 0, 6);
     }

@@ -480,7 +480,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.14</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.15</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -892,7 +892,7 @@ function drawGuide(){
   if(id===3||id===1){
     const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
     const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
-    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交 踢拿<i>究極必殺・兩格氣・五摔＋二十踢・25 連擊共扣 50';
+    const title=id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':'足交 踢拿<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
@@ -2122,7 +2122,7 @@ function lotusCatch(a,b,m){
  fetchArt(['cat-kicks112']);
  const f=a.f,p=clamp(b.x-f*26,245,1035);
  m.count=0;a.combo=a.ct=0;
- m.grip={lotus:true,t:0,hits:0,spent:0,span:heelStart+heelFinish,ax:a.x,bx:b.x,by:b.y,pivot:p,takeoff:p,d:f,f};
+ m.grip={lotus:true,t:0,scoreTick:0,hits:0,spent:0,span:heelStart+heelFinish,ax:a.x,bx:b.x,by:b.y,pivot:p,takeoff:p,d:f,f};
  cancelChargedFan(b);
  for(const o of [a,b]){
   o.inv=1;o.vx=o.vy=o.walk=o.jt=0;o.guard=o.run=o.crouch=false;
@@ -2209,13 +2209,47 @@ function lotusPose(g){
 // A row is one real kick, on the grip simulation clock. Each costume
 // switch happens during retraction, before the matching impact.
 const heelStart=254,heelStop=16;
+// Pose samples on each live tick. Each landing, change of support, catch,
+// and full extension gets its own sample. Hitstop holds the same sample.
+// The first five entries in the score are the throws, then a low pick-up.
+const lotusFilm=[
+ 0,3,7,11,15,18,21,24,27,29,31,
+ 36,39,42,46,50,53,57,61,64,67,70,73,
+ 78,81,85,89,94,98,101,104,107,110,112,
+ 117,121,124,128,131,135,139,142,145,148,
+ 154,158,162,166,170,173,177,180,183,187,191,195,
+ 199,202,205,209,212,216,220,225,230,234,236,238,
+ 244,249,252,254,
+ ...[
+   3,4,7, 10,13,16,18,20, 23,24,26,29,31, 34,37,39,41,43,45,
+   48,50,53,55,56,58,60, 62,64,66,68, 70,72,74,75, 77,79,81,82,
+   85,87,88,90,92,93, 95,97,99,101, 104,105,107,109,
+   112,114,115,117,118,121, 123,126,128,130, 132,134,136,138,
+   140,142,144,145, 147,149,151,152, 155,157,158,160,162,163,
+   165,167,169,171, 174,176,178,181,182,185,188,
+   190,192,194,196,198,199,200,201,202,203,204,205,206,208,210,211,213,214,215
+ ].map(t=>heelStart+t)
+];
+// Travel with the kick, not on every recovery. Reserve the last 250px
+// for knockback. The calculation is mirrored even on a corner catch.
+const heelTravel=[[0,0],[7,0],[20,13],[31,22],[45,52],[60,59],[82,77],[93,105],
+ [101,120],[109,131],[121,137],[152,162],[163,185],[171,202],[188,212]];
+function heelAdvance(t){
+ let d=0;
+ for(let j=1;j<heelTravel.length;j++){
+  const [start,prev]=heelTravel[j-1],[end,next]=heelTravel[j];
+  if(t<end)return prev+(next-prev)*smooth((t-start)/(end-start));
+  d=next
+ }
+ return d
+}
 const heelScore=[
  // hit, switch, outfit offset, hitstop, sound
- [7,3,1,5,'boot'],[20,13,2,4,'kick'],[31,24,3,4,'boot'],[45,37,4,7,'boom'],
- [60,56,5,3,'kick'],[68,64,0,2,'boot'],[75,72,3,2,'kick'],[82,79,5,5,'boom'],
- [93,87,1,3,'boot'],[101,97,0,2,'kick'],[109,105,4,5,'boom'],[121,115,2,4,'boot'],
- [130,126,5,2,'kick'],[138,134,4,2,'boot'],[145,142,2,2,'kick'],[152,149,1,5,'boom'],
- [163,158,3,3,'boot'],[171,167,4,5,'boom'],[188,182,5,9,'heelLock'],[215,204,0,heelStop,'heelBreak']
+ [7,3,1,2,'boot'],[20,13,2,2,'kick'],[31,24,3,2,'boot'],[45,37,4,4,'boom'],
+ [60,56,5,2,'kick'],[68,64,0,2,'boot'],[75,72,3,2,'kick'],[82,79,5,4,'boom'],
+ [93,87,1,2,'boot'],[101,97,0,2,'kick'],[109,105,4,4,'boom'],[121,115,2,2,'boot'],
+ [130,126,5,2,'kick'],[138,134,4,2,'boot'],[145,142,2,2,'kick'],[152,149,1,4,'boom'],
+ [163,158,3,2,'boot'],[171,167,4,4,'boom'],[188,182,5,7,'heelLock'],[215,204,0,heelStop,'heelBreak']
 ];
 const heelTimes=heelScore.map(row=>row[0]),heelFinish=heelTimes[heelTimes.length-1];
 const heelPress=heelTimes[heelTimes.length-2];
@@ -2357,20 +2391,23 @@ function heelRig(t,l){
 function heelCarry(a,b,m,g){
  const t=g.t-heelStart,beat=heelTimes.indexOf(t),f=g.f;
  const pose=heelRig(t,catOutfit(a.i));
+ const start=f>0?Math.min(g.takeoff,700):Math.max(g.takeoff,580);
+ g.drive=heelAdvance(t);
+ g.pivot=start+f*g.drive;
  a.x=g.pivot+f*pose.x;b.x=g.pivot+f*pose.bx;b.y=Math.max(0,pose.bh-146);
- if([4,17,28,56,65,79,97,118,127,135,149,167,184].includes(t))beep('swing',a.x,f);
- if([37,87,112,157,180].includes(t))beep('crossSpin',a.x,f);
+ if([4,16,26,56,64,79,97,118,126,134,149,167,182].includes(t))beep('swing',a.x,f);
+ if([37,87,112,157,181].includes(t))beep('crossSpin',a.x,f);
  if(t===heelFinish-16)beep('heelDraw',a.x,f);
- if(t===heelFinish-3)beep('heelSnap',a.x,f);
+ if(t===heelFinish-4)beep('heelSnap',a.x,f);
  if(beat<0)return;
  const x=g.pivot+f*pose.tipX,y=575-pose.tipH;
  const [,,,pause,sound]=heelScore[beat];
  if(t!==heelFinish){
-  g.kicks=beat+1;g.kickAt=tick;
+  g.kicks=beat+1;g.kickAt=tick;g.kickX=g.pivot;
   lotusHit(a,b,m,g,t===heelPress?2:1);
-  shake=4+Math.min(pause,6)*.74;stop=pause;
+  shake=pause>4?7.5:pause===4?5.3:beat%2?1.6:2.2;stop=pause;
   beep(sound,x,f);
-  if(beat===0||pause>=5)fx.unshift({ripple:true,x,y:575,vx:0,vy:0,birth:tick,life:16});
+  if(beat===0||pause>=4)fx.unshift({ripple:true,x,y:575,vx:0,vy:0,birth:tick,life:16});
   return
  }
  // This is hit 25. Resolve the remainder through normal combat exactly
@@ -2459,14 +2496,18 @@ function heelRival(s){
   c.translate(0,flat[6]*.46);paintFrame(c,flat,0)
  }else{
   const body=fr(8),center=body[6]*.53;
-  const recoil=s.count?Math.sin(pi*sat((dt+1)/9)):0;
+  const heavy=s.count>0&&heelScore[s.count-1][3]>=4;
+  const recoil=s.count?smooth((dt+1)/3)*(1-smooth((dt-2)/(heavy?6:4))):0;
+  const low=v.j===0||v.j===1,air=v.j===3;
+  const power=end?0:reduceMotion?.34:heavy?1.15:.84;
+  const lift=power*recoil*(air?12:low?4:8);
   const sink=end?smooth(dt/8):0;
   const travel=(b.x-x)*f;
   const turn=smooth(r/7);
   const push=end?12*sink*(1-smooth(r/5)):0;
   const pitch=end?.18*sink+.96*turn:0;
-  c.translate((end?travel:v.bx)+push+6*recoil,-v.bh-(end?b.y-12:0));
-  c.rotate(v.lean+pitch+.085*recoil);
+  c.translate((end?travel:v.bx)+push+(end?6:power*18)*recoil,-v.bh-lift-(end?b.y-12:0));
+  c.rotate(v.lean+pitch+(end?.085:power*(low?-.14:air?.16:.21))*recoil);
   c.scale(-scale,scale);
   c.translate(8,center);paintFrame(c,body,0)
  }
@@ -2514,12 +2555,12 @@ function heelWind(s){
  c.restore()
 }
 function heelBurst(x,y,f,l,i,age,front){
- const last=i===heelTimes.length,duration=last?29:heelScore[i-1][3]>=5?12:8;
+ const last=i===heelTimes.length,duration=last?29:heelScore[i-1][3]>=4?9:6;
  if(age<0||age>=duration)return;
  const [ink,foil]=lotusDyes[l],p=age/duration,open=1-(1-p)**3;
  const slot=heelSlot(heelTimes[i-1]);
  const theta=last?-.21:slot===13?-.85:slot===24?-.5:slot===27?.10:-.11;
- const r=(last?1.54:.54+.062*Math.min(7,heelScore[i-1][3]))*(reduceMotion?.59:1);
+ const r=(last?1.54:heelScore[i-1][3]>=4?.94:.63)*(reduceMotion?.59:1);
  c.save();c.translate(x,y);c.scale(f*r,r);c.rotate(theta);
  c.globalAlpha=(1-smooth(p))*(reduceMotion?.48:1);
  if(!front){
@@ -2561,8 +2602,8 @@ function heelBurst(x,y,f,l,i,age,front){
    }
    c.restore();
    for(let j=0;j<(last?29:15);j++){
-    const a=(seed(j+23)-.5)*(j%3===0?5.9:1.85);
-    const len=(44+seed(j+71)*162)*(.33+.67*open);
+    const a=(seed(j+23+i*43)-.5)*(j%3===0?5.9:1.85);
+    const len=(44+seed(j+71+i*29)*162)*(.33+.67*open);
     c.save();c.rotate(a);
     sweepStroke(len*p,0,len*(.54+.42*p),-1.2,len,0,(1-p)*(1.4+5*seed(j+8)),j%4?foil:'#fffcec');
     c.restore()
@@ -2588,6 +2629,110 @@ function blossomRain(at,wind,fade,front){
  }
  c.restore()
 }
+// The pivot is the drawn wrist, including on the pre-baked costume plates.
+// Keep one paper shape per palette in the existing fan cache. Rotation and
+// foreshortening convey the sweep of the open leaf.
+function maiLeaf(l,x,y,angle,size,yaw,bend,tail=0){
+ const [dye,foil]=lotusDyes[l];
+ c.save();c.translate(x,y);c.rotate(angle);
+ const r=64*size;
+ if(!reduceMotion&&Math.abs(bend)>.04){
+  c.save();c.scale(1,.91);
+  const direction=Math.sign(bend),a=-pi/2-direction*.8;
+  // Taper the lacquer trail to a hairline at its old tip.
+  for(let j=0;j<3;j++){
+   const outer=r+3+j*5,span=bend*(j===2?.61:1);
+   c.beginPath();
+   for(let k=0;k<=14;k++){
+    const u=k/14,theta=a-u*span,R=outer+tail*u;
+    c.lineTo(R*Math.cos(theta),R*Math.sin(theta))
+   }
+   for(let k=14;k>=0;k--){
+    const u=k/14,theta=a-u*span,R=outer+tail*u-(1-u)*(j===0?15:2.3);
+    c.lineTo(R*Math.cos(theta),R*Math.sin(theta))
+   }
+   c.closePath();c.fillStyle=j===0?dye+'84':j===1?foil+'bd':'#fff7e5b8';c.fill()
+  }
+  c.restore()
+ }
+ const style=l===1||l>=3?l:0;
+ paperFan(0,0,0,size,1,style,reduceMotion?0:yaw);
+ c.restore()
+}
+function maiHand(v,l,end,dt){
+ const {n,x,h,roll,j,t}=v;
+ const hand=catHands[l][n];
+ const air=n===27,low=n===13;
+ if(!air&&!low&&!hand)return;
+ if(n===25||n===3||n===10||n===32||t>=225)return;
+ const pivot=j===3?100:0;
+ const xy=air?[[ -113,-213],[-106,-213],[-112,-218],[-111,-213],[-110,-212],[-107,-211]][l]:
+  low?[[13,-104],[15,-101],[13,-104],[14,-103],[14,-102],[16,-102]][l]:fanWrist(l,n);
+ const [gx,gy]=xy;
+ const spin=n===30||n===31,wind=smooth((t-202)/8);
+ const drive=smooth((t-210)/5);
+ const high=n===11;
+ const wave=reduceMotion?0:Math.sin(t*.37);
+ const u=reduceMotion?0:smooth((dt-1)/5);
+ let angle=air?-1.63+wave*.48:low?1.58:spin?-.48+wind*1.73:
+  high?.56:n===6?1.25+wave*.35:1.21+.28*wave+.22*u;
+ let size=air?1.38:low?.82:spin?1.24:high?1.09:n===6?.94:1.02;
+ let yaw=air?.72*wave:spin?.77*Math.sin(wind*pi):n===6?1.32:low?.81:.77*wave-.28;
+ let sweep=air?-1.44:low?.14:spin?1.68:n===6?-.44:.62;
+ if(end||t>=210){
+  angle=1.18+drive*.27;
+  size=.98*(1-smooth((dt-6)/11)*Number(end));
+  sweep=.88*(1-smooth(dt/8)*Number(end));yaw=.56
+ }
+ if(size<.03)return;
+ c.save();c.translate(x,-h-pivot);c.rotate(roll);c.translate(0,pivot);
+ // The bag selection stays equipped. Its flourish is an airy projection.
+ if(catBag)c.globalAlpha*=.81;
+ if(n===31){
+  const [rx,ry]=[[-113,-220],[-111,-218],[-111,-219],[-113,-223],[-118,-223],[-107,-219]][l];
+  maiLeaf(l,rx,ry,-1.14-wind*.58,1.23,-.25,-1.25,23)
+ }
+ maiLeaf(l,gx,gy,angle,size,yaw,sweep,spin?42:11);
+ c.restore()
+}
+// An outside-in pair of fans draws the path through the turn. Both
+// pass behind the figures. The final pair closes towards the lifted knee.
+function maiSweep(t,x,h,l,dir,radius,leaves){
+ if(reduceMotion||t<=0||t>=1)return;
+ const fade=smooth(t/.18)*(1-smooth((t-.8)/.2));
+ const [ink,foil]=lotusDyes[l];
+ c.save();c.translate(x,-h);c.scale(dir,1);
+ for(let j=0;j<2;j++){
+  const sign=j?-1:1;
+  const point=u=>{
+   const a=pi*(.05+1.08*u),r=radius*(.42+.59*Math.sin(pi*u));
+   return [sign*r*Math.sin(a)-u*39,-.66*radius*Math.sin(pi*u)+sign*.39*radius*Math.cos(a)+radius*(.28-.3*u)]
+  };
+  const [px,py]=point(t),theta=sign*(.3+4.6*t);
+  const full=1.18;
+  c.globalAlpha=fade*(leaves?.82:.55);
+  for(let k=0;k<3;k++){
+   const d=sign*(k*5-3);
+   c.beginPath();
+   for(let q=0;q<12;q++){
+    const u=t-.035*q;
+    if(u<0)break;
+    const [ox,oy]=point(u);
+    c.lineTo(ox+d,oy+6*k)
+   }
+   c.strokeStyle=k===0?ink+'87':k===1?foil+'cf':'#fff6deaf';
+   c.lineWidth=[12,3,1][k];c.stroke()
+  }
+  c.globalAlpha=fade;if(leaves)maiLeaf(l,px,py,theta,full*(.71+.29*fade),.69*Math.sin(t*6),sign*1.7,26);
+  c.globalAlpha=fade*.93;
+  for(let q=0;q<5;q++){
+   const [ax,ay]=point(Math.max(0,t-.05*q));
+   crossPetal(ax+sign*(q-2)*8,ay+q*7,q+t*5,6-q*.5,q===3)
+  }
+ }
+ c.restore()
+}
+
 function heelDraw(s){
  const {a,b,l,base,x,t,pose:v,dt,f,count,end}=s;
  const [ink,foil]=lotusDyes[l];
@@ -2595,6 +2740,7 @@ function heelDraw(s){
  c.save();c.scale(1,.14);glow(v.x,0,114,'#070213ce');glow((b.x-x)*f,0,132,'#070213b9');c.restore();
  const hitLook=heelSheet&&count?heelLook(base,heelTimes[count-1]):base;
  const hit=count?heelRig(heelTimes[count-1],hitLook):null;
+ if(hit&&!end)hit.tipX+=((a.act.grip.kickX??x)-x)*f;
  if(hit&&dt<14&&!end)heelBurst(hit.tipX,-hit.tipH,1,hitLook,count,dt,false);
  if(!reduceMotion){
   heelWind(s);
@@ -2632,18 +2778,26 @@ function heelDraw(s){
     c.restore()
   }
  }
+ if(!end){
+  // Lift on the flying kicks and converge through the turning flourish.
+  if(t>=32&&t<57)maiSweep((t-32)/25,v.x,-12+v.h+145,l,1,197,false);
+  if(t>=80&&t<118)maiSweep((t-80)/38,v.x,v.h+126,l,-1,212,false);
+  if(t>=151&&t<182)maiSweep((t-151)/31,v.x,v.h+120,l,1,211,false);
+  if(t>=194)maiSweep((t-194)/21,v.x,149,l,-1,221,false);
+ }
  heelRival(s);
  if(!reduceMotion&&v.j>=0&&v.bend<.8&&dt<4){
   c.save();c.globalAlpha=.21;
   const echo={...v,x:v.x-12,bend:v.bend+.46};heelBody(echo,l,base);c.restore()
  }
  heelBody(v,l,base);
+ maiHand(v,l,end,dt);
  if(hit&&dt<14&&!end)heelBurst(hit.tipX,-hit.tipH,1,hitLook,count,dt,true);
  c.restore()
 }
 
 function lotusCarry(a,b,m){
- const g=m.grip,n=++g.t,f=g.f;
+ const g=m.grip,n=g.t=lotusFilm[++g.scoreTick],f=g.f;
  // Drift in from a corner during the airborne recatch, before planting
  // either foot. Even a wall catch leaves a full runway for the drive.
  if(n>178&&n<=238){
@@ -2661,12 +2815,12 @@ function lotusCarry(a,b,m){
   const last=beat<0;
   g.lastDrop=tick;g.dropX=v.cx;g.drops=last?5:beat+1;
   lotusHit(a,b,m,g,3);
-  shake=last?7:4+beat*.55;stop=last?11:6+beat;
+  shake=last?8:[4,3.3,4,5][beat];stop=last?5:[4,3,3,4][beat];
   beep(last||beat%2?'slam':'boot',v.cx,f*v.side);
   fx.unshift({ripple:true,x:v.cx,y:575,vx:0,vy:0,birth:tick,life:18})
  }
  if(n===183)beep('crossCut',v.cx,-f);
- if(n===212){g.rehook=tick;beep('hit',v.cx,f);stop=7}
+ if(n===212){g.rehook=tick;beep('hit',v.cx,f);stop=2}
 
 }
 function lotusBloom(x,y,p,look,landing){
@@ -2763,6 +2917,11 @@ function lotusPair(a,b,v){
  const fr=cat(27,31);
  const foe=n=>b.id===3?catPropFrame(catSkins[catOutfit(b.i)][n]):actionFrames[b.id][n];
  lotusWake(g,v,l);
+ if(t>=166&&t<224){
+  c.save();c.translate(v.cx,575);c.scale(f,1);
+  maiSweep((t-166)/58,-65,Math.min(v.high*.55+105,303),l,-1,223,true);
+  c.restore()
+ }
  c.save();c.translate(v.cx,575-v.high);c.scale(f,1);
  function leg(front){
   const flex=v.flex,hip=silk?83:106;
@@ -10228,17 +10387,19 @@ function fight(delta=1000/60){
   const w=smooth(t/6)*(1-smooth((flight-5)/14));
   const charge=smooth((t-heelFinish+17)/12)*(1-smooth((t-heelFinish+2)/5));
   const press=smooth((t-heelPress+4)/8)*(1-smooth((t-heelPress-8)/8));
-  const impact=reduceMotion?0:(1-smooth(dt/(end?12:8)))*(end||t>=heelPress||t<55?1:.52);
+  const accent=volley.count>0&&heelScore[volley.count-1][3]>=4;
+  const impact=reduceMotion?0:(1-smooth(dt/(end?12:accent?7:4)))*(end||accent?1:.26);
   const arc=(take,land)=>smooth((t-take)/7)*(1-smooth((t-land)/8));
   const fly=arc(34,46)+arc(81,106)+arc(151,173);
   const release=smooth(flight/11);
-  let mag=reduceMotion?1.06:1.345-.31*fly+.145*charge+.045*press+(end?.26:.076)*impact-.205*release;
+  let mag=reduceMotion?1.06:1.36-.24*fly+.27*charge+.085*press+(end?.26:.076)*impact-.205*release;
   mag=Math.min(mag,479/Math.max(301,v.bh+163,v.h+263));
   if(touchMode)mag*=.91;
   lens+=(mag-lens)*w;
   sceneY+=((touchMode?549:595)-sceneY)*w;
   const push=end?35*impact+122*release:18*impact-27*charge;
-  const toward=reduceMotion?0:push+smooth((t-36)/20)*26;
+  const lead=((grip?.drive??212)-106)*.42;
+  const toward=reduceMotion?0:push+18-lead*(1-release);
   sceneCam+=(640-x-f*toward-sceneCam)*w;
   if(!reduceMotion){
    shade=(.12+charge*.54+press*.14+(end?.52:.23)*impact+.12*release)*w;

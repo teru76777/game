@@ -216,7 +216,7 @@ export class Match {
   airString(f, k) { return (f.string[k] || 0) < 2; }
   normal(f, k, stance) {
     const again = stance === 'air' ? (f.string[k] = (f.string[k] || 0) + 1) - 1 : 0;
-    f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; if (f.run && stance === 'stand') f.slide = f.run * 260; f.run = 0; f.skid = 0;
+    f.safe = 0; f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; if (f.run && stance === 'stand') f.slide = f.run * 260; f.run = 0; f.skid = 0;
     if (stance !== 'air') f.vx = 0;
     f.crouch = stance === 'low';
     this.emit('swing', { i: f.i, k, stance });
@@ -230,6 +230,7 @@ export class Match {
     if (why) { this.emit('deny', { i: f.i, k, why }); return false; }
     f.energy -= cost; f.crouch = false; f.run = 0; f.skid = 0;
     const foe = this.foe(f); if (SUPERS.includes(k) && foe.stun) foe.stun = Math.max(foe.stun, secs(RULES.flash));
+    if (k !== 'roll' && k !== 'hop') f.safe = 0;      // whoever attacks can be hit: getting up is no shield for a free kick
     f.act = { k, t: -1, dir: dir || f.face };
     this.emit('cast', { i: f.i, k });
     skill.start(f, this, f.act);

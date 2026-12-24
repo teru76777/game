@@ -3,8 +3,8 @@ import { noInput } from '../core/sim.js';
 import { secs, right } from '../core/const.js';
 import { Brain } from './brain.js';
 const LEVEL = [
-  { name: '初階', react: 30, think: 28, guard: 0.15, dodge: 0.15, skill: 0.4, combo: 0.15 },
-  { name: '中階', react: 20, think: 17, guard: 0.38, dodge: 0.4, skill: 0.62, combo: 0.5 },
+  { name: '初階', react: 38, think: 46, guard: 0.1, dodge: 0.08, skill: 0.3, combo: 0.06 },
+  { name: '中階', react: 19, think: 16, guard: 0.42, dodge: 0.42, skill: 0.62, combo: 0.52 },
   { name: '高階', react: 11, think: 6, guard: 0.78, dodge: 0.8, skill: 0.9, combo: 0.95 },
 ];
 export const levels = [...LEVEL.map(l => l.name), '究極'];

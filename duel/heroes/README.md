@@ -106,4 +106,5 @@
 
 - `node tests/leesin.test.mjs`：逐項核對距離、速度、前後搖、耗能和接技。
 - `node tests/net.test.mjs`：模擬延遲、抖動、掉包，確認兩邊結果完全一樣。
-- `node tests/cpu.test.mjs`：電腦自己對打，看回合長度、每招用幾次、傷害占比。
+- `node tests/cpu.test.mjs`：每一級電腦都要打贏下一級，也看想一步要多久。
+- `node tests/lessons.test.mjs`：教學裡的每一套連段用幾種手速真的按一遍，都要接得到。

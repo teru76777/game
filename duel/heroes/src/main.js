@@ -6,8 +6,8 @@ import { View } from './view/view.js';
 import { Rollback, pack } from './net/rollback.js';
 import { Room } from './net/room.js';
 import { wake, sound } from './view/sfx.js';
-import { SONGS, TRACKS, music, playMusic, stopMusic, setSong } from './view/music.js';
-import { MOVES, BASICS, COMBOS } from './ui/lessons.js';
+import { SONGS, music, playMusic, stopMusic, setSong } from './view/music.js';
+import { MOVES, BASICS, BOOK, COMBOS } from './ui/lessons.js';
 import { Coach, place } from './ui/coach.js';
 
 const $ = id => document.getElementById(id), view = new View($('stage')), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
@@ -119,23 +119,21 @@ function choose(l) { coach.pick(l); for (const o of [...COMBOS, ...MOVES]) o.b.s
 function shut(v = !document.body.classList.contains('shut')) { document.body.classList.toggle('shut', v); document.body.classList.toggle('wide', !v && mode === 'practice'); focus(); }
 function demo() { if (mode !== 'practice') return; paused = false; label(); coach.play(sim); if (touching()) shut(true); focus(); }
 
-// ---- the book: opens over anything, and stops the fight while it is read ----
-const PAGES = [
-  ['基本', () => rows(BASICS.map(([n, k, p]) => [n, touching() ? p : k, '']))],
-  ['招式', () => rows(MOVES.map(m => [m.name, text(m), m.note]), touching() ? '' : '箭頭是面向右邊時的方向，面向左邊就左右相反。')],
-  ['連段', () => rows(COMBOS.map(c => [`${c.name}`, line(c), `${c.rank}　${c.hits} 下　${c.cost ? c.cost + ' 格' : '不花能量'}。${c.note}`]), '等前一下打中再按下一招。練習場可以看示範，也會一步一步幫你打勾。')],
-  ['音樂', () => { const d = rows(TRACKS.map(t => [t.name, t.style, ''])); [...d.querySelectorAll('dd')].forEach((e, i) => { const a = make('a', TRACKS[i].title + '，' + TRACKS[i].by); a.href = TRACKS[i].from; a.target = '_blank'; a.rel = 'noopener'; e.append(make('br'), a); }); d.prepend(make('p', '全部是公眾領域（CC0）音樂，來自 OpenGameArt。')); return d; }],
-];
-function rows(list, tip = '') { const box = make('div'), dl = make('dl'); if (tip) box.append(make('p', tip)); for (const [a, b, c] of list) { const r = make('div'), dd = make('dd', b); if (c) dd.append(make('small', c)); r.append(make('dt', a), dd); dl.append(r); } box.append(dl); return box; }
-let page = 1, wasPaused = false;
-function turn(i) { page = i; press($('tabs'), i); $('page').replaceChildren(PAGES[i][1]()); $('page').scrollTop = 0; }
-function read(on = $('pages').hidden) { if (on === !$('pages').hidden || mode === 'net' && on && $('over').hidden === false) return; $('pages').hidden = !on; if (on) { wasPaused = paused; pause(true); turn(page); $('shut').focus(); } else { pause(wasPaused); if (mode === 'menu') $('book').focus(); else focus(); } }
-PAGES.forEach(([n], i) => { const b = make('button', n); b.onclick = () => turn(i); $('tabs').append(b); });
+// ---- the book: one page over anything, and the fight waits while it is read ----
+function fill() {
+  $('page').replaceChildren(...[['基本', BASICS], ['招式', BOOK]].map(([title, list]) => {
+    const box = make('section'), dl = make('dl'); box.append(make('h3', title), dl);
+    for (const [n, k, pad, cost] of list) { if (touching() && pad.join() === n) continue; const r = make('div'), dd = make('dd'); dd.append(...(touching() ? pad : k).map(s => make('kbd', s))); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); dl.append(r); }
+    return box;
+  })); $('page').scrollTop = 0;
+}
+let wasPaused = false;
+function read(on = $('pages').hidden) { if (on === !$('pages').hidden || mode === 'net' && on && !$('over').hidden) return; $('pages').hidden = !on; if (on) { wasPaused = paused; pause(true); fill(); $('shut').focus(); } else { pause(wasPaused); if (mode === 'menu') $('book').focus(); else focus(); } }
 
 // ---- keys ----
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('pages').hidden) { if (['Escape', 'Tab', 'KeyM'].includes(e.code) && !(e.code === 'Tab' && mode === 'menu')) { e.preventDefault(); read(false); } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); turn((page + (e.code === 'ArrowLeft' ? PAGES.length - 1 : 1)) % PAGES.length); } return; }
+  if (!$('pages').hidden) { if (['Escape', 'Tab', 'KeyM'].includes(e.code) && !(e.code === 'Tab' && mode === 'menu')) { e.preventDefault(); read(false); } return; }
   if (e.target.id === 'pin') { if (e.code === 'Enter') $('join').click(); else if (e.code === 'Escape') menu(); return; }
   const fight = mode !== 'menu' && $('over').hidden, k = KEY[e.code];
   if (k && fight && e.target.tagName !== 'SELECT') { e.preventDefault(); if (!e.repeat) { held.add(k); taps.add(k); if (coach.demo && mode === 'practice') coach.demo = null; } wake(); return; }
@@ -158,7 +156,7 @@ $('copyLink').onclick = async () => { const t = '來打一場，房號 ' + room.
 addEventListener('pagehide', () => room.leave());
 
 // ---- touch: a stick and buttons that need no motions ----
-function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
+function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
 document.querySelectorAll('[data-key]').forEach(b => { const ks = [...b.dataset.key], up = () => { ks.forEach(k => held.delete(k)); b.classList.remove('on'); }; b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; ks.forEach(k => { held.add(k); taps.add(k); }); b.classList.add('on'); wake(); }; b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault(); });
 { // eight directions; sideways gets a little more room than the diagonals, so walking does not turn into crouching

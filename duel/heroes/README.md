@@ -17,7 +17,7 @@
 
 對打電腦、看電腦對打、練習與教學、連線對戰。左右兩邊都能選小九或堂堂，堂堂暫時借李星的招式。
 
-- 教學的招式和連段都寫在 `src/ui/lessons.js`，招式表、練習清單、示範和 `tests/lessons.test.mjs` 共用。加一套連段只要加一筆，測試會用五種手速（難度「高」的用三種）真的按一遍。
+- 教學的招式和連段都寫在 `src/ui/lessons.js`，練習清單、示範和 `tests/lessons.test.mjs` 共用；`Tab` 的招式表是同一個檔案裡的 `BASICS` 和 `BOOK`。加一套連段只要加一筆，測試會用五種手速（難度「高」的用三種）真的按一遍。
 - 示範和打勾在 `src/ui/coach.js`。
 
 ## 電腦
@@ -88,7 +88,7 @@
 | `tools/pack-jiu.py` | 把八張姿勢表切成圖集、統一大小、量判定框，也處理特效圖 |
 | `src/ai/cpu.js` | 電腦對手、練習場木人 |
 | `src/view/` | 畫面、特效、音效、音樂 |
-| `assets/music/` | 八首戰鬥音樂，全部是 CC0。曲名、作者、來源寫在 `src/view/music.js`，遊戲裡的招式表「音樂」頁也看得到 |
+| `assets/music/` | 八首戰鬥音樂，全部是 CC0。曲名、作者、來源寫在 `src/view/music.js` |
 | `src/net/rollback.js` | 連線核心：猜按鍵、倒回重算、對時、核對。不管訊息怎麼傳 |
 | `src/net/room.js` | 開房間、加入、斷線，用 PeerJS（`lib/peerjs.min.js`）讓兩個瀏覽器直接對連 |
 | `src/ui/` | 招式與連段清單、示範和打勾 |

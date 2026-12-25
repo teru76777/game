@@ -503,7 +503,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.13.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.14.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -1071,10 +1071,10 @@ function drawGuide(){
   return '<section class="'+(['blue','red','gold','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多。':'');
+  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1843,6 +1843,9 @@ const fanChargeFrames=18;
 // 天翔焰舞 travels by itself. Holding the button for up to 1.5 s of live play
 // buys distance and beats; the opening beat no longer has to connect.
 const danceChargeFrames=90;
+// Like a held KOF desperation move: the held pose shrugs off anything aimed at
+// the upper body, projectiles included. Low attacks and throws still beat it.
+const dancePoised=o=>{const m=o?.act;return !!(m?.fanRush&&m.charge&&!m.flown&&!m.dance&&!o.y&&!o.caught&&m.t===m.pre-4)};
 const dancing=o=>!!o?.act?.fanRush&&!!(o.act.lock||o.act.dance);
 const stormHits=m=>m.flare?(m.enhanced?4:3):(m.enhanced?8:6);
 // The truck gathers speed and the handset discharges in pairs.
@@ -2187,6 +2190,13 @@ function impact(a,b,m,dir,px,py){
  // cannot spend it, and the follow-up always ends in a knockdown.
  const pursuit=!!(b.knock&&b.y>26&&b.juggle>0&&m===a.act&&!m.superMove&&!m.ember&&m.k!=='grab');
  if(b.inv||b.wake||b.fall||b.hp<=0||b.knock&&!pursuit)return false;
+ if(dancePoised(b)&&!m.low&&m.k!=='grab'){
+   const held=b.act;
+   if(!(tick-held.shrug<24)){
+     held.shrug=tick;label(b,'上半身無敵');burst(px,py,'#ffb24f',9,.6,dir);beep('swing',b.x,dir)
+   }
+   return false
+ }
  let low=m.low,over=m.over,def=b.guard&&!b.stun&&!b.y&&!b.act&&(!low||b.crouch)&&(!over||!b.crouch)&&m.k!=='grab';
  const multi=m.k==='ultra'||m.k==='spin'&&a.id!==2||m.k==='storm'||isTwin(m);
  const fin=m.k==='date'||m.k==='catCross'||m.k==='wafer'||multi&&m.count+1>=(m.k==='ultra'?ultraHits(m):isTwin(m)?2:m.k==='spin'?(a.id===1?2:3):stormHits(m));
@@ -3461,7 +3471,7 @@ function flickRecovery(m){
 // dodged, blocked, clashed or interrupted before she tags Yang in.
 function duetContact(o,b){
  const a=o.a,m=a.act,f=o.f;
- if(!m?.duet||m.k!=='date'||o.birth!==m.birth||b.inv||b.wake||b.knock||b.fall||b.caught||b.hp<=0||(b.x-o.origin)*f<0)return;
+ if(!m?.duet||m.k!=='date'||o.birth!==m.birth||dancePoised(b)||b.inv||b.wake||b.knock||b.fall||b.caught||b.hp<=0||(b.x-o.origin)*f<0)return;
  const x=b.x-f*43,y=575-clamp(o.h,b.y+28,b.y+188);
  o.ttl=0;
  if(b.guard&&!b.stun&&!b.y&&!b.act){
@@ -3496,7 +3506,7 @@ function duetFootwork(a,b,m,p){
 
 function emberContact(o,b){
  const a=o.a,m=a.act,f=o.f;
- if(!m?.ember||m.birth!==o.birth||m.lock||m.spent||b.inv||b.wake||b.fall||b.knock||b.caught||b.hp<=0)return;
+ if(!m?.ember||m.birth!==o.birth||m.lock||m.spent||dancePoised(b)||b.inv||b.wake||b.fall||b.knock||b.caught||b.hp<=0)return;
  const x=b.x-f*clamp((b.x-o.x)*f,28,56),y=575-o.h;
  o.ttl=0;m.spent=true;
  m.contactFrame=tick;m.catchX=x;m.catchY=y;
@@ -4126,6 +4136,10 @@ function ai(a,b,p){
  a.ai=Math.floor([19,11,6][level]+rnd([22,13,8][level]));p.x=p.y=0;p.run=false;
  if(a.stun||a.fall)return;
  let chance=rnd(1);
+ // High attacks do nothing to a charging 天翔焰舞. Within reach, sweep her.
+ if(dancePoised(b)&&!a.act&&!a.y&&!a.block&&d<(kits[a.id].sweep??data.sweep)[3]-8&&chance<[.1,.18,.28][level]){
+   doit('sweep');return
+ }
  if(threat&&chance<[.18,.43,.71][level]){
   p.x=-a.f;if(['sweep','low'].includes(b.act?.k))p.y=-1;
   if(rnd(1)<.22)doit('roll');return

@@ -32,8 +32,18 @@ globalThis.NightModels=(()=>{
  uniform vec4 paint;
  uniform vec3 emit;
  uniform vec4 frame;
+ uniform vec2 surf;
+ uniform sampler2D env;
  in vec3 P,N;
  out vec4 color;
+ // Image based light: the street photograph wrapped around the prop. Blurred
+ // mip levels stand in for rough reflections and for diffuse irradiance.
+ vec3 sky(vec3 d,float lod){
+   vec2 uv=vec2(atan(d.x,-d.z)/6.28318+.5,acos(clamp(d.y,-1.,1.))/3.14159);
+   vec3 c=pow(textureLod(env,uv,lod).rgb,vec3(2.2));
+   float l=dot(c,vec3(.3,.59,.11));return c*(1.+7.*l*l);
+ }
+ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
  void main(){
    vec3 n=normalize(N),v=normalize(vec3(0.,0.,frame.z)-P);
    vec3 key=normalize(vec3(.65,.8,.48)),rim=normalize(vec3(-.9,.4,-.12));
@@ -41,16 +51,48 @@ globalThis.NightModels=(()=>{
    float shine=pow(max(0.,dot(key,r)),mix(12.,105.,paint.a));
    float strip=exp(-abs(r.y-.47+.08*sin(P.x*4.+frame.w))*24.);
    float f=pow(1.-max(0.,dot(n,v)),3.);
-   vec3 lum=vec3(.26,.32,.45)+vec3(1.12,1.,.82)*max(dot(n,key),0.)+
-    vec3(.22,.56,.98)*max(dot(n,rim),0.);
-   vec3 lit=paint.rgb*lum+emit+vec3(.75,.93,1.)*(shine+.36*strip)*paint.a;
-   lit+=vec3(.18,.44,.75)*f*(.18+paint.a*.45);
+   vec3 lum=vec3(.15,.19,.27)+sky(n,4.6)*1.5+vec3(1.02,.9,.74)*max(dot(n,key),0.)+
+    vec3(.2,.5,.88)*max(dot(n,rim),0.);
+   vec3 f0=mix(vec3(.045),paint.rgb,surf.x);
+   vec3 lit=paint.rgb*lum*(1.-.45*surf.x)+vec3(.75,.93,1.)*(shine+.2*strip)*paint.a;
+   lit+=sky(r,surf.y*5.)*(f0+(1.-f0)*f*(1.-surf.y*.7))*2.1;
+   lit+=vec3(.18,.44,.75)*f*(.1+paint.a*.3);
    lit+=vec3(.17,.056,.022)*paint.a*max(0.,-n.y);
+   lit=aces(max(lit,0.)*1.12);
+   // The curve pulls saturated lamps toward white; give the hue back.
+   lit=clamp(mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,1.14),0.,1.);
+   // Lamps and lit paper sit on top of the curve, so their colour holds.
+   lit=1.-(1.-lit)*(1.-clamp(emit,0.,1.));
    color=vec4(pow(clamp(lit,0.,1.),vec3(.4545)),1.);
  }`);
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
- const U={};for(const k of ['frame','angles','axle','centre','paint','emit'])U[k]=gl.getUniformLocation(program,k);
+ const U={};for(const k of ['frame','angles','axle','centre','paint','emit','surf','env'])U[k]=gl.getUniformLocation(program,k);
+ // A neutral pixel lights the props until the photograph is ready.
+ const env=gl.createTexture();let envFrom=null;
+ gl.bindTexture(gl.TEXTURE_2D,env);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([70,78,104,255]));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ function light(im){
+   if(im===envFrom||!im?.naturalWidth||gl.isContextLost())return;
+   envFrom=im;
+   try{
+     // Mirror the photo so the wrapped panorama closes without a seam, and
+     // reflect it below the horizon like the wet paving on the stage.
+     const pan=document.createElement('canvas');pan.width=512;pan.height=256;
+     const g=pan.getContext('2d');
+     for(const flip of [1,-1])for(const side of [0,1]){
+       g.save();g.translate(side?512:0,flip>0?0:256);g.scale(side?-1:1,flip);
+       g.globalAlpha=flip>0?1:.5;g.drawImage(im,0,0,im.naturalWidth,im.naturalHeight*.62,0,0,256,128);g.restore()
+     }
+     g.globalCompositeOperation='destination-over';g.fillStyle='#070a14';g.fillRect(0,0,512,256);
+     gl.bindTexture(gl.TEXTURE_2D,env);
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pan);
+     gl.generateMipmap(gl.TEXTURE_2D);
+     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+     for(const m of meshes.values())m.still=null
+   }catch{}
+ }
  const sizes={express:[864,488,125,10,[-2.2,1.21,0]],handset:[352,352,139,4,[0,0,0]],market:[1600,510,114,23,[0,1.65,-3.2]]};
  async function load(name){
    const res=await fetch('arcade/'+name+'.bin');
@@ -74,11 +116,13 @@ globalThis.NightModels=(()=>{
    gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);
    gl.uniform4f(U.frame,2*s/w,2*s/h,d,light);
    gl.uniform3f(U.angles,yaw,pitch,roll);gl.uniform3fv(U.centre,origin);
+   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,env);gl.uniform1i(U.env,0);
    for(const [pos,index,n,hub,rgb,metal,rough,lamp,mat] of model.parts){
      gl.vertexAttribPointer(0,3,gl.SHORT,false,10,pos);
      gl.vertexAttribPointer(1,3,gl.BYTE,true,10,pos+6);
      gl.uniform4f(U.axle,...(hub||[0,0,0]),hub?wheel:0);
      gl.uniform4f(U.paint,...rgb,(1-rough)*.68+metal*.32);
+     gl.uniform2f(U.surf,metal,rough);
      gl.uniform3fv(U.emit,mat==='Panel'?[.08,.53+.16*Math.cos(light),.98]:lamp);
      gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_SHORT,index)
    }
@@ -97,5 +141,5 @@ globalThis.NightModels=(()=>{
      return wanted.get(name)
    }))
  }
- return {want,draw}
+ return {want,draw,light}
 })();

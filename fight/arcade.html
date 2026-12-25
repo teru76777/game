@@ -500,7 +500,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.24</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.11.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -549,7 +549,8 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div id="galPad" aria-label="拖動旋轉模型"></div>
 <div id="galNav"><button id="galLeft">◀　上一件</button><button id="galAuto">暫停旋轉</button><button id="galRight">下一件　▶</button></div></section>
 </main>
-<script src="arcade/night.js" defer></script>
+<script src="arcade/night.js?v=17110" defer></script>
+<script src="arcade/cinema.js?v=17110" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=Math.PI,
@@ -1456,7 +1457,7 @@ async function nextStage(){
  rival=foe;enterFight(battleArt())
 }
 function newRound(){
- stopCall();lastCall='';
+ stopCall();lastCall='';globalThis.Cinema?.reset();
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
  actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:trialRun&&!i?trialRun.hp:100,trail:trialRun&&!i?trialRun.hp:100,ate:!!trialRun?.ate&&!i,wait:0,meter:mode===2?300:round>1&&!(trialRun&&i)?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
@@ -1963,19 +1964,27 @@ function travel(a,m,u){
  return null
 }
 function label(a,str){a.move=str;a.mt=55}
+// Sparks and droplets share one fixed shape and return here when they burn
+// out, so a long super does not leave thousands of objects for collection.
+const spareFx=[];
+function spark(x,y,vx,vy,life,col,sz,water=false,light=false){
+ const o=spareFx.pop()||{pooled:true};
+ o.x=x;o.y=y;o.vx=vx;o.vy=vy;o.life=life;o.col=col;o.sz=sz;o.water=water;o.light=light;
+ fx.push(o)
+}
 function burst(x,y,col,n=12,v=1,dir=0){
  const size=clamp(n/17,.45,1.6);
- fx.push({x,y,vx:0,vy:0,col,life:5,sz:26*size,light:true});
+ spark(x,y,0,0,5,col,26*size,false,true);
  for(let i=0;i<Math.ceil(n*.68);i++){
   const a=rnd(2*pi),s=(2+rnd(7))*v;
-  fx.push({x:x+rnd(9)-4,y:y+rnd(8)-4,vx:Math.cos(a)*s+dir*2,vy:Math.sin(a)*s*.82-1.2,life:6+rnd(8),col:i%3?col:'#fff8e4',sz:.45+rnd(1.05)})
+  spark(x+rnd(9)-4,y+rnd(8)-4,Math.cos(a)*s+dir*2,Math.sin(a)*s*.82-1.2,6+rnd(8),i%3?col:'#fff8e4',.45+rnd(1.05))
  }
 }
 function dust(a){
  if(a.y>6)return;
  for(let i=0;i<15;i++){
   let side=i%2?1:-1;
-  fx.push({x:a.x+side*(54+rnd(26)),y:574,vx:side*(1+rnd(4)),vy:-1-rnd(3),life:7+rnd(9),col:'#c4deed',sz:.4+rnd(.65),water:true})
+  spark(a.x+side*(54+rnd(26)),574,side*(1+rnd(4)),-1-rnd(3),7+rnd(9),'#c4deed',.4+rnd(.65),true)
  }
 }
 function spend(a){if(a.meter<100)return false;if(mode!==2)a.meter-=100;return true}
@@ -2276,7 +2285,7 @@ function impact(a,b,m,dir,px,py){
   const col=a.id===3?'#ff75a8':a.id===2?'#ff832b':a.id?'#91deff':'#ffcc71';
   burst(px,py,col,32,1.6,dir);
   for(let j=0;j<9;j++){
-   fx.push({x:px,y:py,vx:(rnd(18)-6)*dir,vy:-rnd(14)+4,col,sz:2+rnd(5),life:18+rnd(10),spin:rnd(6)})
+   const vx=(rnd(18)-6)*dir,vy=-rnd(14)+4,size=2+rnd(5);spark(px,py,vx,vy,18+rnd(10),col,size)
   }
  }
  if(b.hp<=0){
@@ -3871,7 +3880,7 @@ function projectiles(){
    if(o.h<=26){
     o.h=26;o.vh=12;
     fx.push({ripple:true,x:o.x,y:575,vx:0,vy:0,birth:tick,life:20});
-    for(let j=0;j<13;j++)fx.push({x:o.x+rnd(8)-4,y:573,vx:rnd(10)-5+o.f*1.2,vy:-1-rnd(4),life:14+rnd(5),col:'#bde5f5',sz:.4+rnd(.88),water:true})
+    for(let j=0;j<13;j++)spark(o.x+rnd(8)-4,573,rnd(10)-5+o.f*1.2,-1-rnd(4),14+rnd(5),'#bde5f5',.4+rnd(.88),true)
    }
   }
  }
@@ -4161,9 +4170,18 @@ function end(i,str){
 // while sparks keep their momentum and burn out even on the KO hold.
 // Advance only on the authoritative tick; guests render the received state.
 function advanceFx(){
- fx=fx.filter(o=>{
-  if(o.ash||o.clash||o.ripple||o.shatter)return tick-o.birth<o.life;
-  o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;return --o.life>0&&(!o.water||o.y<579)});
+ let kept=0;
+ for(let i=0;i<fx.length;i++){
+  const o=fx[i];let live;
+  if(o.ash||o.clash||o.ripple||o.shatter)live=tick-o.birth<o.life;
+  else{
+   o.x+=o.vx;o.y+=o.vy;o.vx*=.92;o.vy+=o.light?0:o.water?.46:.27;
+   live=--o.life>0&&(!o.water||o.y<579)
+  }
+  if(live)fx[kept++]=o;
+  else if(o.pooled&&spareFx.length<400)spareFx.push(o)
+ }
+ fx.length=kept
 }
 function physics(){
  tick++;
@@ -6192,12 +6210,21 @@ function spriteBody(v){
 }
 // Mirror across the world floor, NOT the leaning character's local axis.
 // All reflections are painted before either fighter, including in cross-ups.
+// Lean and landing give, turned about the soles. Neutral movement only.
+const settled=a=>!a.act&&!a.stun&&!a.block&&!a.caught&&!a.fall&&!a.knock&&!a.roll&&!a.back;
+let weights=null;
+function carryWeight(a,v){
+ const w=weights?.[a.i];
+ if(!w||reduceMotion||w.mix<.02||v.fr.silk)return;
+ const q=clamp(w.squash.x,-.05,.05)*w.mix;
+ c.rotate(clamp(w.lean.x,-.06,.06)*w.mix*v.face);c.scale(1+q*.6,1-q)
+}
 function floorReflection(a,v){
  if(a.caught||a.y>=1||a.roll)return;
  c.save();c.beginPath();c.rect(-200,575,1680,142);c.clip();
  c.globalAlpha=.16;c.translate(0,575);c.scale(1,-.33);c.translate(0,-575);
  if(v.id===3)v=catLandingView(a,v);
- placeSprite(a,v);spriteBody(v);if(v.id===3)catHand(a,v);c.restore()
+ placeSprite(a,v);carryWeight(a,v);spriteBody(v);if(v.id===3)catHand(a,v);c.restore()
 }
 // Composite the actual coat and articulated hand together, without darkening
 // the opponent, the airborne ember or the HUD. Reuse one small canvas.
@@ -7386,7 +7413,7 @@ function fanTrace(a,m,u,front){
 function sprite(a,v){
  if(v.id===3)v=catLandingView(a,v);
  const {m,k,id,n,fr,rotation,flick,u}=v;
- c.save();placeSprite(a,v);
+ c.save();placeSprite(a,v);carryWeight(a,v);
  const shade=!reduceMotion&&m?.hold&&m.lock&&!m.pace&&fr===smokingFrame?
    smooth((tick-m.contactFrame-4)/4):0;
  if(shade)emberSilhouette(v,shade);
@@ -7523,20 +7550,23 @@ for(const im of Object.values(art))im.addEventListener('load',()=>{
 function edgeLight(a,fr,rot){
  const h=guardPoint(a),age=h?tick-h.at:90,inLight=age<10;
  const m=a.act,charged=m?.signature||m?.finalKick||m?.superMove||a.max;
- if(!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp)return;
+ const street=!charged&&!inLight&&!(a.run&&a.walk)&&!a.act?.sp;
+ const ambient=street&&richLight()?globalThis.Cinema?.lightAt(a.x):null;
+ if(street&&!ambient)return;
  let rim=rimMasks[a.i];
  if(!rim){
    const mask=document.createElement('canvas');mask.width=lightW;mask.height=lightH;
    rim=rimMasks[a.i]={mask,g:mask.getContext('2d'),valid:false}
  }
- const col=inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===3?'#ffc2dd':h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
+ const col=ambient?ambient.col:inLight?(h.guard?'#8deaff':h.kind==='storm'?(h.hero===3?'#ffc2dd':h.hero===2?'#ff9b32':h.hero?'#91deff':'#ffda85'):h.special?'#fff2ba':'#ffb259'):
    m?.k==='storm'?(a.id===3?'#ff90c8':a.id===2?'#ff9834':a.id?'#75d6ff':'#aaffcb'):colors[a.id];
  // The rim mask already rotates with the fighter. Cache its light in
  // pose space so recoil neither rotates it twice nor rebuilds the mask.
- const px=inLight?(h.rimX??(h.x-a.x)*a.f):60,py=inLight?(h.rimY??(h.y-575+a.y)):-178;
+ const px=inLight?(h.rimX??(h.x-a.x)*a.f):ambient?ambient.side*a.f*76:60,py=inLight?(h.rimY??(h.y-575+a.y)):-178;
  // Only classic Tang frames use a live head rotation, and fixed views
  // ignore it. Never quantize the contact point or a genuinely moving head.
- const angle=fr[7]&&!fr[7][6]?rot:0;
+ // The faint street rim may follow the head in small steps.
+ const angle=fr[7]&&!fr[7][6]?ambient?Math.round(rot*40)/40:rot:0;
  const ready=ok(art[fr[0]])&&(!fr[7]||(ok(art.heads)&&ok(art.tangCollar)&&ok(art.tang1)))&&
    (!(fr===pocketFrame||fr===smokingFrame)||(ok(art.yang)&&ok(art['yang-motion'])));
  if(!rim.valid||!ready||rim.fr!==fr||rim.angle!==angle||rim.col!==col||rim.px!==px||rim.py!==py||rim.hit!==inLight){
@@ -7546,11 +7576,11 @@ function edgeLight(a,fr,rot){
    g.globalCompositeOperation='source-in';
    const pool=g.createRadialGradient(px,py,8,px,py,212);
    pool.addColorStop(0,col);pool.addColorStop(1,col+'00');g.fillStyle=pool;g.fillRect(-223,-426,536,460);
-   g.globalCompositeOperation='destination-out';g.globalAlpha=.64;
-   g.translate(inLight?-3:3,3);paintFrame(g,fr,rot);g.restore();
+   g.globalCompositeOperation='destination-out';g.globalAlpha=ambient?1:.64;
+   g.translate(ambient?(px>0?-3:3):inLight?-3:3,ambient?1.6:3);paintFrame(g,fr,rot);g.restore();
    rim.valid=ready;rim.fr=fr;rim.angle=angle;rim.col=col;rim.px=px;rim.py=py;rim.hit=inLight;
  }
- c.save();c.globalCompositeOperation='screen';c.globalAlpha=inLight?.54*(1-age/10):charged?.25:.15;
+ c.save();c.globalCompositeOperation='screen';c.globalAlpha=inLight?.54*(1-age/10):charged?.25:ambient?.58:.15;
  c.drawImage(rim.mask,-223,-426,536,460);c.restore()
 }
 function followThrough(a,n,m,u,height){
@@ -7682,6 +7712,9 @@ function orbital(s,front){
 }
 const sat=v=>clamp(v,0,1);
 const smooth=v=>(v=sat(v),v*v*(3-2*v));
+// Drop the extra light passes first when a phone is already lowering its resolution.
+let slowFrames=0;
+const richLight=()=>touchMode?rasterCap>=1.2:slowFrames<90;
 function stage(dolly=0,cover=1){
  // The shopfront lags the fighters, while wet pavement catches the moving lamps.
  const dx=cam*.18+dolly;
@@ -7690,18 +7723,27 @@ function stage(dolly=0,cover=1){
    c.save();c.translate(0,-84);c.scale(1,-1);c.drawImage(art.night,-75-dx,-42,1430,806);c.restore();
    fill(grad(0,-270,0,-42,'#030a189c','#0a112d5a'),-160,-510,1600,469)
  }
- c.drawImage(art.night,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
+ c.drawImage(globalThis.Cinema?.plate(art.night)||art.night,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
  fill(grad(0,0,0,740,'#040919cb','#0a112d49','#0d11313e','#060c1a91'),-160,-95,1600,940);
+ globalThis.NightModels?.light?.(art.night);
  const frontage=globalThis.NightModels?.draw('market',0,.035);
  if(frontage){
    c.save();c.globalAlpha=.66;c.drawImage(frontage,-145-dx*.44,76,1570,500);
    c.globalAlpha=.12;c.translate(0,510);c.scale(1,-.34);c.drawImage(frontage,-145-dx*.44,-434,1570,500);c.restore()
  }
+ globalThis.Cinema?.fog(c,clock,cam,false,reduceMotion);
  const lamp=clock*.002;
  if(!reduceMotion){
-  for(let i=0;i<104;i++){
-    const z=seed(i+50),y=(i*497+clock*(.38+z*.3))%690-90;
-    glint((i*307-y*.14+105)%1412-70,y,-1.9,9+z*10,.42+z*.52,i%7?'#b1d8f82d':'#ffc78d36')
+  // Repeated drops share one path per depth and lamp colour: 104 strokes
+  // become eight, each drop keeping its own speed, length and position.
+  for(let lane=0;lane<8;lane++){
+    const warm=lane>5,near=warm?lane-6:lane;
+    c.strokeStyle=warm?'#ffc78d36':'#b1d8f82d';c.lineWidth=warm?.55+near*.26:.46+near*.087;c.beginPath();
+    for(const i of rainLanes[lane]){
+      const z=rainDepth[i],y=(i*497+clock*(.38+z*.3))%690-90,x=(i*307-y*.14+105)%1412-70;
+      c.moveTo(x,y);c.lineTo(x+1.9,y-9-z*10)
+    }
+    c.stroke()
   }
   for(let i=0;i<19;i++){
    const v=(clock*.0014+seed(i+331))%1;
@@ -7729,6 +7771,8 @@ function stage(dolly=0,cover=1){
  c.restore()
 }
 const seed=i=>{const n=Math.sin(i*77.67+13.9)*419.61;return n-Math.floor(n)};
+const rainDepth=Array.from({length:104},(_,i)=>seed(i+50)),rainLanes=Array.from({length:8},()=>[]);
+rainDepth.forEach((z,i)=>rainLanes[i%7?Math.min(5,Math.floor(z*6)):z<.5?6:7].push(i));
 // Tapered quadratic strokes, with fine split ends and separate airborne flecks.
 function sweepStroke(x,y,bx,by,u,v,w,col,curve=1){
  const dx=v-y,dy=x-u,length=Math.max(1,Math.hypot(dx,dy));
@@ -10626,17 +10670,32 @@ function fight(delta=1000/60){
  const sky=actors.some(f=>f.act?.flare&&f.act.air)||balls.some(o=>o.flare&&o.air);
  if(sky)z=Math.min(z,Math.max(1.015,520/(332+high)));
  if(frame)z=Math.min(z,frame.fit);
- zoom+=(z-zoom)*ease(power&&age<14?.36:defensePulse>.05?.29:high>60?.24:.118);
+ const cine=globalThis.Cinema,dt=frameStep/60,moving=phase==='play'&&!actors.some(o=>o.act?.lock||o.caught||o.act?.grip)&&!cut;
+ const rig=cine&&!reduceMotion?cine.follow(a,b,dt,moving&&stop===0):null;
+ // Dashes open the lens a little; it closes again with the same spring.
+ if(rig)z=Math.max(1.015,z-.085*rig.speed);
+ const pull=power&&age<14?.36:defensePulse>.05?.29:high>60?.24:.118;
+ if(rig){
+  if(rig.zoom.x!==zoom)rig.zoom={x:zoom,v:0};
+  zoom=Math.max(1,cine.damp(rig.zoom,z,-1.55/(60*Math.log(1-pull)),dt));rig.zoom.x=zoom
+ }else zoom+=(z-zoom)*ease(pull);
  const maxCam=Math.max(0,640-640/zoom);
  const target=clamp(640-(a.x+b.x)/2,-maxCam,maxCam);
  const carrying=actors.find(o=>o.id===0&&o.act?.lock);
  const focus=h&&(power||defensePulse>.01)?clamp((a.x+b.x)*.5-h.x,-55,55)*Math.max(pulse,defensePulse):0;
- cam=clamp(cam+(target+(carrying?carrying.f*89:0)+focus-cam)*ease(.18),-maxCam,maxCam);
+ const aimCam=target+(carrying?carrying.f*89:0)+focus;
+ if(rig){
+  if(rig.cam.x!==cam)rig.cam={x:cam,v:0};
+  cam=clamp(cine.damp(rig.cam,clamp(aimCam+rig.lead,-maxCam,maxCam),.13,dt),-maxCam,maxCam);
+  if(rig.cam.x!==cam)rig.cam={x:cam,v:0}
+ }else cam=clamp(cam+(aimCam-cam)*ease(.18),-maxCam,maxCam);
+ weights=cine&&!reduceMotion?actors.map(f=>cine.body(f,stop>0?0:dt,settled(f))):null;
  const lockCat=actors.find(o=>o.act?.grip?.lotus),grip=lockCat?.act.grip;
  const pin=grip&&lotusPose(grip);
  const volley=heelScene(lockCat,h,age);
  const dropAge=grip?.kickAt!=null?tick-grip.kickAt:grip?.lastDrop!=null?tick-grip.lastDrop:age;
  const bounce=reduceMotion?0:shake*(stop>0?Math.max(.1,1-dropAge*.088):.66);
+ const jolt=rig?cine.impact(shake,h,age,dt,false,grip?Math.max(.1,1-dropAge*.088):1):null;
  const ty=575+Math.min((zoom-1)*47,34)+peak*64+parryPulse*18+ripostePulse*27+(followAir?0:clamp((high-56)*.32,0,65));
  const weight=shot&&!reduceMotion?shot.mix:0;
  // Leave headroom for the leading fist and the launched opponent, including
@@ -10675,7 +10734,7 @@ function fight(delta=1000/60){
    roll=dir*(-.022*catchBeat-.036*aim+(finish?.032*blast:0));
    matte=Math.max(peak,close)
  }
- const angle=tilt*(1-weight)+roll,shakeX=Math.sin(tick*2.03)*bounce,shakeY=Math.cos(tick*2.3)*bounce*.59;
+ const angle=tilt*(1-weight)+roll+(jolt?.roll||0),shakeX=jolt?jolt.x:Math.sin(tick*2.03)*bounce,shakeY=jolt?jolt.y:Math.cos(tick*2.3)*bounce*.59;
  if(frame){
    // Keep the floor and both silhouettes between the two HUDs. Retain
    // ordinary hit zoom when there is room, but never crop a high follow-up.
@@ -10823,8 +10882,10 @@ function fight(delta=1000/60){
  for(const hit of contacts)if(hit.partner)duetSpark(hit,tick-hit.at);
  for(const f of actors)if(f.act?.ember&&!f.act.duet)cinderImpact(f,f.act);
  for(const scene of storms)stormLayer(scene,true);
+ if(richLight()&&!touchMode&&!pin&&!volley)cine?.fog(c,clock,cam,true,reduceMotion);
  drawFx();for(const hit of contacts){burningHit(hit);shock(hit,true)}
  c.restore();
+ cine?.lens(c);
  if(defensePulse>.01){
   // Screen-space lensing makes the defensive turn readable without covering
   // either fighter or changing the underlying timing and damage rules.
@@ -11334,7 +11395,8 @@ addEventListener('offline',()=>{if(net.active){net.stall=true;linkStatus()}});
 // PeerJS 1.5.5 JSON refuses messages >= 16,300 UTF-8 bytes. Preserve
 // gameplay and timed effect events, quantizing only decorative sparks.
 function packFx(o){
- if(o.ash||o.clash||o.shatter||o.ripple||o.light)return o;
+ if(o.light)return {x:o.x,y:o.y,vx:0,vy:0,col:o.col,life:o.life,sz:o.sz,light:true};
+ if(o.ash||o.clash||o.shatter||o.ripple)return o;
  return [Math.round(o.x),Math.round(o.y),Math.round(o.vx*10),Math.round(o.vy*10),
    Math.round(o.life),o.col,Math.round(o.sz*100),o.water?1:0]
 }
@@ -11875,17 +11937,34 @@ function installTouch(){
 
 if(touchMode)touchUI=installTouch();
 let last=0,carry=0,packetAt=0;
+// The simulation always advances in 1/60 s steps. On a faster screen, draw
+// ordinary movement between the last two steps instead of repeating one.
+let framePace=16.7;const lastStep=[{x:0,y:0,t:-1},{x:0,y:0,t:-1}];
+function fightBetween(delta){
+ const saved=[];
+ if(framePace<13&&!net.active&&!reduceMotion&&phase==='play'&&stop===0&&!paused&&!book&&!cut&&!actors.some(a=>a.act?.lock||a.act?.grip||a.caught)){
+  const k=clamp(carry*.06,0,1);
+  for(const a of actors){
+   const o=lastStep[a.i];
+   if(o.t!==tick-1||abs(a.x-o.x)>42||abs(a.y-o.y)>42)continue;
+   saved.push([a,a.x,a.y]);a.x=o.x+(a.x-o.x)*k;a.y=o.y+(a.y-o.y)*k
+  }
+ }
+ try{fight(delta)}finally{for(const [a,x,y] of saved){a.x=x;a.y=y}}
+}
 function frame(now){
  const interval=now-last;
+ if(interval>2&&interval<100)framePace+=(interval-framePace)*.06;
+ if(!touchMode&&screen==='fight'&&!paused&&!book&&slowFrames<90)slowFrames=framePace>22?slowFrames+1:Math.max(0,slowFrames-1);
  let delta=clamp(interval,0,100);last=now;
  adaptRaster(interval);
  if(showcase?.half)delta*=.5;
  if(!book&&!paused&&!net.hold&&screen!=='done'){clock+=delta;if(screen==='fight'&&!net.guest){carry+=delta;
- while(carry>=1000/60){physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}
+ while(carry>=1000/60){for(const a of actors){const o=lastStep[a.i];o.x=a.x;o.y=a.y;o.t=tick}physics();carry-=1000/60;if(screen==='done'||net.hold){carry=0;break}}
  }}
  if(net.active&&!net.selecting&&!net.guest&&!net.deadline&&now-packetAt>=(paused||book||net.hold||screen==='done'?500:net.rtt>280?40:24)){sendFrame();packetAt=now}
  touchUI?.update();
- if(!$('gallery').hidden)exhibit();else if(screen==='menu')title();else fight(delta);requestAnimationFrame(frame)
+ if(!$('gallery').hidden)exhibit();else if(screen==='menu')title();else fightBetween(delta);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame);
 </script></body></html>

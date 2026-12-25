@@ -503,7 +503,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.12.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.13.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -1035,7 +1035,7 @@ function drawGuide(){
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
   let rows=cmds.map(([path,type,detail],j)=>{
-   const text=id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','近身八擊・爆氣十擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
+   const text=id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','前進八擊・按住蓄力最多十六擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
    let atk=[k[4+type],k[6+type]].map(n=>'<kbd class="atk">'+n+'</kbd>').join('或');
    // Touch rows show the one-tap route. Healing is the only drawn motion.
@@ -1071,10 +1071,10 @@ function drawGuide(){
   return '<section class="'+(['blue','red','gold','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力。':'');
+  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1840,15 +1840,19 @@ const flameMoves={
 const ultraHits=m=>m.limit||(m.enhanced?12:9);
 const chargeFrames=48;
 const fanChargeFrames=18;
+// 天翔焰舞 travels by itself. Holding the button for up to 1.5 s of live play
+// buys distance and beats; the opening beat no longer has to connect.
+const danceChargeFrames=90;
+const dancing=o=>!!o?.act?.fanRush&&!!(o.act.lock||o.act.dance);
 const stormHits=m=>m.flare?(m.enhanced?4:3):(m.enhanced?8:6);
 // The truck gathers speed and the handset discharges in pairs.
 function beatGap(id,m){
- if(m.fanRush)return m.count===m.limit-1?7:m.count%2?4:5;
+ if(m.fanRush)return m.beat===m.beats-1?7:m.beat%2?4:5;
  if(id===0)return Math.max(3,7-Math.floor(m.count*.6));
  return m.count===ultraHits(m)-1?9:m.count%2?3:7
 }
 function beatHeight(id,m){
- if(m.fanRush)return m.count+1===m.limit?217:[155,179,130,188,151,190][m.count%6];
+ if(m.fanRush)return m.beat===m.beats?217:[155,179,130,188,151,190][(m.beat-1)%6];
  const heights=[[146,162,151,166,159,177],[224,190,243,156,228,207]];
  return m.count+1>=ultraHits(m)?[193,241][id]:heights[id][m.count%heights[id].length]
 }
@@ -2128,7 +2132,7 @@ function begin(a,b,q){
      act.dive=true;
      if(air){a.jt=0;a.vy=4.5}
    }
-   if(k==='ultra'){act.fanRush=true;act.limit=enhanced?10:8}
+   if(k==='ultra'){act.fanRush=true;act.base=act.beats=act.limit=enhanced?10:8;act.beat=0;act.charge=0;act.key=q.released?null:q.key;a.run=false}
  }
  if(flare){
    act.flare=true;act.charge=0;act.key=q.key;
@@ -3654,17 +3658,73 @@ function elbowBeat(m,u){
    m.launch=12;m.push=10;m.stun=22
  }
 }
-function advanceFanRush(a,b,m,u){
- // One shared axis throughout the ascent and descent. At the wall the
- // travelling pair loses forward motion, never the order of the fighters.
- const p=(m.count-1+clamp(u/beatGap(a.id,m),0,1))/(m.limit-1);
- const room=a.f>0?1187-b.x:b.x-93,dx=clamp(room,0,4+5*Math.sin(pi*p));
- const gap=(b.x-a.x)*a.f;
- a.x+=a.f*clamp(dx+(gap-124)*.18,0,dx+2);
- b.x+=a.f*dx;
- a.y=124*Math.sin(pi*p)+26*p;
- b.y=m.catchY*(1-smooth(3*p))+.79*a.y;
- a.vx=a.vy=b.vx=b.vy=0;a.inv=2
+function fanDance(a,b,m){
+ // Hold in the ready pose. Hitstop and the opening freeze never charge it.
+ if(!m.dance&&m.t===m.pre-4&&m.key){
+   if(held.has(m.key)&&m.charge<danceChargeFrames){
+     if(++m.charge===1){label(a,'天翔焰舞・蓄力');beep('ignite',a.x,a.f)}
+     if(m.charge===danceChargeFrames){label(a,'天翔焰舞・滿蓄');beep('power',a.x)}
+     return
+   }
+   m.key=null;
+   if(m.charge){a.f=sign(b.x-a.x)||a.f;a.inv=Math.max(a.inv,12)}
+ }
+ const u=++m.t-m.pre;
+ if(!m.dance){
+   if(u<0)return;
+   if(!m.flown){
+     // Release: fix the length of the dance and leave the ground at once.
+     const q=m.charge/danceChargeFrames;
+     m.flown=m.dance=true;m.beats=m.base+Math.round(8*q);m.limit=m.beats+1;
+     m.span=320+400*q;m.moved=0;m.beat=0;m.gap=3;m.lift=0;a.airUsed=true;
+     beep('release',a.x,a.f);dust(a);
+     return
+   }
+   if(u>=m.active+m.post)a.act=null;
+   return
+ }
+ // Travel at an even pace, whether or not anyone is in the way.
+ const total=m.beats*4.5+5,room=a.f>0?1187-a.x:a.x-93,free=!b.inv&&!b.fall&&!b.roll&&!b.wake;
+ const gap=(b.x-a.x)*a.f,step=Math.max(0,Math.min(m.span/total,m.span-m.moved));
+ m.moved+=step;
+ if(m.lock){
+   // Carry the rival on the shared axis. A wall stops the pair together.
+   const wall=a.f>0?1187-b.x:b.x-93,dx=Math.min(wall,step);
+   a.x+=a.f*clamp(dx+(gap-124)*.18,0,dx+4);b.x+=a.f*dx;
+   m.lift=Math.min(1,m.lift+.05);
+   const rise=smooth(m.lift*1.6)*(96+26*Math.sin(m.beat*.8+u*.16));
+   a.y+=(rise-a.y)*.22;b.y=m.catchY*(1-smooth(3*m.lift))+.79*a.y;
+   b.vx=b.vy=0;a.inv=2
+ }else{
+   a.x+=a.f*Math.min(room,free&&gap>0?clamp(gap-118,0,step):step);
+   a.y+=(17-a.y)*.3
+ }
+ a.vx=a.vy=0;
+ if(!m.lock&&tick%5===0)dust(a);
+ if(u<m.gap)return;
+ // One authored beat. It strikes whatever is in reach and the step goes on.
+ m.beat++;const last=m.beat>=m.beats;
+ m.t=m.pre;m.gap=beatGap(a.id,m);m.y=beatHeight(a.id,m);
+ // Extra beats from charging add hits, not a second full damage bar.
+ m.dmg=Math.floor(m.beat*m.base/m.beats)>Math.floor((m.beat-1)*m.base/m.beats)?3:1;
+ if(last)m.limit=m.count+1;
+ const dx=(b.x-a.x)*a.f,top=isSliding(b)?101:b.crouch?145:254;
+ let landed=false;
+ if(m.lock||dx>=0&&dx<=184&&a.y+250>=b.y+8&&a.y+24<=b.y+top){
+   const height=clamp(a.y+m.y,b.y+23,b.y+(b.crouch?158:246)*modelScale[b.id]);
+   const [hx,hy]=hitPoint(a,b,m,height);
+   landed=impact(a,b,m,a.f,hx,hy);
+   // A block or a precise guard ends the dance; both keep their old answer.
+   if(a.act!==m)return;
+   if(m.blocked){m.dance=m.lock=false;a.vy=0;a.vx=-a.f*2;return}
+   if(landed&&!last){shake=3;m.t=m.pre}
+ }
+ if(!landed&&!m.lock)beep('swing',a.x,a.f);
+ if(last){
+   m.dance=m.lock=false;m.t=m.pre+m.active;
+   if(landed){m.finishing=true;m.endX=b.x;m.ended=tick;a.vy=4.8;a.vx=-a.f*1.8}
+   else a.vy=0
+ }
 }
 // Keep the original physical keys, including remapped keyboard and network
 // keys. Touch uses a single Super slot. Only live simulation steps charge.
@@ -3702,6 +3762,7 @@ function attack(a,b){
  let m=a.act;if(!m)return;
  if(m.k==='wafer'){waferAttack(a,b,m);return}
  if(m.ember){emberAttack(a,b,m);return}
+ if(m.fanRush){fanDance(a,b,m);return}
  if(m.k==='date'&&m.t===m.pre&&balls.some(o=>o.duet&&o.a===a&&o.birth===m.birth&&o.ttl>0))return;
  if(m.grip){carryThrow(a,b,m);return}
  // Hold four ticks before the sweep. Hitstop never charges the move or
@@ -3771,7 +3832,6 @@ function attack(a,b){
  }
  if(m.elbowRush)elbowBeat(m,u);
  if(m.dive)fanDive(a,b,m,t,u);
- if(m.fanRush&&m.lock)advanceFanRush(a,b,m,u);
  if(m.fan&&u===0&&(k==='rush'||k==='spin'))beep('ignite',a.x,a.f);
  if(a.id===2&&u===0&&['rise','wave','chain'].includes(k)){
    heatTrail(a.x,575-a.y,a.f,k==='rise'||k==='chain'&&a.chain===3?'rise':'fist')
@@ -3818,7 +3878,6 @@ function attack(a,b){
      const [hx,hy]=hitPoint(a,b,m,height);
      impact(a,b,m,a.f,hx,hy);
      if(m.lock){if(m.count<ultraHits(m)){m.t=m.hitAt=pre;shake=3}else{m.lock=false;m.finishing=true;m.endX=b.x;m.ended=tick;m.t=pre+active}}
-     if(m.fanRush&&m.finishing){a.vy=4.8;a.vx=-a.f*1.8}
      if(m.dive&&m.hit&&a.act===m){m.t=pre+active;a.vy=-9;a.vx=-a.f*1.6}
      if(a.id===2&&k==='spin'&&m.hit)a.vy=Math.min(a.vy,-8);
      if(m.elbowRush&&m.rushLow&&m.hit&&a.act===m){
@@ -4153,7 +4212,7 @@ function step(a,b){
  }
  if(a.run&&a.walk&&tick%9===0)dust(a);
  if(p.jump)p.jump--;if(p.back)p.back--;
- const inFanRush=a.act?.fanRush&&a.act.lock||b.act?.fanRush&&b.act.lock;
+ const inFanRush=dancing(a)||b.act?.fanRush&&b.act.lock;
  if(a.y>0&&!inFanRush&&!(b.act?.ember&&b.act.lock)&&!(a.act?.flare&&a.act.t<a.act.pre)){
    if(a.jt)a.jt++;
    a.vy-=a.jt?.385*178/60:.94;a.y+=a.vy;
@@ -4236,9 +4295,9 @@ function physics(){
      const strike=victor.act;
      if(++strike.t>=strike.pre+strike.active+strike.post||elapsed>28)victor.act=null
    }
-   if(victor?.id===3&&(victor.y>0||victor.act?.fanRush&&victor.act.lock)){
+   if(victor?.id===3&&(victor.y>0||dancing(victor))){
      const m=victor.act;
-     if(m?.fanRush&&m.lock){m.lock=false;m.t=m.pre+m.active}
+     if(dancing(victor)){m.lock=m.dance=false;m.t=m.pre+m.active}
      victor.vy=Math.min(3,victor.vy)-.94;
      victor.y=Math.max(0,victor.y+victor.vy);
      if(m)m.t=Math.min(m.pre+m.active+m.post,m.t+1);
@@ -4253,7 +4312,7 @@ function physics(){
  if(mode!==2)seconds=Math.max(0,60-elapsed/60);
  let [a,b]=actors;step(a,b);step(b,a);separate();
  if(!cut){let j=tick%2;attack(actors[j],actors[1-j]);if(phase==='play')attack(actors[1-j],actors[j]);separate();if(phase==='play')projectiles()}
- if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught||(f.act?.ember||f.act?.fanRush)&&f.act.lock))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
+ if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught||f.act?.ember&&f.act.lock||dancing(f)))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
 function showResult(){syncMusic();$('rankRow').hidden=$('tally').hidden=true;$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
@@ -5121,10 +5180,11 @@ function poseIndex(a){
  }
  if(k==='ultra'){
    if(m.finishing)return end<5?44:end<10?46:a.y?10:end<17?47:32;
-   if(!m.lock)return u< -4?35:u<0?40:end<0?43:end<9?47:32;
-   if(m.count===m.limit-1)return u<3?46:6;
-   if(m.count===m.limit-2)return 45;
-   return [43,4,46,39,24,5,43,28][m.count-1]??23
+   if(!m.dance&&!m.lock)return u<=-4?35:u<0?40:end<0?43:end<9?47:32;
+   if(!m.beat)return 40;
+   if(m.beat===m.beats-1)return u<3?46:6;
+   if(m.beat===m.beats-2)return 45;
+   return [43,4,46,39,24,5,43,28][(m.beat-1)%8]
  }
  if(m.air)return orig;
  if(k==='high'&&m.route<=1)return u< -6?32:u< -2?39:u<0?6:end<2?44:end<6?7:end<10?6:32;
@@ -5177,7 +5237,7 @@ function windKinetics(a,v){
    c.translate(3*h,-14*h);c.translate(0,-135);c.rotate(.14*h);c.translate(0,135)
  }else if(k==='spin'&&n===44){
    c.transform(1,0,-.045*Math.sin(u*.32),1,0,0)
- }else if(m?.fanRush&&m.lock&&n!==39){
+ }else if(dancing(a)&&n!==39){
    const pulse=1-smooth(u/5);
    c.translate(6*pulse,0);
  }else if(m?.dive&&n===27){
@@ -7307,9 +7367,9 @@ function spinFan(o){
 // Only render into the layer on the correct side of the athlete.
 function fanPursuit(a,m,u,front){
  if(reduceMotion||u< -7||u>=m.active+10)return;
- const air=m.fanRush&&m.lock, elbow=m.elbowRush, rise=m.k==='rise', low=elbow&&m.rushLow;
+ const air=dancing(a), elbow=m.elbowRush, rise=m.k==='rise', low=elbow&&m.rushLow;
  const flip=elbow&&poseIndex(a)===42;
- const t=air?(m.count*4+u):u,heat=(flip?1:smooth((u+7)/6))*(1-smooth((u-m.active-1)/9));
+ const t=air?(m.beat*4+u):u,heat=(flip?1:smooth((u+7)/6))*(1-smooth((u-m.active-1)/9));
  if(!heat)return;
  c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);
  if(!front){
@@ -7349,6 +7409,24 @@ function fanPursuit(a,m,u,front){
  }
  c.restore()
 }
+// Embers gather while she holds the pose; the ground streak shows how far
+// this release will carry her.
+function danceCharge(a,m,front){
+ const q=m.charge/danceChargeFrames;
+ c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);c.globalCompositeOperation='screen';
+ if(!front){
+   const far=Math.min(320+400*q,a.f>0?1187-a.x:a.x-93),line=c.createLinearGradient(30,0,30+far,0);
+   line.addColorStop(0,'#ff7a3a00');line.addColorStop(.75,q===1?'#ffe08a66':'#ff8a4a44');line.addColorStop(1,'#ffd27a00');
+   c.fillStyle=line;c.beginPath();c.ellipse(30+far/2,4,far/2,7+4*q,0,0,pi*2);c.fill();
+   glow(0,-150,120+90*q,q===1?'#ffb14c70':'#ff5a3a55')
+ }
+ if(!reduceMotion)for(let j=front?0:1;j<24;j+=2){
+   const p=(seed(j+9)+tick*.026)%1,angle=2.4*j+tick*(.03+.05*q),d=(1-p)*(70+105*q);
+   c.globalAlpha=p*(.45+.55*q);
+   glint(Math.cos(angle)*d,-145+Math.sin(angle)*d*.8,-Math.sin(angle)*14,Math.cos(angle)*11,1+j%3,j%3?'#ffb24f':'#ff8fb0')
+ }
+ c.restore()
+}
 function dropBloom(h,age){
  if(age>13||reduceMotion)return;
  const p=age/14,e=1-(1-p)**3,q=h.fanDrop?1:-1;
@@ -7378,23 +7456,24 @@ function petalBurst(h,age){
 }
 function fanTrace(a,m,u,front){
  if(m.k==='catCross')return;
- if(m.elbowRush||m.k==='rise'||m.fanRush&&m.lock)fanPursuit(a,m,u,front);
+ if(m.fanRush&&m.charge&&!m.flown)danceCharge(a,m,front);
+ if(m.elbowRush||m.k==='rise'||dancing(a))fanPursuit(a,m,u,front);
  if(m.elbowRush&&!reduceMotion)return;
  if(m.k==='wave'&&u<-1)return;
- const k=m.k,t=m.fanRush&&m.lock?u+5*m.count:u;
+ const k=m.k,t=dancing(a)?u+5*m.beat:u;
  if(u< -6||u>=m.active+10||k==='heal'||reduceMotion&&front)return;
  const life=Math.min(smooth((u+6)/6),1-smooth((u-m.active)/10));
  if(!life)return;
  c.save();c.translate(a.x,575-a.y);c.scale(a.f,1);
  c.globalAlpha=life*(reduceMotion?.28:1);
  const alpha=c.globalAlpha;
- if(k==='spin'||k==='rise'||k==='chain'||k==='ultra'&&m.lock){
+ if(k==='spin'||k==='rise'||k==='chain'||k==='ultra'&&dancing(a)){
    const rise=k==='rise'||k==='chain'&&a.chain===3||m.finishing;
    const angle=rise?-.17:k==='spin'?.085*Math.sin(u*.52):-.35+.42*Math.sin(t*.38);
    const radius=k==='spin'?204:k==='chain'?143:172;
    c.translate(rise?3:10,rise?-151:k==='spin'?-129:-151);
    c.rotate(angle);
-   const start=rise?pi*.94-t*.118:t*.38+(m.count||0)*.8;
+   const start=rise?pi*.94-t*.118:t*.38+(m.beat??m.count??0)*.8;
    c.scale(1,rise?1.13:k==='spin'?.34:.53);
    const dir=rise?-1:1;
    for(let i=0;i<39;i++){
@@ -8898,9 +8977,9 @@ function score(a,i){
    const p=sat(a.act.fanCharge/fanChargeFrames);
    word(p===1?'滿蓄':'蓄扇 '+Math.round(p*100)+'%',x+dir*285,32,15,p===1?'#fff49d':'#ffd778','center',true);
    fill('#ffcf5c',x+dir*248,42,dir*74*p,2)
- }else if(a.act?.flare&&a.act.charge&&a.act.t<a.act.pre){
-   const percent=Math.round(100*a.act.charge/chargeFrames);
-   word('蓄力 '+percent+'%',x+dir*268,33,16,'#ffd778','center',true)
+ }else if((a.act?.flare||a.act?.fanRush&&!a.act.flown)&&a.act.charge&&a.act.t<a.act.pre){
+   const percent=Math.round(100*a.act.charge/(a.act.fanRush?danceChargeFrames:chargeFrames));
+   word(percent===100?'滿蓄':'蓄力 '+percent+'%',x+dir*268,33,16,'#ffd778','center',true)
  }else if(shotBusy(a))word(a.shotLock?'冷卻 '+Math.ceil(a.shotLock/6)/10+'s':'飛行中',x+dir*(id===3?288:264),34,14,'#c3d1e1','center',true);
  word(a.hp,x+dir*425,34,16,hot?'#ff7751':'#fff',right,true);
  if(a.buff)thing('pill',x+dir*339,34,15);

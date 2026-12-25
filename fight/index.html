@@ -469,6 +469,10 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 .mobile #cab #guide #board .crossMove i {display:block;margin-left:0;font-size:10px}
 .mobile #cab #guide #board .crossMove {min-height:39px;height:auto;flex-wrap:wrap;gap:3px}
 
+/* Three lines: 究極, then the move name broken at its space. */
+#touchPad:not(.split) .unit button.skill[data-keys][data-night="cross"]{line-height:1.08}
+#touchPad button.skill[data-night="cross"]>:first-child{font-size:.84em}
+#touchPad button.skill[data-night="cross"] small{white-space:pre;text-align:center;font-size:.64em;line-height:1.14;letter-spacing:0}
 .mobile #cab #touchPad .unit button[data-night="date"] small{font-size:.60em;letter-spacing:0}
 /* Two-stock action. Keep the same gap from kick and the one-stock action. */
 #touchPad:not(.split) .unit button[data-keys="u"]{--x:179;--b:4;--d:60;border:2px solid #ffdb90}
@@ -492,7 +496,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.18</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.19</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -950,7 +954,7 @@ const skillKinds=['wave','rise','chain','spin','rush','storm','ultra','item'];
 const skillSlot=k=>({Skill0:[0,9],Skill1:[1,9],Super0:[0,10],Super1:[1,10],Ultimate0:[0,11],Ultimate1:[1,11]})[k];
 // Read the facing-relative double forward at button-down.
 const waferTitle='哲嘉能乎';
-const kickTitle='新☆竹☆ 交大踢拿',kickShort='交大踢拿';
+const kickTitle='新☆竹☆ 交大踢拿',kickLabel=kickTitle.replace(' ','\n');
 const waferWardHint='蓄力時前兩擊減傷 50% 且不中斷，第三擊破甲。超必殺或究極必殺命中即破甲。';
 const ultimateById=[null,'wafer','date','catCross'];
 function ultimateMotion(p,at=tick){return !!p?.hist&&doubleForward(p,at)}
@@ -11804,7 +11808,7 @@ function installTouch(){
    if(has){
      const heldHere=charging&&counts[i][11]>0;
      const low=a.meter<200&&!heldHere;
-     const label=heldHere?'蓄力中':low?'需兩格氣':['',waferTitle,'曖昧助攻',kickShort][a.id];
+     const label=heldHere?'蓄力中':low?'需兩格氣':['',waferTitle,'曖昧助攻',kickLabel][a.id];
      if(direct.lastElementChild.textContent!==label||direct.dataset.night!==['','wafer','date','cross'][a.id]){
        direct.lastElementChild.textContent=label;
        direct.setAttribute('aria-label','究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])]+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
@@ -11814,7 +11818,7 @@ function installTouch(){
      direct.classList.toggle('filling',heldHere);
      if(heldHere)direct.style.setProperty('--sweep',(a.act.charge*3)+'deg')
    }
-   const name=(el,text)=>{const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickShort:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
+   const name=(el,text)=>{const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickLabel:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
    set('a',1,channel?'蓄力中':x*a.f<0&&!a.y&&!a.max?'爆氣':move(10),name);
    const kind=evade(a,x*a.f,y);

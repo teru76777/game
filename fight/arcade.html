@@ -500,7 +500,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.23</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.24</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -968,7 +968,7 @@ const skillSlot=k=>({Skill0:[0,9],Skill1:[1,9],Super0:[0,10],Super1:[1,10],Ultim
 // Read the facing-relative double forward at button-down.
 const waferTitle='哲嘉能乎';
 const kickTitle='新☆竹交☆大踢拿',kickLabel='新☆竹交\n☆大踢拿';
-const waferWardHint='蓄力時前兩擊減傷 50% 且不中斷，第三擊破甲。超必殺或究極必殺命中即破甲。';
+const waferWardHint='蓄力時前五擊減傷 50% 且不中斷，第六擊破甲。超必殺或究極必殺命中即破甲。';
 const ultimateById=[null,'wafer','date','catCross'];
 function ultimateMotion(p,at=tick){return !!p?.hist&&doubleForward(p,at)}
 function skillFor(a,j,x,y){
@@ -2084,7 +2084,7 @@ function begin(a,b,q){
  if(k==='grab')a.act.reverse=q.dir<0;
  const act=a.act;
  if(k==='wafer'){
-   act.charge=0;act.level=1;act.armorLeft=3;a.armorBreak=null;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
+   act.charge=0;act.level=1;act.armorLeft=waferPips;a.armorBreak=null;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
    a.vx=0;a.run=false
  }
  if(k==='date'){act.duet=true;a.vx=0;act.enhanced=false}
@@ -2121,6 +2121,7 @@ function begin(a,b,q){
 }
 // Only the held charge is armoured. The action is replicated to spectators,
 // whereas the physical keys and chord are local to the simulation owner.
+const waferPips=6;
 function waferWard(m){
  return m?.k==='wafer'&&m.t===m.pre-15&&!!m.key&&m.charge<120&&m.armorLeft>0
 }
@@ -2420,15 +2421,8 @@ const lotusFilm=[
  154,158,162,166,170,173,177,180,183,187,191,195,
  199,202,205,209,212,216,220,225,230,234,236,238,
  244,249,252,254,
- ...[
-   3,4,7, 10,13,16,18,20, 23,24,26,29,31, 34,37,39,41,43,45,
-   48,50,53,55,56,58,60, 62,64,66,68, 70,72,74,75, 77,79,81,82,
-   85,87,88,90,92,93, 95,97,99,101, 104,105,107,109,
-   112,114,115,117,118,121, 123,126,128,130, 132,134,136,138,
-   140,142,144,145, 147,149,151,152, 155,157,158,160,162,163,
-   165,167,169,171, 174,176,178,181,182,185,188,
-   190,192,194,196,198,199,200,201,202,203,204,205,206,208,210,211,213,214,215
- ].map(t=>heelStart+t)
+ // The kicks play every authored tick so each one can be read.
+ ...Array.from({length:215},(_,t)=>heelStart+t+1)
 ];
 // Travel with the kick, not on every recovery. Reserve the last 250px
 // for knockback. The calculation is mirrored even on a corner catch.
@@ -10547,20 +10541,20 @@ function dieIntro(shot){
  }
  word('中 平   ／   究 極 必 殺',0,-63,25,'#ffdf8c','center',true,3);
  word(waferTitle,0,0,73,grad(0,-29,0,35,'#ffffff','#f0e1ff','#cd8dfd'),'center',true,7);
- word('按住蓄力　・　三擊破甲　・　放開出拳',-8,68,21,'#ccfcfa','center',false,4);
+ word('按住蓄力　・　六擊破甲　・　放開出拳',-8,68,21,'#ccfcfa','center',false,4);
  c.restore()
 }
 // Separate shield pips from the four charge tiers above them.
 function dieWardMeter(m){
- const left=m.armorLeft,accent=left===1?'#ff9979':left===2?'#ffdf88':'#7ef5ff';
+ const left=m.armorLeft,accent=left===1?'#ff9979':left<=waferPips/2?'#ffdf88':'#7ef5ff';
  const age=tick-(m.armorAt??-99);
  c.save();c.translate(-4,44);
  poly(grad(-155,0,155,0,'#101b38ef','#0a132bf7','#1c1436e8'),-161,-17,157,-17,144,18,-174,18);
  dieWire(accent,1.6,-161,-17,-174,18,144,18,157,-17);
  word('護甲',-129,0,21,accent,'center',true,2);
- for(let j=0;j<3;j++){
-   const x=-84+33*j,on=j<left;
-   c.save();c.translate(x,0);
+ for(let j=0;j<waferPips;j++){
+   const x=-89+16.6*j,on=j<left;
+   c.save();c.translate(x,0);c.scale(.6,1);
    if(!reduceMotion&&j===left&&age>=0&&age<12)glow(0,0,25-age,accent+'b0');
    poly(on?grad(0,-11,0,12,'#f7ffff',accent,accent+'99'):'#232744',-11,-10,11,-10,10,3,0,11,-10,3);
    dieWire(on?accent:'#696982',1.5,-11,-10,11,-10,10,3,0,11,-10,3,-11,-10);

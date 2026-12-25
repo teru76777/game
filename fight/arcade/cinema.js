@@ -87,23 +87,24 @@ globalThis.Cinema=(()=>{
  const aces=x=>sat(x*(2.51*x+.03)/(x*(2.43*x+.59)+.14));
  const linear=v=>Math.pow(v,2.2),encode=v=>Math.pow(sat(v),1/2.2);
  const curve=(gain,lift)=>Uint8ClampedArray.from({length:256},(_,i)=>255*encode(aces(linear(i/255)*gain+lift)));
- const plates=new WeakMap();
+ const plates=new WeakMap(),lights=new WeakMap();
  let light=null;
- function plate(im){
-  if(plates.has(im))return plates.get(im);
+ function plate(im,gain=1){
+  if(plates.has(im)){light=lights.get(im)||null;return plates.get(im)}
+  light=null;
   const w=Math.min(1430,im.naturalWidth),h=Math.round(w*im.naturalHeight/im.naturalWidth);
   let out=im;
   try{
    const cv=surface(w,h),g=cv.getContext('2d',{willReadFrequently:true});
    g.drawImage(im,0,0,w,h);
-   const px=g.getImageData(0,0,w,h),d=px.data,r=curve(1.62,.0006),gr=curve(1.54,.0012),b=curve(1.55,.0026);
+   const px=g.getImageData(0,0,w,h),d=px.data,r=curve(1.62*gain,.0006),gr=curve(1.54*gain,.0012),b=curve(1.55*gain,.0026);
    for(let i=0;i<d.length;i+=4){
     // Cool the shade and warm the lamps before the curve rolls them off.
     const l=(d[i]*54+d[i+1]*183+d[i+2]*19)>>8,t=clamp((l-70)*.09,-5,13);
     d[i]=r[clamp(d[i]+t,0,255)|0];d[i+1]=gr[d[i+1]];d[i+2]=b[clamp(d[i+2]-t,0,255)|0]
    }
    g.putImageData(px,0,0);out=surface(w,h);out.getContext('2d').drawImage(cv,0,0);
-   light=probe(im)
+   light=probe(im);lights.set(im,light)
   }catch{out=im}
   plates.set(im,out);if(out!==im)settle(out,b=>plates.set(im,b));return out
  }
@@ -153,10 +154,10 @@ globalThis.Cinema=(()=>{
   }
   g.putImageData(px,0,0);mist=cv;settle(cv,b=>{mist=b});return cv
  }
- function fog(c,time,cam,front,still){
+ function fog(c,time,cam,front,still,weight=1){
   const tile=fogTile(),w=1180,drift=still?0:time*(front?.016:-.009);
   const at=(((drift-cam*(front?1.16:.55))%w)+w)%w;
-  c.save();c.globalAlpha=front?.3:.8;
+  c.save();c.globalAlpha=(front?.3:.8)*weight;
   const y=front?496:330,h=front?190:290;
   for(let x=at-w-w;x<1280+w;x+=w)if(x>-w-180&&x<1470)c.drawImage(tile,x,y,w+1,h);
   c.restore()

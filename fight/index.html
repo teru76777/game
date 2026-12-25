@@ -318,7 +318,7 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 @media(max-width:369px){.mobile #board .move kbd{padding:0 2px;min-width:15px;font-size:12px}.mobile #board .move b{gap:1px}.mobile #board .move{font-size:12px}.mobile #board section{padding:5px}}
 .mobile #cab.inspecting #home,.mobile #cab.inspecting #top {visibility:hidden}
 .mobile #cab.titleScreen>canvas {-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 68%,transparent 90%);mask-image:linear-gradient(transparent,#000 8%,#000 68%,transparent 90%)}
-.mobile #cab.titleScreen::before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07091a 14%,#07091ac4 50%,#07091acc),url('night.webp') center/cover}
+.mobile #cab.titleScreen::before {content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07091a 14%,#07091ac4 50%,#07091acc),var(--nc-scene,url('night.webp')) center/cover}
 .mobile #cab.titleScreen:not(.upright) #settings {background:linear-gradient(transparent,#07091a88)}
 .mobile #cab.upright #guide #board {display:flex;flex-direction:column}
 .mobile #cab #gallery #galClose,.mobile #cab #viewer header button {min-height:58px;min-width:118px}
@@ -494,18 +494,21 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 #touchPad.split .unit .rightBank .combo button[data-keys="u"].filling{position:relative}
 #touchPad.split .unit .rightBank .combo button.skill{font-weight:900;font-size:clamp(11px,calc(var(--pad)*.092),16px)}
 
+.mobile #select span {white-space:nowrap}
+.mobile #cab:not(.upright) #select button {flex:0 1 112px;min-width:0;padding-inline:4px}
+@media (max-width:760px) and (orientation:landscape) {.mobile #cab:not(.upright) #select {gap:6px;font-size:13px}.mobile #cab:not(.upright) #select button {flex-basis:98px}}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.11.2</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.12.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
-<div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
+<div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
 <div class="startButtons"><button class="act" id="play">開戰<small>ENTER　▶</small></button><button id="seeCombo">實戰示範 <kbd>F</kbd></button></div></div>
-<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div id="menuHelp" class="help" style="right:32px">← → 模式　W 換角　E 對手（可同角）　Q 鍵位</div>
+<a class="help" style="left:32px" href="https://teru76777.github.io/game/">↖ 回到投擲版</a><div id="menuHelp" class="help" style="right:32px">← → 模式　W 換角　E 對手　Q 鍵位　B 場景</div>
 </div>
 <div id="lobby" class="layer shade" hidden><section id="roomPanel">
 <h2 id="roomTitle">房號連線</h2><p id="localKeys"></p>
@@ -550,15 +553,15 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div id="galNav"><button id="galLeft">◀　上一件</button><button id="galAuto">暫停旋轉</button><button id="galRight">下一件　▶</button></div></section>
 </main>
 <script src="arcade/night.js?v=17110" defer></script>
-<script src="arcade/cinema.js?v=17110" defer></script>
+<script src="arcade/cinema.js?v=17120" defer></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=Math.PI,
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6'],names=['堂堂','中平','小羊','小貓咪'],levels=['新手','標準','高手'],art={};
-const photos=["cat-kicks112","cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
-const imageSource=n=>spectralSprites.includes(n)?'arcade/zp104-'+n+'.webp':n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
+const photos=["neon","neon-train","cat-kicks112","cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
+const imageSource=n=>n==='neon-train'?'arcade/neon-train.webp':spectralSprites.includes(n)?'arcade/zp104-'+n+'.webp':n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 // Sheets download only when a selected fighter or outfit needs them.
 for(const n of photos){art[n]=new Image();art[n].sheet=n}
 
@@ -641,7 +644,7 @@ function outfitArt(look){
  if(look===4&&catBag)list.push(...list.filter(n=>n?.startsWith('cat-latte')).map(n=>n.replace('cat-latte','cat-knit')));
  return list
 }
-const uniqueArt=list=>[...new Set(list.flat().filter(Boolean))];
+const uniqueArt=list=>[...new Set(list.flat(2).filter(Boolean))];
 const fighterArt=(id,side=0)=>id===3?outfitArt(catOutfit(side)):plainSheets[id];
 // Guarded drawing paths can stream these after the bell.
 const deferredArt=new Set([...spectralSprites,'cat-victory20','cat-front-win','cat-settle17','cat-settle17-reflect','cat-select-user']);
@@ -659,10 +662,22 @@ async function streamArt(names,progress){
  await Promise.all(Array.from({length:Math.min(4,names.length)},worker));
  return missing
 }
-const battleArt=()=>uniqueArt(['night',fighterArt(hero,0),fighterArt(rival,1)]);
+// Stages are scenery only, chosen on this device like an outfit. 霓虹末班車 is
+// an original street: modelled and rendered for this game, with invented shops.
+const stages=[{name:'夜市',sheet:'night'},{name:'霓虹',sheet:'neon',extra:['neon-train']}];
+let stageId=0;
+try{stageId=localStorage.getItem('nightCircuit.stage')==='neon'?1:0}catch{}
+const scenery=()=>ok(art[stages[stageId].sheet])?art[stages[stageId].sheet]:art.night;
+const stageArt=()=>['night',stages[stageId].sheet,stages[stageId].extra];
+function nextStageArt(){
+ stageId=(stageId+1)%stages.length;
+ try{localStorage.setItem('nightCircuit.stage',stages[stageId].sheet)}catch{}
+ options()
+}
+const battleArt=()=>uniqueArt([...stageArt(),fighterArt(hero,0),fighterArt(rival,1)]);
 // Online picks happen after pairing. Outfits are local, and a mirror match
 // moves 2P to the next one.
-const roomArt=()=>uniqueArt(['night',...plainSheets,outfitArt(catChoice),outfitArt((catChoice+1)%catLooks.length)]);
+const roomArt=()=>uniqueArt([...stageArt(),...plainSheets,outfitArt(catChoice),outfitArt((catChoice+1)%catLooks.length)]);
 const battleModels=(ids=[hero,rival])=>['market',ids.includes(0)&&'express',ids.includes(1)&&'handset'].filter(Boolean);
 function loadModels(ids){
  try{return Promise.resolve(globalThis.NightModels?.want?.(battleModels(ids))).catch(()=>null)}
@@ -674,7 +689,7 @@ function warmArt(){
  clearTimeout(warmTimer);
  const token=warmTimer=setTimeout(async()=>{
    if(screen!=='menu')return;
-   const cards=uniqueArt(['night',...[hero,rival].map(id=>id===3?'cat-select-user':id===2?'yang-face':id?'portrait':['heads','tangCollar'])]);
+   const cards=uniqueArt([...stageArt(),...[hero,rival].map(id=>id===3?'cat-select-user':id===2?'yang-face':id?'portrait':['heads','tangCollar'])]);
    await waitArt(cards);
    if(screen!=='menu')return;
    const warm=openingArt(battleArt());
@@ -949,9 +964,12 @@ function options(){
  $('keyLabel').textContent=online?'本機鍵位':'1P 鍵位';
  $('pickLabel').textContent=online?'預選角色':'1P 選手';
  $('rivalLabel').hidden=$('rival').hidden=online||trial;$('rankLabel').hidden=$('rankOpen').hidden=!trial;
- $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':trial?'體力不補滿　W 換角　R 排行榜':'← → 模式　W 換角　E 對手（可同角）　Q 鍵位';
+ $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':trial?'體力不補滿　W 換角　R 排行榜':'← → 模式　W 換角　E 對手　Q 鍵位　B 場景';
  if(!$('play').disabled)$('play').innerHTML=(mode===3?'連線大廳':'開戰')+'<small>ENTER　▶</small>';
  $('level').hidden=$('dif').hidden=mode!==0;
+ $('stagePick').textContent=touchMode?'◀ '+stages[stageId].name+' ▶':'◀　'+stages[stageId].name+'　▶';
+ $('stagePick').title='場景　'+(stageId?'霓虹末班車':'雨夜夜市');
+ document.documentElement.style.setProperty('--nc-scene',"url('"+stages[stageId].sheet+".webp')");
  keyset();
 }
 
@@ -1330,6 +1348,7 @@ function keyboard(e,down){
    if(k==='KeyO'&&!$('weapon').hidden){e.preventDefault();if(!e.repeat)changeCatProp();return}
    if(k==='KeyC'&&!$('costume').hidden){e.preventDefault();changeCostume();return}
    if(k==='KeyR'&&trial){e.preventDefault();void showRanks();return}
+   if(k==='KeyB'){e.preventDefault();if(!e.repeat)nextStageArt();return}
    if(k==='KeyF'){e.preventDefault();playReel();return}
    if(k==='Enter'||k==='Space'){e.preventDefault();start();return}
    if(k==='KeyQ')arrowMode=!arrowMode;if(k==='KeyW')cycleFighter(0);if(k==='KeyE'&&mode!==3&&!trial)cycleFighter(1);if(k==='KeyS'&&!mode)level=(level+1)%3;
@@ -1445,7 +1464,7 @@ function trialRoundEnd(){
 async function nextStage(){
  const t=trialRun,foe=t.foes[t.stage],again=$('again');
  if(t.busy)return;
- const need=openingArt(uniqueArt(['night',fighterArt(hero,0),fighterArt(foe,1)]));
+ const need=openingArt(uniqueArt([...stageArt(),fighterArt(hero,0),fighterArt(foe,1)]));
  if(need.some(n=>!drawn(art[n]))){
    t.busy=true;again.disabled=true;again.textContent='載入中…';
    const failed=await streamArt(need,n=>{if(trialRun===t)again.textContent='載入中 '+n+'%'}).catch(()=>['art']);
@@ -1462,7 +1481,7 @@ function newRound(){
  actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:trialRun&&!i?trialRun.hp:100,trail:trialRun&&!i?trialRun.hp:100,ate:!!trialRun?.ate&&!i,wait:0,meter:mode===2?300:round>1&&!(trialRun&&i)?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{setMode(menuOrder[i]);options();if(mode===3)roomMenu()});
-$('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};
+$('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};$('stagePick').onclick=nextStageArt;
 for(let k of ['manual','close','help','book'])$(k).onclick=guide;
 $('stop').onclick=pause;$('again').onclick=()=>paused?pause():rematch();$('exit').onclick=home;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{});
@@ -7476,7 +7495,7 @@ function title(){
   c.restore()
  }
  fill(grad(0,0,1280,146,'#031937','#15102b','#371635'),0,0,1280,720);
- if(ok(art.night)){c.save();c.globalAlpha=.6;c.drawImage(art.night,-40+Math.sin(t*.22)*9,0,1360,765);c.restore()}
+ if(ok(art.night)){c.save();c.globalAlpha=.6;c.drawImage(scenery(),-40+Math.sin(t*.22)*9,0,1360,765);c.restore()}
  fill(grad(0,0,0,504,'#070b2700','#080a2a47','#09081bda'),0,0,1280,527);
  glow(638,218,344,'#bd3a9161');
  for(let i=0;i<2;i++){
@@ -7712,6 +7731,36 @@ function orbital(s,front){
 }
 const sat=v=>clamp(v,0,1);
 const smooth=v=>(v=sat(v),v*v*(3-2*v));
+// The last train crosses the viaduct every so often. Positions are pixels of
+// the 1672 px plate, measured from the camera that rendered both layers.
+const trainWindow=[576,1068];
+function lastTrain(x,y,k){
+ const im=art['neon-train'];if(!ok(im))return;
+ const cycle=19000,run=6400,t=(clock+11000)%(cycle*2),back=t>=cycle,u=(t%cycle)/run;
+ if(u>1)return;
+ const [l,r]=trainWindow,w=1817,p=reduceMotion?.5:u,at=back?r-(r-l+w)*p:l-w+(r-l+w)*p;
+ if(reduceMotion&&u>.7)return;
+ c.save();c.translate(x,y);c.scale(k,k);c.beginPath();c.rect(l,250,r-l,141);c.clip();
+ c.drawImage(im,at,284,w,126.3);
+ // Parapet rail in front of the wheels.
+ c.fillStyle='#10141f';c.fillRect(l,380,r-l,1.8);c.fillRect(l,365,r-l,1.8);
+ for(let i=Math.ceil((l-836)/29.74);i<=(r-836)/29.74;i++)c.fillRect(836+i*29.74-.7,365,1.5,27);
+ c.restore();
+ if(richLight()){
+  // Window light sweeps the wet crossing underneath.
+  const mid=Math.min(r,at+w)/2+Math.max(l,at)/2,fade=Math.min(1,Math.max(0,Math.min(r,at+w)-Math.max(l,at))/320);
+  c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.5*fade;c.translate(x+mid*k,y+610*k);c.scale(1,.2);glow(0,0,270*k,'#ffdca238');c.restore()
+ }
+}
+// Tubes breathe very slightly; one tired sign drops out now and then.
+function neonPulse(dx){
+ const t=reduceMotion?0:clock*.001,tired=!reduceMotion&&Math.sin(t*1.7)+Math.sin(t*4.3)>1.72&&Math.sin(t*47)>0?.15:1;
+ const hum=i=>.86+.14*Math.sin(t*(2.1+i*.37)+i*2);
+ for(const [i,x,y,r,col] of [[0,119,148,120,'#ff2f6e20'],[1,280,168,120,'#21c4ff20'],[2,994,182,120,'#ffa2421c'],[3,1165,175,120,'#5a86ff22'],[4,399,226,90,'#35ffa616']]){
+  c.globalAlpha=hum(i)*(i===2?tired:1);glow(x-dx,y,r,col)
+ }
+ c.globalAlpha=.8;glow(556-dx,398,200,'#ff9d4a14');c.globalAlpha=1
+}
 // Drop the extra light passes first when a phone is already lowering its resolution.
 let slowFrames=0;
 const richLight=()=>touchMode?rasterCap>=1.2:slowFrames<90;
@@ -7720,18 +7769,20 @@ function stage(dolly=0,cover=1){
  const dx=cam*.18+dolly;
  if(actors.some(a=>a.act?.flare&&a.act.air)||balls.some(o=>o.flare&&o.air)){
    fill('#091124',-160,-520,1600,600);
-   c.save();c.translate(0,-84);c.scale(1,-1);c.drawImage(art.night,-75-dx,-42,1430,806);c.restore();
+   c.save();c.translate(0,-84);c.scale(1,-1);c.drawImage(scenery(),-75-dx,-42,1430,806);c.restore();
    fill(grad(0,-270,0,-42,'#030a189c','#0a112d5a'),-160,-510,1600,469)
  }
- c.drawImage(globalThis.Cinema?.plate(art.night)||art.night,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
+ const view=scenery(),neon=view===art.neon;
+ c.drawImage(globalThis.Cinema?.plate(view,neon?.68:1)||view,640-715*cover-dx,575-617*cover,1430*cover,806*cover);
+ if(neon)lastTrain(640-715*cover-dx,575-617*cover,1430/1672*cover);
  fill(grad(0,0,0,740,'#040919cb','#0a112d49','#0d11313e','#060c1a91'),-160,-95,1600,940);
- globalThis.NightModels?.light?.(art.night);
- const frontage=globalThis.NightModels?.draw('market',0,.035);
+ globalThis.NightModels?.light?.(view);
+ const frontage=neon?null:globalThis.NightModels?.draw('market',0,.035);
  if(frontage){
    c.save();c.globalAlpha=.66;c.drawImage(frontage,-145-dx*.44,76,1570,500);
    c.globalAlpha=.12;c.translate(0,510);c.scale(1,-.34);c.drawImage(frontage,-145-dx*.44,-434,1570,500);c.restore()
  }
- globalThis.Cinema?.fog(c,clock,cam,false,reduceMotion);
+ globalThis.Cinema?.fog(c,clock,cam,false,reduceMotion,neon?.45:1);
  const lamp=clock*.002;
  if(!reduceMotion){
   // Repeated drops share one path per depth and lamp colour: 104 strokes
@@ -7752,8 +7803,11 @@ function stage(dolly=0,cover=1){
   }
  }
  c.save();c.globalCompositeOperation='lighter';
- glow(296-dx,238,178,'#ff7a3119');glow(1035-dx,241,162,'#ffad521e');
- glow(690-dx,308,298,'#a49bff12');
+ if(neon)neonPulse(dx);
+ else{
+  glow(296-dx,238,178,'#ff7a3119');glow(1035-dx,241,162,'#ffad521e');
+  glow(690-dx,308,298,'#a49bff12')
+ }
  for(let i=0;i<36;i++){
    const x=(13+i*217+clock*(.006+(i%3)*.001))%1410-65,y=148+(i*113+clock*.009)%391;
    c.globalAlpha=.3+.22*Math.sin(i*63+lamp);

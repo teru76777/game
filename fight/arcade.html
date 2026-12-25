@@ -503,7 +503,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.13.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.13.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -3684,6 +3684,8 @@ function fanDance(a,b,m){
    return
  }
  // Travel at an even pace, whether or not anyone is in the way.
+ // Nothing can knock her out of the dash, before or after it connects.
+ a.inv=Math.max(a.inv,2);
  const total=m.beats*4.5+5,room=a.f>0?1187-a.x:a.x-93,free=!b.inv&&!b.fall&&!b.roll&&!b.wake;
  const gap=(b.x-a.x)*a.f,step=Math.max(0,Math.min(m.span/total,m.span-m.moved));
  m.moved+=step;
@@ -3694,7 +3696,7 @@ function fanDance(a,b,m){
    m.lift=Math.min(1,m.lift+.05);
    const rise=smooth(m.lift*1.6)*(96+26*Math.sin(m.beat*.8+u*.16));
    a.y+=(rise-a.y)*.22;b.y=m.catchY*(1-smooth(3*m.lift))+.79*a.y;
-   b.vx=b.vy=0;a.inv=2
+   b.vx=b.vy=0
  }else{
    a.x+=a.f*Math.min(room,free&&gap>0?clamp(gap-118,0,step):step);
    a.y+=(17-a.y)*.3
@@ -3715,8 +3717,8 @@ function fanDance(a,b,m){
    const [hx,hy]=hitPoint(a,b,m,height);
    landed=impact(a,b,m,a.f,hx,hy);
    // A block or a precise guard ends the dance; both keep their old answer.
-   if(a.act!==m)return;
-   if(m.blocked){m.dance=m.lock=false;a.vy=0;a.vx=-a.f*2;return}
+   if(a.act!==m){a.inv=0;return}
+   if(m.blocked){a.inv=0;m.dance=m.lock=false;a.vy=0;a.vx=-a.f*2;return}
    if(landed&&!last){shake=3;m.t=m.pre}
  }
  if(!landed&&!m.lock)beep('swing',a.x,a.f);

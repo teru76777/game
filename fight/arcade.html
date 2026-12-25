@@ -500,7 +500,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.11.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.11.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -711,7 +711,7 @@ const fighterId=i=>i?rival:hero;
 // Gauntlet: one fighter against everyone else, one round each. It runs on the
 // solo rules (mode 0), so the CPU, HUD and controls need no second code path.
 // Each win gives back only part of the health lost so far, never a full bar.
-const trialOrder=[3,0,2,1],trialRecover=.9,menuOrder=[0,4,1,2,3];
+const trialOrder=[3,0,2,1],trialRecover=.85,menuOrder=[0,4,1,2,3];
 let trial=false,trialRun=null,trialRival=1;
 // The shared board lives in /leaderboard. While this address is empty, or the
 // board cannot be reached, records stay on the device and are sent later.

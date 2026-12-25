@@ -142,6 +142,8 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 #galNav{position:absolute;bottom:48px;display:flex;justify-content:center;gap:38px;width:100%;font-size:20px}
 #galAuto{color:#90e6ff}
 #rankRow{margin:4px 0 0;font-size:18px}#rankName{user-select:text;-webkit-user-select:text;width:170px;padding:7px 10px;margin-left:8px;text-align:center;font:700 19px "Microsoft JhengHei","Noto Sans TC",sans-serif;color:#fff;background:#070e1b;border:1px solid #63718a}
+#tally{margin:0 auto 6px;width:520px;font-size:16px;color:#a5b4cf}#tally dl{display:flex;margin:0 0 8px;border-block:1px solid #ffffff1c}#tally dl div{flex:1;padding:6px 2px}#tally dt{white-space:nowrap}#tally dd{margin:0;font-size:21px;font-weight:900;color:#fff}
+#tally p{display:flex;justify-content:center;gap:28px;margin:0!important}#tally b{color:#ffdb63;font-size:1.35em;margin-left:8px}
 #ranks{z-index:12;background:#070b16eb;text-align:center}
 #rankBox{width:760px;padding:24px 36px 20px;background:linear-gradient(115deg,#192439,#111625);border-block:3px solid #e3b44a}
 #rankBox h2{margin:0;font-size:36px;font-style:italic;color:#ffdb63}#rankBox p{margin:4px 0 12px;font-size:16px;color:#c1cbe0}
@@ -267,6 +269,8 @@ button,a{cursor:pointer;font:inherit;font-weight:900;color:inherit;border:0;text
 .mobile #pauseBox #again {margin-bottom:10px}
 .mobile #audioRow {display:flex;justify-content:center;gap:12px}
 .mobile #pauseBox #audioRow button {font-size:13px;width:auto;color:var(--cyan);margin:0 5px;height:33px}
+.mobile #tally {width:96%;font-size:12px;margin-bottom:4px}.mobile #tally dl {margin-bottom:3px}.mobile #tally dl div {padding:2px}.mobile #tally dd {font-size:15px}.mobile #tally p {gap:18px}
+.mobile #tally:not([hidden])~#book {display:none}.mobile #tally:not([hidden])~#rankRow:not([hidden]) {display:flex;align-items:center;justify-content:center;gap:8px}.mobile #tally:not([hidden])~#rankRow button {width:auto;margin:0;padding:5px 12px}.mobile #tally:not([hidden])~#rankRow #rankName {width:100px}
 .mobile #rankRow {font-size:14px}.mobile #rankName {width:120px;font-size:16px;padding:4px 6px}
 .mobile #rankBox {width:min(96%,620px);padding:12px 8px}.mobile #rankBox h2 {font-size:22px}.mobile #rankBox p {font-size:13px;margin:2px 0 6px}
 .mobile #rankBox table {font-size:clamp(12px,3.4vw,15px)}.mobile #rankBox th {font-size:12px}.mobile #rankBox th,.mobile #rankBox td {padding:5px 2px}
@@ -496,7 +500,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.10.22</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.10.23</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button></div>
@@ -523,7 +527,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 </section></div><div id="netNote" role="status" hidden></div>
 <div id="top"><button id="galOpen">3D 道具</button><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
 <div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="speed" hidden>L　半速</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
-<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><button class="act" id="again"></button><div id="rankRow" hidden><label>上榜名字（公開） <input id="rankName" maxlength="8" autocomplete="off" placeholder="玩家"></label><button id="rankSee">看排行榜</button></div><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
+<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><div id="tally" hidden></div><button class="act" id="again"></button><div id="rankRow" hidden><label>上榜名字（公開） <input id="rankName" maxlength="8" autocomplete="off" placeholder="玩家"></label><button id="rankSee">看排行榜</button></div><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
 <div class="layer shade" id="ranks" role="dialog" aria-modal="true" aria-label="闖關排行榜" hidden><section id="rankBox"><h2>闖關排行榜</h2><p id="rankNote" role="status"></p>
 <table><thead><tr><th>名次</th><th>名字</th><th>選手</th><th>強度</th><th>時間</th><th>分數</th></tr></thead><tbody id="rankList"></tbody></table><p id="rankEmpty">還沒有通關紀錄，打贏三人就能上榜。</p>
 <button id="rankClose">返回　Esc</button></section></div>
@@ -755,7 +759,16 @@ const rankStore=(()=>{
  }
 })();
 // Every stage pays for the win, the health kept and the time left.
-const stageScore=(hp,left)=>Math.round((1000+hp*10+Math.ceil(left)*10)*[1,1.5,2][level]);
+const stageFactor=[1,1.5,2];
+const stageScore=(hp,left)=>Math.round((1000+hp*10+Math.ceil(left)*10)*stageFactor[level]);
+// The bill shown after every stage. A lost stage earns nothing.
+function showTally(t,hp,left,gain){
+ const n=v=>v.toLocaleString('en-US'),sec=Math.ceil(left);
+ const cells=gain?[['過關','1,000'],['體力 '+hp,'+'+n(hp*10)],['剩 '+sec+' 秒','+'+n(sec*10)],['強度 '+levels[level],'×'+stageFactor[level]]]:[];
+ $('tally').innerHTML=(gain?'<dl>'+cells.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'')+
+  '<p><span>第 '+(t.stage+1)+' 關<b>'+n(gain)+'</b></span><span>累計總分<b>'+n(t.score)+'</b></span></p>';
+ $('tally').hidden=false
+}
 const trialClock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 const rankNameKey='nightCircuit.rankName';
 let rankLast='';
@@ -1357,7 +1370,7 @@ addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyb
 addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
-function pause(){paused=!paused;$('rankRow').hidden=true;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent=trialRun?'第 '+round+' 關，共 '+trialRun.foes.length+' 關':'第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
+function pause(){paused=!paused;$('rankRow').hidden=$('tally').hidden=true;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent=trialRun?'第 '+round+' 關，共 '+trialRun.foes.length+' 關':'第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
 function home(){showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 async function start(){
  if(net.selecting)return;
@@ -1404,11 +1417,12 @@ function enterFight(all){
 function trialRoundEnd(){
  const t=trialRun,a=actors[0];
  if(win<0){newRound();return}
- t.time+=60-seconds;if(!win)t.score+=stageScore(a.hp,seconds);
+ const gain=win?0:stageScore(a.hp,seconds);
+ t.time+=60-seconds;t.score+=gain;showTally(t,a.hp,seconds,gain);
  $('rankRow').hidden=true;
  screen='done';syncMusic();beep('start');
  $('pause').hidden=false;$('again').disabled=false;
- const enter=touchMode?'':'　Enter',spent=trialClock(t.time)+'　／　'+t.score+' 分';
+ const enter=touchMode?'':'　Enter',spent='總時間 '+trialClock(t.time);
  if(win){
    $('result').textContent='挑戰結束';
    $('detail').textContent='止步第 '+(t.stage+1)+' 關　／　'+names[rival]+'　／　'+spent;
@@ -1416,7 +1430,7 @@ function trialRoundEnd(){
  }
  if(t.stage===t.foes.length-1){
    $('result').textContent='闖關成功';
-   $('detail').textContent='剩餘體力 '+a.hp+'　／　'+spent;
+   $('detail').textContent=spent;
    $('again').textContent='再闖一次'+enter;t.over=true;void saveRecord(t);return
  }
  const before=a.hp;
@@ -4211,7 +4225,7 @@ function physics(){
  if(seconds<=0&&phase==='play'&&!actors.some(f=>f.caught||(f.act?.ember||f.act?.fanRush)&&f.act.lock))end(a.hp===b.hp?-1:a.hp>b.hp?0:1,a.hp===b.hp?'DRAW':'TIME UP')
 }
 
-function showResult(){syncMusic();$('rankRow').hidden=true;$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
+function showResult(){syncMusic();$('rankRow').hidden=$('tally').hidden=true;$('pause').hidden=false;$('result').textContent=matchName(actors[win])+' 勝利';$('detail').textContent=wins.join('　：　 ')+'　／　三戰兩勝';$('again').textContent=touchMode?'再戰一場':'再戰一場　Enter';beep('start')}
 
 
 const fill=(col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};

@@ -1,6 +1,6 @@
 # Cuts the pose sheets into one atlas for 小九, evens out size and trouser tone, measures hurtboxes, and makes the second colour.
 import cv2,numpy as np,json
-OUT='/home/claude/heroes/';K=1.5;U=.02735          # atlas pixels per unit; sheet pixels per unit = blindfold length * U
+OUT='../';K=1.5;U=.02735          # atlas pixels per unit; sheet pixels per unit = blindfold length * U
 # name: sheet, figure, blindfold length, x of the body centre, y of the ground (None = lowest pixel)
 T=dict(idle=(1,1,72.5,258,0),step=(1,2,72.5,757,0),step2=(1,3,72.5,1228,0),crouch=(1,4,73,246,0),tuck=(1,5,71,756,0),guard=(1,6,71,1278,0),
  lowGuard=(2,1,76,238,0),windup=(2,2,77,752,0),charge=(2,3,77,1270,0),turn=(2,4,69,276,0),hurt=(2,5,68,752,0),win=(2,6,62,1268,0),
@@ -11,6 +11,10 @@ T=dict(idle=(1,1,72.5,258,0),step=(1,2,72.5,757,0),step2=(1,3,72.5,1228,0),crouc
  elbow=(7,1,71,262,0),rise=(7,2,67,742,0),flyKnee=(7,3,70,1222,505),clinch=(7,4,68,262,0),hop=(7,5,68,742,975),run=(7,6,73,1212,0),
  ready=(8,1,65,250,0),low=(8,2,63,738,0),hook=(8,3,63,1252,0),upper=(8,4,63,292,0),knee=(8,5,63,706,0),taunt=(8,6,62,1216,0),
  leap=(9,1,61,310,0),push=(9,2,61,728,0),drop=(9,3,61,1215,0),flat=(9,4,61,235,880),heel=(9,5,61,742,0),flip=(9,6,61,1195,0))
+# Being hit: single cut-outs (hit/*.png). name: file, pixels per sheet pixel, centre x (share of the width), centre y (share of the height; None = stands on its lowest pixel), units added below
+HU=1.88
+HIT=dict(hitHead=('j1a1',1.0271,.45,None,0),hitBelly=('j1a2',1.0271,.42,None,0),swept=('j1a3',1.0271,.42,.52,0),hitLow=('j1b1',.9782,.48,None,0),hitShoulder=('j1b2',.9782,.47,None,0),pinned=('j1b3',.9782,.40,None,30),
+ launched=('j2a1',.9439,.56,.38,0),blown=('j2a2',.9439,.36,.5,0),falling=('j2a3',.9439,.42,.6,0),impact=('j2b1',.7962,.42,None,0),prone=('j2b2',.7962,.5,None,0),rising=('j2b3',.7962,.44,None,0))
 sheets={}
 for s in range(1,10):
     im=cv2.imread(f'src/s{s}.png',cv2.IMREAD_UNCHANGED);a=im[...,3];n,lab,st,_=cv2.connectedComponentsWithStats((a>60).astype('uint8'),connectivity=8)
@@ -30,12 +34,19 @@ def cut(name):
     rgb=(pm[...,:3]/np.maximum(al,1e-3)[...,None]).clip(0,255);r=np.dstack([rgb,al*255]).astype('uint8')
     ys,xs=np.where(r[...,3]>8);l,t,rr,b=xs.min(),ys.min(),xs.max()+1,ys.max()+1
     oy=((ay-y0)*f if ay else b);return r[t:b,l:rr],((ax-x0)*f-l,oy-t)
+def cutHit(name):
+    f,q,cx,cy,low=HIT[name];c=cv2.imread(f'hit/{f}.png',cv2.IMREAD_UNCHANGED);a=c[...,3];hsv=cv2.cvtColor(c[...,:3],cv2.COLOR_BGR2HSV);v=hsv[...,2];neutral=(hsv[...,1]<75)
+    med=float(np.median(v[(a>200)&neutral&(v<95)]));g=min(1.0,40/med);lut=np.array([i*(g+(1-g)*np.clip((i-70)/60,0,1)) for i in range(256)]).clip(0,255).astype('uint8');c[...,:3]=np.where(neutral[...,None],cv2.LUT(c[...,:3],lut),c[...,:3])
+    solid=(a>235).astype('float32');col=c[...,:3].astype('float32');num=cv2.GaussianBlur(col*solid[...,None],(0,0),2.2);den=cv2.GaussianBlur(solid,(0,0),2.2)[...,None];c[...,:3]=np.where((a<=235)[...,None]&(den>.01),num/np.maximum(den,.01),col).clip(0,255).astype('uint8')
+    f=K/(q*HU);W,H=round(c.shape[1]*f),round(c.shape[0]*f);A=a.astype('float32')/255;pm=cv2.resize(np.dstack([c[...,:3].astype('float32')*A[...,None],A]),(W,H),interpolation=cv2.INTER_AREA);al=pm[...,3];rgb=(pm[...,:3]/np.maximum(al,1e-3)[...,None]).clip(0,255);sh=cv2.addWeighted(rgb,1.35,cv2.GaussianBlur(rgb,(0,0),1.1),-.35,0).clip(0,255)
+    r=np.dstack([sh,al*255]).astype('uint8');ys,xs=np.where(r[...,3]>8);l,t,rr,b=xs.min(),ys.min(),xs.max()+1,ys.max()+1;r=r[t:b,l:rr];h,w=r.shape[:2]
+    return r,(w*cx,h*cy if cy else h+low*K)
 def hurt(im,o):
     al=im[...,3]>120;ys=np.where(al.any(1))[0];t,b=ys[0],ys[-1];h=b-t;out=[];bands=[(0,.2),(.2,.55),(.55,1)] if h>330 else [(0,.42),(.42,1)] if h>200 else [(0,1)]
     for p,q in bands:
         c=al[int(t+h*p):int(t+h*q)+1].sum(0).cumsum();lo=np.searchsorted(c,c[-1]*.06);hi=np.searchsorted(c,c[-1]*.94);out.append([round((lo-o[0])/K),round((o[1]-(t+h*q))/K),round((hi-o[0])/K),round((o[1]-(t+h*p))/K)])
     return out
-P={n:cut(n) for n in T};names=list(T);W=2048;x=y=2;row=0;pos={}
+P={n:cut(n) for n in T};P.update({n:cutHit(n) for n in HIT});names=list(T)+list(HIT);W=2048;x=y=2;row=0;pos={}
 for n in sorted(names,key=lambda n:-P[n][0].shape[0]):
     h,w=P[n][0].shape[:2]
     if x+w+3>W:x=2;y+=row+3;row=0
@@ -60,7 +71,7 @@ for f in (1,2):
     im=np.maximum(im.astype('int16')-5,0).astype('float32')*np.tile(e,(2,3))[...,None];cv2.imwrite(OUT+f'assets/fx-{f}.webp',im.clip(0,255).astype('uint8'),[cv2.IMWRITE_WEBP_QUALITY,86])
 print(W,H,{n:(round(P[n][0].shape[0]/K),F[i]['hurt'][-1][2],round((P[n][0].shape[1]-P[n][1][0])/K)) for i,n in enumerate(names)})
 # review sheet on a dark ground, second colour below
-C=np.full((420*5,300*10,3),(58,44,38),'uint8')
+C=np.full((420*6,300*10,3),(58,44,38),'uint8')
 for i,n in enumerate(names):
     for im,dy in ((P[n][0],0),):
         h,w=im.shape[:2];f=.62;r=cv2.resize(im,None,fx=f,fy=f,interpolation=cv2.INTER_AREA);cx,cy=i%10*300+130,i//10*420+350;X=int(cx-P[n][1][0]*f);Y=int(cy-P[n][1][1]*f);h,w=r.shape[:2]

@@ -188,7 +188,7 @@ export class Brain {
     if (P.hunt && f.status.hunt && !busy && can('Qf') && !lying && gap > 200 && this.rnd() < P.hunt * 0.03) return this.go(sim, this.rnd() < 0.65 ? 'Qf' : 'Qb');
     if (P.hunt && !busy && f.reload > 20 && can('Qb') && f.energy >= 1.5 && gap < 420 && this.rnd() < 0.08) return this.go(sim, 'Qb');
     // A bolt that is guarded still holds them where they are. It is let go whenever nothing bad can come of it.
-    if (P.shoot && !busy && !lying && gap > 290 && gap < 680 && this.rnd() < P.shoot) { const r = this.rnd(), k = !f.reload && gap < 640 && r < 0.85 ? 'D' : gap > 480 ? '236P' : ''; if (k && this.worst(sim, k, false, 40) > -30) return this.go(sim, k); }
+    if (P.shoot && !busy && !lying && gap > 270 && gap < 680 && this.rnd() < P.shoot) { const r = this.rnd(), k = !f.reload && gap < 430 && r < 0.85 ? 'D' : gap > 430 && r < 0.3 ? '236P' : ''; if (k && this.worst(sim, k, false, 40) > -30) return this.go(sim, k); }
     // Too close for a hunter: out backwards, or through them when the wall is near.
     if (P.keep && !busy && !lying && gap < 330 && (t.energy < 2 || t.relock.R) && this.rnd() < P.keep) { const wall = toward > 0 ? f.x < 330 : f.x > right() - 330, k = wall ? (can('Qf') && f.energy >= 1 ? 'Qf' : 'roll') : gap > 200 || !can('Qb') ? 'back' : 'Qb'; if (can(k === 'back' ? 'roll' : k) && this.worst(sim, k, false, 40) > -30 && this.after(sim, k, 40) > -30) return this.go(sim, k); }
     // ---- nothing yet: stand where the other one cannot reach and I nearly can

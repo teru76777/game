@@ -134,10 +134,12 @@ function demo() { if (mode !== 'practice') return; paused = false; label(); coac
 
 // ---- the book: one page over anything, and the fight waits while it is read ----
 function fill() {
-  $('page').replaceChildren(...[['基本', ours().book.BASICS], [ours().line, ours().book.BOOK]].map(([title, list]) => {
-    const box = make('section'), dl = make('dl'); box.append(make('h3', title), dl);
-    for (const [n, k, pad, cost] of list) { if (touching() && pad.join() === n) continue; const r = make('div'), dd = make('dd'); dd.append(...(touching() ? pads(pad) : k).map(s => make('kbd', s))); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); dl.append(r); }
-    return box;
+  // Left and right as they stand on the street: the moves in rows, the things everybody can do packed underneath.
+  const keysOf = (k, pad) => (touching() ? pads(pad) : k).map(s => make('kbd', s)), row = ([n, k, pad, cost]) => { const r = make('div'), dd = make('dd'); dd.append(...keysOf(k, pad)); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); return r; };
+  $('page').replaceChildren(...sim.f.map(f => {
+    const h = HEROES.find(o => o.kit === sim.def(f)) || HEROES[0], box = make('section'), head = make('h3', h.name), dl = make('dl'), low = make('dl'); low.className = 'base';
+    head.append(make('b', h.line.replace('的招式', '')), make('small', mode === 'menu' ? ['左邊', '右邊'][f.i] : ['左邊', '右邊'][f.i] + '　' + name(f.i))); dl.append(...h.book.BOOK.map(row)); low.append(...h.book.BASICS.filter(([n, , pad]) => !(touching() && pad.join() === n)).map(row));
+    box.className = f.i ? 'red' : 'blue'; box.append(head, dl, low); return box;
   })); $('page').scrollTop = 0;
 }
 let wasPaused = false;
@@ -146,11 +148,12 @@ function read(on = $('pages').hidden) { if (on === !$('pages').hidden || mode ==
 // ---- keys ----
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('pages').hidden) { if (['Escape', 'Tab', 'KeyM'].includes(e.code) && !(e.code === 'Tab' && mode === 'menu')) { e.preventDefault(); read(false); } return; }
+  if (!$('pages').hidden) { if (['Escape', 'Tab', 'KeyM'].includes(e.code)) { e.preventDefault(); read(false); } return; }
   if (e.target.id === 'pin') { if (e.code === 'Enter') $('join').click(); else if (e.code === 'Escape') menu(); return; }
   const fight = mode !== 'menu' && $('over').hidden, k = KEY[e.code];
   if (k && fight && e.target.tagName !== 'SELECT') { e.preventDefault(); if (!e.repeat) { held.add(k); taps.add(k); if (coach.demo && mode === 'practice') coach.demo = null; } wake(); return; }
   if (e.repeat) return;
+  if (e.code === 'Tab' && mode === 'menu' && $('lobby').hidden && !e.shiftKey) { e.preventDefault(); read(true); return; }
   const hot = fight && { Tab: () => read(true), KeyT: () => $('place').click(), KeyP: () => { pause(); focus(); }, Escape: leave, KeyN: () => mode === 'practice' && shut(), Enter: () => mode === 'practice' && !['BUTTON', 'SELECT'].includes(e.target.tagName) && demo() }[e.code];
   if (hot) { if (e.code !== 'Enter' || mode === 'practice' && !['BUTTON', 'SELECT'].includes(e.target.tagName)) e.preventDefault(); hot(); } else if (e.code === 'Escape' && !$('lobby').hidden) { quitNet(); menu(); } else if (e.code === 'Escape' && !$('over').hidden) menu();
 });
@@ -178,7 +181,7 @@ document.querySelectorAll('[data-smart]').forEach(b => {
   b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; wake(); b.classList.add('on'); if (mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], n = me(true), what = b.dataset.smart; ks = [...(what === 'roll' ? 'DF' : what === 'attack' ? attack(sim, f) : what === 'skill' ? skill(sim, f, n) : big(sim, f, n))]; ks.forEach(k => { if (k !== 'd') held.add(k); taps.add(k); }); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault();
 });
-function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('layout').hidden = false; setKeys(simple); for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); words(); }
+function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('layout').hidden = false; setKeys(simple); for (const id of ['pause', 'open', 'leave', 'book', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); words(); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
 // A phone only lets sound start when a finger is lifted, and takes it away again after a call or a trip to another app.
 for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => { if (mode !== 'menu') wake(); }, { capture: true, passive: true });

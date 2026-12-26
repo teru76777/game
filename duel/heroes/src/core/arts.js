@@ -4,6 +4,7 @@
 //   back: carries you away again from the moment it strikes until the feet are down
 //   nextK: the same for a kick   chase: pressing up after it hit jumps after the target
 //   hitRecovery: the shorter rest after it connected, which is what makes a follow-up possible
+//   quick: once it connects it is over after hitRecovery, however early that was, so the follow-up is the same from every distance
 //   fling / flingTime / lift: knocks the target away   next: another press continues   auto: continues by itself
 import { secs } from './const.js';
 import { touchAny } from './boxes.js';
@@ -21,7 +22,8 @@ export const art = {
     const d = sim.def(f).arts[a.m], t = sim.foe(f), s = secs(d.startup), e = s + secs(d.active);
     if (a.falling) { if (f.y <= 0 && !--a.falling) sim.end(f); return; }
     if (d.to) f.y += (d.to - f.y) / Math.max(1, s + 1 - a.t);
-    if (d.step && a.t < e) {
+    if (d.quick && a.hit && a.t >= a.at + secs(d.hitRecovery)) { sim.end(f); return; }
+    if (d.step && a.t < (d.quick && a.hit ? a.at + secs(d.hitRecovery) : e)) {
       const ahead = (t.x - f.x) * f.face;
       let go = d.step / e; if (ahead > 0 && !t.down && t.y - f.y < 200) go = Math.min(go, Math.max(0, ahead - 92));
       sim.dash(f, f.face * go);

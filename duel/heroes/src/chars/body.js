@@ -7,6 +7,8 @@ const SET = {
   F2: ['turn', 'heel', 'heel'], D2: ['tuck', 'drop', 'drop'],     // the second one of a string in the air
   F: { stand: ['knee', 'front', 'knee'], low: ['crouch', 'sweep', 'crouch'], air: ['tuck', 'airKick', 'airKick'] },
 };
+// Pictures of being hit. Those in the air are held by their middle, so `lift` is the height of the middle; the others stand on the ground.
+const soft = x => x * x * (3 - 2 * x), TURNS = ['hitHead', 'hitBelly', 'hitShoulder', 'hitBelly'];
 export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, show, hold, feet = {}, feet2 = {} }) {
   const cache = {}, p = (name, extra) => ({ ...look[name], ...extra, k: name }), base = name => look[name].tilt || 0;
   return {
@@ -15,6 +17,32 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, s
     hurt: q => frames[q.box ?? q.n].hurt,
     // Where a standing body begins at a given height. Ranges are quoted against this.
     front: (lo, hi) => cache[lo + '-' + hi] ||= Math.max(...frames[look.idle.n].hurt.filter(b => b[1] < hi && b[3] > lo).map(b => b[2])),
+    // What a blow does to the body, by where it landed and how it sends them off. Only for the eye: what can be hit stays as pose() says.
+    react(f, sim, q) {
+      if (!look.hitHead) return q;
+      const by = sim.foe(f).act; if (by?.k === 'grab' && by.caught) return q;
+      const s = f.sore || { at: 160, hard: 8 }, fl = f.flinch / 10, hard = Math.min(1.4, (s.hard || 0) / 11), mid = (name, h, tilt = 0, more) => p(name, { lift: h, tilt, pivot: 1, ...more });
+      if (f.down) return f.hp > 0 && f.down < secs(0.32) ? f.down > secs(0.17) ? p('getup') : p('rising', { sy: 1.02 }) : p(s.spike ? 'prone' : 'down');
+      if (f.status.pin) return p('pinned', { tilt: 0.04 * Math.sin(f.status.pin.t * 0.2) - 0.1 * fl, pivot: 190 });
+      if (f.knock) {
+        const k = f.knock, u = 1 - k.t / k.full, from = k.y0 > 30 ? 88 : 116, h = from + (66 - from) * soft(u);
+        if (u > 0.5 && f.y < 30 && !k.pin) return p(k.spike ? 'prone' : 'impact', { lift: k.spike ? 0 : 4 * (1 - u), tilt: k.spike ? 0 : 0.16 * (1 - u) });      // the back meets the street first
+        if (k.spike) return mid('falling', h, 0.2 - 0.7 * u);
+        if (k.splat) return p('hitBelly', { tilt: 0.12 + 0.75 * u, lift: 14 * (1 - u) });                                                                  // thrown back off a wall, on the face
+        if (k.v > 430) return mid('blown', h, 0.1 - 0.34 * u, { sx: 1 + 0.05 * fl });
+        if (s.at < 92 && !k.launch && k.y0 <= 30) return mid('swept', h - 14, 0.22 - 0.5 * u);
+        if (u < (k.launch ? 0.56 : 0.44)) return s.at > 172 || k.launch || s.n % 2 ? mid('launched', h, 0.34 - 0.5 * u) : mid('blown', h, 0.3 - 0.5 * u);
+        return mid('falling', h, 0.42 - 0.75 * u);
+      }
+      if (f.bounce) { const u = 1 - f.bounce.t / f.bounce.full; return f.bounce.v ? u < 0.55 ? p('impact', { lift: 4, tilt: 0.12 * (1 - u) }) : p('down') : f.y < 26 ? p(s.spike ? 'prone' : 'impact') : mid(s.spike ? 'swept' : 'launched', 70, -0.2 * u); }
+      if (f.stun || f.flinch && f.y > 0) {
+        if (f.y > 90 || f.y > 0 && !f.held) return mid(s.n % 2 ? 'blown' : 'launched', 100, 0.14 * fl);
+        if (!f.held && f.stun < 7 && !f.flinch) return p('low', { tilt: -0.05 });
+        const shot = s.k === 'bolt' || s.k === 'heavy', name = s.duck ? 'hitLow' : f.held ? TURNS[(by?.k === 'B' ? Math.floor(s.n / 3) : s.n) % 4] : shot && s.at > 120 ? 'hitShoulder' : s.at > 180 ? 'hitHead' : 'hitBelly';
+        return p(name, { lunge: -15 * fl * hard, tilt: (name === 'hitBelly' ? 0.06 : -0.08) * fl * hard, pivot: 12, sy: 1 - 0.04 * fl });
+      }
+      return q;
+    },
     pose(f, sim) {
       const def = sim.def(f), a = f.act;
       // In someone's hands: the picture turns with the throw. Upright it hinges on the feet, lying it turns about the middle.

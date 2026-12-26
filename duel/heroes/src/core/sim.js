@@ -97,7 +97,7 @@ export class Match {
   // Presses are remembered briefly, also through hitstop, and fire at the first legal moment.
   listen(f, n) {
     remember(f, n, this.tick);
-    for (const k of ACTIONS) if (n[k] && !f.prev[k]) f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
+    for (const k of ACTIONS) if (n[k] && !f.prev[k]) if (k !== 'D' && k !== 'F' && !this.def(f).skills[k]) this.emit('deny', { i: f.i, k, why: 'passive' }); else f.want = { k, t: BUFFER, dir: (n.r ? 1 : 0) - (n.l ? 1 : 0), low: !!n.d };
     if (n.d) f.downAt = this.tick;
     if (n.u && !f.prev.u) { f.jump = 8; f.big = this.tick - f.downAt <= 9; f.upAt = this.tick; }        // down then up at once is a high jump
     for (const k of ['D', 'F']) if (n[k] && !f.prev[k]) {
@@ -179,7 +179,8 @@ export class Match {
       if (skill) {
         // Punches and kicks cancel into anything. A motion move that connected can be cut short by spending energy.
         if (!a || (a.soft && (k !== 'roll' || a.t < 8)) || (a.art && a.hit && skill.cost(f, this) + (k === 'Q' ? 1 : 0) > 0)) { if (this.cast(f, k, skill, dir)) return; }
-      } else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', this.skill(f, 'dive'), f.face)) return; }
+      } else if (!this.def(f).normals[k]) f.want = null;      // nothing this one can do
+      else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', this.skill(f, 'dive'), f.face)) return; }
       else if (!a || a.soft && a.hit && (air ? this.airString(f, k) : a.k === 'D' && k === 'F')) {   // a punch that connects may become a kick; in the air they mix, each at most twice
         if (!a && k === 'D' && dir && !air && !low && this.gap(f) <= this.def(f).moves.grab.range && this.grabbable(foe) && this.cast(f, 'grab', common.grab, dir)) return;
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
@@ -332,7 +333,7 @@ export class Match {
     if (h.normal) this.gain(f, RULES.energyOnHit);
     f.combo = f.comboT ? f.combo + 1 : 1; f.comboDmg = (f.combo > 1 ? f.comboDmg : 0) + dmg + soak; f.comboT = secs(1.1);
     const lying = t.down && !h.knock;           // only lock-on attacks get here; they hurt but do not lift
-    t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.skid = 0; t.flinch = 10; t.sore = { at: h.y === undefined ? 160 : h.y - t.y, hard: (h.freeze || 0) + (counter ? 5 : 0) };
+    const duck = t.crouch && t.y <= 0 ? 1 : 0; t.want = null; t.crouch = false; t.act = null; t.knock = null; t.bounce = null; t.block = 0; t.run = 0; t.skid = 0; t.flinch = 10; t.sore = { at: h.y === undefined ? 160 : h.y - t.y, hard: (h.freeze || 0) + (counter ? 5 : 0), k: h.kind, duck, spike: h.knock?.spike ? 1 : 0, n: f.chain };
     t.stun = lying ? 0 : secs((h.stun || 0) * worn * (counter ? RULES.counter : 1));
     let k = h.knock;
     // So does a motion move that already landed once in it: one key held and mashed is not a combo.

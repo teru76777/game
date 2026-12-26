@@ -7,7 +7,8 @@ import { matter, makeMatter } from './matter.js';
 import { spot, makeSweep, ringFire, footFire, spinFire, caption } from './fire.js';
 import { opening, behind, actor, front, title, large, SNAP, IGNITE } from './opening.js';
 import { Surge } from './surge.js';
-import { isHunter, heard, hitLook, shot, rings, under, over, seen, pinned, night, storm, nightBehind, nightActor, nightFront, magazine, particle } from './hunter.js';
+import { isHunter, heard, hitLook, shot, rings, under, over, seen, pinned, storm, magazine, particle } from './hunter.js';
+import { cardsBehind, cardsActor, cardsFront, late, bubble } from './cards.js';
 export const W = 1280, H = 720, GY = 622;
 const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', B: '#ffe066', B2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0', bolt: '#d9d2ff', heavy: '#b9a2ff' };
 export const skillColor = SKILL;
@@ -28,7 +29,7 @@ export class View {
   }
   async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2', 'fx-3', 'van-fx'].map(k => get(k, 'assets/' + k + '.webp')));
+    await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2', 'fx-3', 'van-fx', 'cards'].map(k => get(k, 'assets/' + k + '.webp')));
     makeMatter(); makeSweep(this.img['fx-3']); this.cell = {};
     const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
     for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
@@ -86,7 +87,7 @@ export class View {
         case 'slam': play('slam'); if (e.q >= 1) { play('wall'); this.punch(e.x, 20, 0.05); this.hush = { t: this.t, k: 0.4 }; } this.kick(9 + 12 * (e.q || 0)); this.add({ k: 'slam', x: e.x, r: e.r, life: 0.6 }); for (let i = 0; i < 16; i++) this.add({ k: 'rock', x: e.x + spread(e.r * 1.9), y: 2, vx: spread(260), vy: 180 + rnd(430), s: 2 + rnd(5), life: 0.5 + rnd(0.35) }); break;
         case 'fizzle': this.add({ k: 'ring', x: e.x, y: e.y, r: 60, col: SKILL.Q, life: 0.22 }); break;
         case 'shieldBreak': this.add({ k: 'ring', x: f.x, y: f.y + 140, r: 190, col: SKILL.W, life: 0.3 }); break;
-        case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === this.me) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛' }[e.why] || '' }; break;
+        case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === this.me) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛', passive: '這是被動，打中三下會自己發動' }[e.why] || '' }; break;
         case 'hit': this.onHit(sim, e); break;
         // Slammed into the edge of the stage.
         case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); { const n = isHunter(sim, sim.foe(f)); this.glow(n ? 'blastV' : 'blast', e.x - e.dir * 30, e.y, n ? 420 : 540, 0.4, { dir: -e.dir, back: 1, alpha: 0.62 }); this.burst(n ? 'heavyV' : 'heavy', e.x - e.dir * 24, e.y, n ? 270 : 380, 0.3, { rot: rnd(TAU) }); } this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
@@ -106,7 +107,8 @@ export class View {
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
     const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, B: 1.1, B2: 2.6, S: 1.1, V: 1.6, G: 1.2 }[e.kind] || 1, col = isHunter(sim, sim.f[e.i]) ? '#b9a5ff' : SKILL[e.kind];
-    play({ A: 'F', B: 'S', B2: 'R', A2: 'inferno', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: 2 + e.freeze * 0.8, B2: 24, S: 8, V: 13, G: 16, bolt: 2.5, heavy: 9 }[e.kind] || 3); const his = isHunter(sim, sim.f[e.i]);
+    const his = isHunter(sim, sim.f[e.i]), rapid = his && e.kind === 'B';                                 // thirty in two seconds: each is small
+    if (!rapid || e.combo % 2) play(rapid ? 'bolt' : { A: 'F', B: 'S', B2: 'R', A2: 'inferno', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.soft = rapid; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: rapid ? 1.5 : 2 + e.freeze * 0.8, B2: 24, S: 8, V: 13, G: 16, bolt: 2.5, heavy: 9 }[e.kind] || 3);
     if (e.freeze >= 16) duck(0.25);
     if (!sim.opt.training && sim.phase === 'play' && sim.f[e.t].hp < sim.def(sim.f[e.t]).stats.hp * 0.25) hurry(true);
     if (e.freeze >= 11) this.punch(e.x, e.y, e.freeze >= 16 ? 0.08 : 0.04, e.dir * (e.freeze >= 16 ? 0.012 : 0));
@@ -138,8 +140,8 @@ export class View {
     const ease = 1 - Math.exp(-dt * 7);
     if (!sim.f.some(f => f.act?.k === 'B' && isHunter(sim, f) && !['rush', 'rest'].includes(f.act.step))) this.cam.z += (wantZ - z0) * ease;
     const show = sim.f.findIndex(f => f.act?.k === 'B' && f.act.step !== 'rush' && f.act.step !== 'rest'), blur = show >= 0 && (sim.f[show].act.beat < 12 || sim.f[show].act.step !== 'dance');
-    const prey = show >= 0 && isHunter(sim, sim.f[show]) ? 1 - show : -1, alone = prey >= 0 && ['dark', 'behind'].includes(sim.f[show].act.step); if (prey >= 0) this.cam.z += ((alone ? 1.22 : clamp(W / (far + 430), 0.9, 1.22)) - this.cam.z) * ease;      // in his night the eye stays on the prey; at the end both are in the picture
-    const half = (W / 2) / this.cam.z, mid = alone ? pos[prey].x : prey >= 0 ? (pos[0].x + pos[1].x) / 2 : (blur ? pos[1 - show].x : (pos[0].x + pos[1].x) / 2) + side / 2 / this.cam.z;
+    const prey = show >= 0 && isHunter(sim, sim.f[show]) ? 1 - show : -1, him = prey >= 0; if (him) this.cam.z += (clamp(W / (far + 400), 0.9, 1.22) - this.cam.z) * ease;      // he stands and shoots: both stay in the picture
+    const half = (W / 2) / this.cam.z, mid = him ? (pos[0].x + pos[1].x) / 2 : (blur ? pos[1 - show].x : (pos[0].x + pos[1].x) / 2) + side / 2 / this.cam.z;
     const lim = STAGE.width + 110 + side / this.cam.z, lo = half - 110, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
     this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + (show >= 0 ? 150 : 80), 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
@@ -147,7 +149,8 @@ export class View {
     this.shake *= Math.exp(-dt * 11);
     // The opening of the big super is played on the stage, without touching the camera.
     const o = opening(sim), cast = o && sim.def(o.f).model.show;
-    if (cast) { const n = o.u >= IGNITE ? 2 : o.u >= SNAP ? 1 : 0; if (n > this.act1 && dt) { play(n > 1 ? 'ignite' : 'stance'); this.kick(n > 1 ? 7 : 17); if (n === 1) { this.strike(o.f); this.dust(o.f.x, 10); this.glow('dust', o.f.x, 0, 620, 0.6, { alpha: 0.6, grow: 0.5 }); } } this.act1 = Math.max(n, dt ? this.act1 : 0); }
+    if (!cast) this.cardT = -1;
+    if (cast && cast.style !== 'cards') { const n = o.u >= IGNITE ? 2 : o.u >= SNAP ? 1 : 0; if (n > this.act1 && dt) { play(n > 1 ? 'ignite' : 'stance'); this.kick(n > 1 ? 7 : 17); if (n === 1) { this.strike(o.f); this.dust(o.f.x, 10); this.glow('dust', o.f.x, 0, 620, 0.6, { alpha: 0.6, grow: 0.5 }); } } this.act1 = Math.max(n, dt ? this.act1 : 0); }
     c.setTransform(this.k, 0, 0, this.k, 0, 0); c.fillStyle = '#080a14'; c.fillRect(0, 0, W, H);
     c.save(); if (this.shake > 0.3) c.translate(spread(this.shake * 1.6), spread(this.shake));
     const p = this.zap, near = p ? 1 + p.k * Math.max(0, 1 - (this.t - p.t) / 0.22) : 1; if (near > 1.001) { const X = this.sx(p.x), Y = this.sy(p.y); c.translate(X, Y); c.scale(near, near); if (p.a) c.rotate(p.a * Math.max(0, 1 - (this.t - p.t) / 0.22)); c.translate(-X, -Y); }
@@ -155,25 +158,25 @@ export class View {
     const busy = sim.f.some(f => 'AB'.includes(f.act?.k ?? '-') && f.act.step !== 'rest'), grand = !o && sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rest'); this.deep = (this.deep ?? 0.72) + ((o ? 0.46 : sim.f.some(f => f.act?.k === 'B') ? 0.72 : 0.42) - (this.deep ?? 0.72)) * (1 - Math.exp(-dt * 9)); this.bars += ((grand ? 1 : 0) - this.bars) * (1 - Math.exp(-dt * 10)); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
     if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${this.deep * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
     const h = this.hush, dark = h ? h.k * Math.max(0, 1 - (this.t - h.t) / 0.3) : 0; if (dark > 0.01) { c.fillStyle = `rgba(5,4,16,${dark})`; c.fillRect(-60, -60, W + 120, H + 120); }
-    night(this, sim, dt); sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], true));
+    sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], true));
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.34 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
     this.effects(dt, true); sim.f.forEach((f, i) => this.trails(sim, f, pos[i], 0.5));
-    if (cast?.style === 'night') { const p = pos[o.f.i]; nightBehind(this, o, p); this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); nightActor(this, sim, o, p, dt); nightFront(this, sim, o, p); }
+    if (cast?.style === 'cards') { const p = pos[o.f.i]; cardsBehind(this, o); this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); cardsActor(this, sim, o, p, dt); cardsFront(this, o, p); }
     else if (cast) { const p = pos[o.f.i]; this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); behind(this, o, cast, p); const S = this.surge[o.f.i], big = large(this, o, cast, p);
       if (big) { S.step(dt, o.u < SNAP ? 0.32 + 0.3 * o.u / SNAP : 1.15, big, p.x, p.y, this.calm); this.zap2(S); S.glow(this, p.x, p.y); S.bolts(this, false); } else this.fighter(sim, o.f, p, dt, o);
       actor(this, o, cast, p); if (big && S.lit > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 * S.lit; c.translate(this.sx(p.x), this.sy(p.y)); big.put(c, this.cam.z); c.restore(); }
       S.bolts(this, true); front(this, o, cast, p); }
     else for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
     for (const s of sim.shots) if (!s.gone) { if (s.kind === 'wave') this.wave(lerp(s.px, s.x, u), s.y, s.dir); else shot(this, s, lerp(s.px, s.x, u), lerp(s.py ?? s.y, s.y, u)); }
-    sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], false)); storm(this, sim, dt, pos);
-    this.effects(dt);
+    sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], false)); storm(this, sim);
+    this.effects(dt); bubble(this, sim, pos);
     if (this.me >= 0) this.hint(sim, pos);
     c.restore();
     if (this.bars > 0.01) { c.fillStyle = '#04050c'; c.fillRect(0, H - 54 * this.bars, W, 54); }
     if (!opt.quiet) this.hud(sim, dt, opt);
     const m2 = this.small; if (m2 && this.t - m2.t < 1.15) caption(c, m2, this.t - m2.t, sim.def(sim.f[m2.i]).name); else this.small = null;
-    if (cast) title(o, c, sim.def(o.f).name, sim.def(o.f).data.B.title, sim.def(o.f).data.B.blows + 2);
+    if (cast) title(cast.style === 'cards' ? late(o, SNAP) : o, c, sim.def(o.f).name, sim.def(o.f).data.B.title, sim.def(o.f).data.B.blows + 2);
   }
   // The moment the charge breaks out: bolts across the wet street both ways, and up past the head.
   strike(f) {
@@ -219,13 +222,12 @@ export class View {
       S.step(dt, 1, null, p.x, p.y, this.calm); S.bolts(this, false); S.bolts(this, true); return;
     }
     this.blink[f.i] = 0; (this.seenAt ||= [])[f.i] = p;
-    let pose = sim.pose(f);
+    let pose = sim.pose(f); pose = sim.def(f).model.react(f, sim, pose);
     if (f.after && !f.act && !f.stun && !f.knock && !f.vx) pose = sim.def(f).model.look(sim.def(f).afterPose[f.after.k]);
     // Under the foot of the big super: bent double on the way down, flattened on the street, jolted when he springs off.
     const top = sim.foe(f).act; if (top?.k === 'B' && (top.step === 'ride')) {
       if (!this.foldAt || this.t - this.foldAt > 2) this.foldAt = this.t; const u = Math.min(1, (this.t - this.foldAt) / 0.09), shake = this.calm ? 0 : 5 * Math.sin(this.t * 95) * (sim.freeze ? 1 : 0.4); pose = sim.def(f).model.look('down', { lift: 34, fold: (92 + shake) * u });
     } else if (this.jolt?.i === f.i && this.t - this.jolt.t < 0.4 && f.down) { const u = (this.t - this.jolt.t) / 0.4; this.foldAt = 0; pose = { ...pose, fold: 64 * (1 - u) ** 2, sy: 0.84 + 0.16 * u }; }
-    if (top?.k === 'B' && top.step === 'dark' && isHunter(sim, sim.foe(f))) { const n = top.t - top.from, k = Math.exp(-n / 5) * (top.n ? 1 : 0), way = sim.foe(f).face; pose = { ...pose, tilt: (pose.tilt || 0) - 0.2 * k * way * f.face + 0.05 * Math.sin(this.t * 2.2) }; }
     const q = this.spring[f.i], w = q && !this.calm ? q.k * Math.max(0, 1 - (this.t - q.t) / q.d) : 0;      // stretches on the way up, gives in the knees on landing
     if (w && !f.knock && !f.down) pose = { ...pose, sy: (pose.sy || 1) * (1 + w), sx: 1 - w * 0.6 };
     if (f.skid && Math.abs(f.skid) === 8 && !sim.freeze) this.dust(p.x + f.face * 40, 2);
@@ -252,7 +254,7 @@ export class View {
     if (!his) spinFire(this, sim, f, p, true);
     const jitter = f.flinch > 4 && sim.freeze ? spread(6 + sim.freeze) : f.act?.k === 'E' && f.act.power ? spread(1 + 4 * sim.def(f).skills.E.power(f.act)) : 0, flash = 1 - (this.t - this.hitAt[f.i]) / 0.06;
     this.sprite(pose, p.x + jitter, p.y, f.face, f.i, vis); if (his) over(this, sim, f, p, pose); if (wild && S.lit > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.42 * S.lit); c.restore(); }
-    if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.6 * flash, 'w');
+    if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, (this.soft ? 0.16 : 0.6) * flash, 'w');
     const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0; 
     if (art?.blast && n === 0 && this.burst22 === f.i) { this.burst22 = -1; this.glow('blast', p.x + f.face * 180, p.y + 175, 380, 0.24, { dir: f.face, rot: -0.35, back: 1, alpha: 0.6 }); play('dash'); }
     if (!his && f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }

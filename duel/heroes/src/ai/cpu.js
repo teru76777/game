@@ -44,8 +44,8 @@ export class Cpu {
     } else if (gap < 690) {
       if (skill && e >= 3 && !f.status.hunt && gap > 400 && r < 0.12) this.tap('R'); else if (t.y > 60 && gap < 330 && this.chance(L.dodge)) this.roll('623P', to);
       else if (f.reload > 8) { if (skill && roll && r < 0.4) this.tap('Q', wall || gap > 520 ? to : -to); else this.start('walk', wall ? to : -to, 14); }
-      else if (r < 0.52 && gap < 640) this.tap('D', 0, 0, this.chance(0.15) ? 1 : 0); else if (r < 0.62 && gap > 300) this.roll('236P', to); else if (r < 0.71 && gap < 590) this.roll('22P', to); else if (r < 0.77 && gap < 460) this.roll('214P', to); else if (r < 0.83 && gap < 470) this.roll('236K', to);
-      else if (r < 0.9) this.start('jump', this.chance(0.5) ? -to : to, 44); else this.start('walk', gap < 380 && !wall ? -to : to, 14);
+      else if (r < 0.52 && gap < 430) this.tap('D', 0, 0, this.chance(0.15) ? 1 : 0); else if (gap > 430 && r < 0.4) this.start('walk', to, 12); else if (r < 0.62 && gap > 300) this.roll('236P', to); else if (r < 0.71 && gap < 540) this.roll('22P', to); else if (r < 0.77 && gap < 460) this.roll('214P', to); else if (r < 0.83 && gap < 470) this.roll('236K', to);
+      else if (r < 0.9) this.start('jump', this.chance(0.5) ? -to : to, 44); else this.start('walk', gap < 320 && !wall ? -to : to, 14);
     } else this.start('walk', to, 16);
   }
   think(sim) {

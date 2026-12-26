@@ -16,9 +16,9 @@ const van = {
   id: 'van',
   acts: ['214K', '236P', 'D', 'F', '22P', '623P', '214P', '236K', 'cF', 'cD', 'E', 'v', 'u', 'B', 'A'], air: ['D', 'F', 'v'],
   need: { E: 1, Q: 0.5, Qf: 0.5, Qb: 0.5, R: 2, A: 2.5, B: 5 }, lock: { Qf: 'Q', Qb: 'Q' },
-  reach: { D: 640, cD: 185, F: 235, cF: 238, throw: 140, toss: 140, '22P': 600, '214P': 620, '236P': 780, '214K': 240, '236K': 500, '623P': 330, E: 380, A: 720, B: 780 },
+  reach: { D: 430, cD: 185, F: 235, cF: 238, throw: 140, toss: 140, '22P': 560, '214P': 520, '236P': 780, '214K': 240, '236K': 500, '623P': 330, E: 380, A: 720, B: 780 },
   replies: ['214K', 'D', 'F', '623P', 'cF', '22P', 'E', '236K', '214P', 'A', '236P'], quick: ['214K:1', 'D:1', '623P:1', 'F:1'],
-  dodge: ['D', 'cD', 'F', '623P', 'Qf', 'Qb', 'cF', 'roll', 'u', 'E', '214K', 'throw', 'back', 'A'], wings: ['v', 'F', 'D'], shots: ['D', '236P', '22P', '214P', '623P'], run: 660,
+  dodge: ['D', 'cD', 'F', '623P', 'Qf', 'Qb', 'cF', 'roll', 'u', 'E', '214K', 'throw', 'back', 'A'], wings: ['v', 'F', 'D'], shots: ['D', '236P', '22P', '214P', '623P'], run: 560,
   routes: ROUTES_VAN, tuned: { ...TUNED, ...TUNED_VAN }, ends: ['u D F D F', 'u D F v'],
 };
 export const style = kit => kit.id === 'van' ? van : lee;

@@ -1,15 +1,12 @@
 // Kit 2, 汎: a hunter who keeps his distance. Close up D is a punch, further off the same key is the crossbow on his wrist.
 // Every number is a unit, a second or a point. What he shares with kit 1 (walking, kicks, throws, rolls) comes from the same routines.
 import { hunter } from './hunter.js';
-import { DT, WALL, secs, inside, right } from '../core/const.js';
+import { DT, secs, inside } from '../core/const.js';
 const at = (list, n) => list[Math.min(n, list.length - 1)];
 // The small super: three tumbles past the target, three bolts each. Ticks a tumble takes, and when in it the bolts go off.
 export const PASS = { beat: [36, 31, 27], shots: [0.52, 0.7, 0.88], roll: 0.44, wide: 225, last: 24 };
-// The big one: ticks until the next bolt, and from which side it comes (degrees, 0 = from behind his back, 90 = from above). Slow at first, then a storm.
-export const HUNT = {
-  beat: [30, 26, 23, 19, 16, 14, 11, 9, 8, 7, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, 3], stop: [9, 8, 7, 6, 5, 4, 3, 2, 2, 1],
-  side: [180, 0, 166, 16, 150, 34, 90, 172, 8, 122, 194, 58, 160, 20, 100, 142, 40, 184, 76, 128, -8], hold: 46, fly: 13, turn: 58,
-};
+// The big one: ticks until the next bolt, and how long the street holds its breath for each. It takes three shots to get going.
+export const STORM = { beat: [9, 7, 6, 5, 4, 4, 3], stop: [6, 4, 3, 2, 2, 1], room: 350, last: 22, laugh: 72, line: '嘿嘿，又C了小偉一把' };
 // A bolt leaves the wrist. `up` is the angle: 0 straight ahead, 1 = 45 degrees.
 const loose = (f, sim, kind, o = {}) => {
   const [hx, hy] = o.from || [92, 196]; sim.shoot(f, { kind, dir: f.face, x: f.x + f.face * hx, y: f.y + hy, px: f.x + f.face * hx, py: f.y + hy, speed: o.speed, vy: (o.up || 0) * o.speed, left: o.range, size: o.size || [64, 12], hard: f.status.hunt ? van.data.R.power : 1, ...o.more });
@@ -39,22 +36,22 @@ export const van = {
   // Only the kicks are ordinary motion moves; the punches of the same motions are shots, see skills.
   arts: {
     '214K': { label: '後空翻踢', range: 195, step: 40, damage: 50, heft: 2, startup: 0.14, active: 0.12, recovery: 0.2, hitRecovery: 0.04, rise: 170, takeoff: 0.09, airtime: 0.52, back: 250, block: 0.26, chip: 0.2, push: 30, freeze: 13, fling: 40, flingTime: 1.35, lift: 300, level: 'mid', height: [70, 330], look: ['tuck', 'flipKick'], trail: [92, 250, 380, -0.9], chase: true },
-    '236K': { label: '滑鏟', range: 215, step: 330, damage: 50, heft: 2, startup: 0.12, active: 0.24, recovery: 0.3, hitRecovery: 0.16, block: 0.24, chip: 0.2, push: 30, freeze: 11, fling: 120, flingTime: 0.46, lift: 70, level: 'low', height: [0, 70], look: ['crouch', 'slide'], trail: [150, 26, 300, 1.35] },
+    '236K': { label: '滑鏟', quick: true, range: 215, step: 330, damage: 50, heft: 2, startup: 0.12, active: 0.24, recovery: 0.3, hitRecovery: 0.16, block: 0.24, chip: 0.2, push: 30, freeze: 11, fling: 120, flingTime: 0.46, lift: 70, level: 'low', height: [0, 70], look: ['crouch', 'slide'], trail: [150, 26, 300, 1.35] },
   },
   easy: { '': '236P', f: '236K', b: '214P', d: '22P', fd: '623P', bd: '214K' },
   data: {
-    bolt: { label: '弩箭 D', startup: 0.1, recovery: 0.2, every: 0.36, damage: 22, speed: 1380, range: 620, stun: 0.3, block: 0.14, chip: 0.2, push: 14, freeze: 4, level: 'mid', mag: 3, reload: 0.7 },
-    dive: { label: '空中斜射', startup: 0.1, recovery: 0.12, damage: 48, speed: 1500, range: 640, stun: 0.42, block: 0.24, chip: 0.2, push: 16, freeze: 9, level: 'mid' },
+    bolt: { label: '弩箭 D', startup: 0.1, recovery: 0.2, every: 0.36, damage: 22, speed: 1380, range: 270, stun: 0.3, block: 0.14, chip: 0.2, push: 14, freeze: 4, level: 'mid', mag: 3, reload: 0.7 },
+    dive: { label: '空中斜射', startup: 0.1, recovery: 0.12, damage: 48, speed: 1500, range: 400, stun: 0.42, block: 0.24, chip: 0.2, push: 16, freeze: 9, level: 'mid' },
     '236P': { label: '重弩', startup: 0.32, recovery: 0.36, damage: 78, speed: 1500, range: 860, stun: 0.55, block: 0.32, chip: 0.25, push: 46, freeze: 13, level: 'mid' },
     '623P': { label: '對空仰射', startup: 0.1, recovery: 0.36, damage: 78, speed: 900, range: 420, block: 0.24, chip: 0.2, push: 30, freeze: 13, level: 'mid', up: 1.05 },
-    '214P': { label: '退射三連', startup: 0.12, recovery: 0.38, step: 85, damage: 26, speed: 1650, range: 640, stun: 0.52, block: 0.2, chip: 0.2, push: 10, freeze: 5, level: 'mid' },
-    '22P': { label: '貼地箭', startup: 0.16, recovery: 0.36, damage: 45, speed: 1350, range: 600, block: 0.22, chip: 0.2, push: 24, freeze: 9, level: 'low' },
+    '214P': { label: '退射三連', startup: 0.12, recovery: 0.38, step: 85, damage: 26, speed: 1650, range: 400, stun: 0.52, block: 0.2, chip: 0.2, push: 10, freeze: 5, level: 'mid' },
+    '22P': { label: '貼地箭', startup: 0.16, recovery: 0.36, damage: 45, speed: 1350, range: 440, block: 0.22, chip: 0.2, push: 24, freeze: 9, level: 'low' },
     Q: { label: 'Q 翻滾', cost: 0.5, range: 250, seconds: 0.24, safe: 0.15, relock: 0.7, sharp: 1.6, sharpTime: 3, hide: 0.8 },
     W: { label: '三環 被動', rings: 3, seconds: 3, share: 0.06 },
     E: { label: 'E 推開', cost: 1, range: 380, relock: 2.5, startup: 0.2, recovery: 0.3, damage: 60, distance: 430, seconds: 0.4, pin: 1.2, block: 0.35, guardPush: 1750 },
     R: { label: 'R 狩獵時間', cost: 2, seconds: 8, startup: 0.34, power: 1.3, pace: 1.25 },
     A: { label: '必殺 ↓↘→↓↘→', title: '九哥看我', cost: 2.5, range: 700, speed: 2600, startup: 0.12, damage: 30, chip: 0.6, blows: 9, blowDamage: 10, ringDamage: 16, lastDamage: 72, distance: 470, seconds: 0.7, lift: 170, recovery: 0.45 },
-    B: { label: '究極必殺 ↓↘→↓↙←', title: '天黑請閉眼', cost: 5, open: 84, range: 760, speed: 3000, startup: 0.1, damage: 50, chip: 0.4, blows: 21, blowDamage: 9, ringDamage: 14, lastDamage: 180, recovery: 0.5 },
+    B: { label: '究極必殺 ↓↘→↓↙←', title: '又C了一把', cost: 5, open: 160, range: 760, speed: 3000, startup: 0.1, damage: 50, chip: 0.4, blows: 30, blowDamage: 6, ringDamage: 10, lastDamage: 190, recovery: 0.5 },
   },
   // D reaches as far as a fist does; beyond that it is the crossbow. In the air it shoots down at whoever is not right there.
   shift(f, sim, k) {
@@ -71,7 +68,7 @@ export const van = {
   skills: {
     // The ordinary shot. Three to a magazine; once the bolt is away, stepping back, hopping, jumping or tumbling cuts the rest short.
     bolt: {
-      reach: 640, cost: () => 0,
+      reach: 440, cost: () => 0,
       ready: f => f.y > 0 ? 'wait' : f.reload > 0 ? (f.reload < 16 ? 'wait' : 'reload') : '',
       start(f, sim, a) { f.vx = 0; a.low = !!f.in?.d; f.crouch = a.low; f.relock.bolt = secs(van.data.bolt.every); },
       tick(f, sim, a) {
@@ -103,7 +100,7 @@ export const van = {
     },
     // Shoots while giving ground, up to three times: keep pressing D.
     '214P': {
-      reach: 600, cost: () => 0, ready: f => f.y > 0 ? 'wait' : '', start(f, sim, a) { f.vx = 0; a.n = 1; a.from = 0; a.fixed = true; },
+      reach: 520, cost: () => 0, ready: f => f.y > 0 ? 'wait' : '', start(f, sim, a) { f.vx = 0; a.n = 1; a.from = 0; a.fixed = true; },
       tick(f, sim, a) {
         const d = van.data['214P'], s = secs(d.startup), n = a.t - a.from; if (n < s + 3) sim.dash(f, -f.face * d.step / (s + 3) * (a.n > 1 ? 1 : 0.6));
         if (n === s) { const sharp = !!f.status.sharp; delete f.status.sharp; loose(f, sim, 'bolt', { from: [100, 196], speed: d.speed, range: d.range, more: { sharp, trio: a.n } }); a.soft = a.n > 2; }
@@ -113,7 +110,7 @@ export const van = {
     },
     // Along the ground: guard it crouching, or jump.
     '22P': {
-      reach: 580, cost: () => 0, ready: f => f.y > 0 ? 'wait' : '', start(f, sim, a) { f.vx = 0; a.low = true; f.crouch = true; },
+      reach: 560, cost: () => 0, ready: f => f.y > 0 ? 'wait' : '', start(f, sim, a) { f.vx = 0; a.low = true; f.crouch = true; },
       tick(f, sim, a) { const d = van.data['22P'], s = secs(d.startup); f.crouch = true; if (a.t === s) { loose(f, sim, 'low', { from: [96, 34], speed: d.speed, range: d.range, size: [64, 20] }); a.soft = true; } if (a.t >= s + 6) a.loose = true; if (a.t >= s + secs(d.recovery)) sim.end(f); },
     },
     // A quick tumble either way, through whoever is there. Fills the magazine and sharpens the next bolt.
@@ -174,35 +171,31 @@ export const van = {
       },
       next(f, sim, a, t) { const side = Math.sign(f.x - t.x) || -a.dir, to = inside(t.x - side * PASS.wide); Object.assign(a, { step: 'pass', from: a.t, shot: 0, beat: PASS.beat[a.pass], way: f.face, x0: f.x, x1: to, y0: t.y, y1: [26, 52, 80][a.pass] }); sim.emit('dash', { i: f.i, k: 'tumble' }); },
     },
-    // 天黑請閉眼: the lights go out, he is gone, and the bolts come from everywhere. Then he stands right behind them.
+    // 又C了一把: a card, four cards, and then he simply stands there and does not stop shooting.
     B: {
       reach: 780, cost: () => van.data.B.cost, ready: f => f.y > 0 ? 'wait' : '',
       start(f, sim, a) { const d = van.data.B; f.vx = 0; a.fixed = true; a.dir = f.face; a.safe = secs(d.startup) + 4; a.step = 'rush'; a.n = 0; sim.freeze = Math.max(sim.freeze, d.open); sim.emit('super', { i: f.i, big: d.title, count: d.blows + 2 }); },
       tick(f, sim, a) {
         const d = van.data.B, t = sim.foe(f), n = a.t - a.from;
-        if (a.step === 'rest') { a.gone = false; if (f.y <= 0 && a.t >= a.until) sim.end(f); return; }
+        if (a.step === 'rest') { if (a.won && a.t === a.won + 14) sim.emit('line', { i: f.i, s: STORM.line }); if (a.t >= a.until) sim.end(f); return; }
         if (a.step === 'rush') {
           if (sim.phase !== 'play') { a.fixed = false; a.step = 'rest'; a.until = a.t + 10; return; }
-          if (a.t === secs(d.startup)) loose(f, sim, 'nailB', { from: [104, 196], speed: d.speed, range: d.range, size: [120, 120] });
+          if (a.t === secs(d.startup)) loose(f, sim, 'nailB', { from: [120, 150], speed: d.speed, range: d.range, size: [120, 150] });
           if (a.t > secs(d.startup) && !sim.shots.some(s => s.i === f.i && s.kind === 'nailB' && !s.gone)) { a.fixed = false; a.step = 'rest'; a.until = a.t + secs(d.recovery); } return;
         }
-        t.held = 3; t.knock = t.bounce = null; t.stun = 60; t.vx = t.vy = 0; f.pass = 2;
-        if (a.step === 'dark') {
-          // He is only seen for the slow ones, as he lets go. The body hangs in the middle and jerks with every hit.
-          const beat = at(HUNT.beat, a.n), u = Math.min(1, n / beat), ang = at(HUNT.side, a.n), way = ang > 90 && ang < 270 ? -1 : 1; t.y += (a.high - t.y) * 0.12; t.x = inside(t.x + (a.mid - t.x) * 0.1);
-          a.ang = ang; a.u = u; a.beat = beat; a.gone = beat < 9 || u < 0.34 || u > 0.93; f.x = inside(t.x + way * a.dir * 290); f.y = 0; f.face = Math.sign(t.x - f.x) || f.face;
-          if (n < beat) return; a.n++; a.from = a.t; const ring = a.n % 3 === 0;
-          sim.hit(f, t, { kind: 'B', dmg: d.blowDamage + (ring ? d.ringDamage : 0), scale: a.scale, level: 'none', stun: 1, push: 0, freeze: at(HUNT.stop, a.n - 1) + (ring && a.n < 10 ? 3 : 0), dir: f.face, y: t.y + 150, spare: true }); t.x = inside(t.x + f.face * 16);
-          if (ring) sim.emit('ring', { i: f.i, t: t.i, x: t.x, y: t.y + 140, big: 1 });
-          if (a.n < d.blows) return;
-          // Behind them: on the side with more street in front of them.
-          a.fly = t.x < (WALL + right()) / 2 ? 1 : -1; Object.assign(a, { step: 'behind', from: a.t, gone: true, y0: t.y }); return;
+        // Held upright by the bolts themselves, with some street between the two.
+        const u = Math.min(1, (a.t - a.t0) / 16), e = u * (2 - u); t.held = 3; t.knock = t.bounce = null; t.stun = 60; t.vx = t.vy = 0; t.y = a.y0 * (1 - e); t.x = a.x0 + (a.x1 - a.x0) * e; f.x = a.fx0 + (a.fx1 - a.fx0) * e; f.face = a.dir; t.face = -a.dir;
+        if (a.step === 'storm') {
+          if (n < at(STORM.beat, a.n)) return; a.n++; a.from = a.t; const ring = a.n % 3 === 0, y = t.y + 88 + a.n * 53 % 120;
+          sim.emit('volley', { i: f.i, rapid: a.n, x: f.x, y: 118, tx: t.x, ty: y });
+          sim.hit(f, t, { kind: 'B', dmg: d.blowDamage + (ring ? d.ringDamage : 0), scale: a.scale, level: 'none', stun: 1, push: 0, freeze: at(STORM.stop, a.n - 1), dir: f.face, y, spare: true });
+          if (ring) sim.emit('ring', { i: f.i, t: t.i, x: t.x, y: t.y + 140 });
+          if (a.n >= d.blows) Object.assign(a, { step: 'aim', from: a.t }); return;
         }
-        if (a.step === 'behind') { const u = Math.min(1, n / HUNT.hold); f.x = inside(t.x - a.fly * 104); f.y = 0; f.face = a.fly; t.face = a.fly; t.y = a.y0 * Math.max(0, 1 - u * 3); a.gone = n < 12; if (n < HUNT.hold) return; sim.emit('shoot', { i: f.i, k: 'stake', x: f.x + a.fly * 110, y: 190, up: 0 }); sim.freeze = Math.max(sim.freeze, 8); Object.assign(a, { step: 'fly', from: a.t, x0: t.x, x1: a.fly > 0 ? right() : WALL }); return; }
-        if (a.step === 'fly') { const u = Math.min(1, n / HUNT.fly); t.x = a.x0 + (a.x1 - a.x0) * u; t.y = 60 * u; t.face = -a.fly; if (u < 1) return; sim.freeze = Math.max(sim.freeze, 12); sim.emit('wall', { i: t.i, x: t.x + a.fly * WALL, y: t.y + 140, dir: a.fly, nail: 1 }); Object.assign(a, { step: 'pose', from: a.t }); return; }
-        // Turns his back, pushes the glasses up. Then it goes off.
-        f.face = n < 10 ? a.fly : -a.fly; t.x = a.x1; t.y = 60; t.face = -a.fly; if (n < HUNT.turn) return; t.held = 0;
-        sim.emit('ring', { i: f.i, t: t.i, x: t.x, y: t.y + 140, big: 2 }); sim.hit(f, t, { kind: 'B2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 24, dir: a.fly, y: t.y + 140, knock: { distance: 0, seconds: 0.45, lift: 40 } }); if (t.hp > 0) t.spent = true; a.step = 'rest'; a.fixed = false; a.until = a.t + 24;
+        // One breath, then the big one.
+        if (n < STORM.last) return; t.held = 0; sim.emit('shoot', { i: f.i, k: 'stake', x: f.x + f.face * 125, y: 118, up: 0 });
+        sim.hit(f, t, { kind: 'B2', dmg: d.lastDamage, scale: a.scale, level: 'none', freeze: 24, dir: f.face, y: t.y + 150, knock: { distance: 520, seconds: 0.72, lift: 170 } }); if (t.hp > 0) t.spent = true;
+        a.step = 'rest'; a.fixed = false; a.won = a.t; a.until = a.t + STORM.laugh;
       },
     },
   },
@@ -224,7 +217,7 @@ export const van = {
     const d = van.data[k], a = f.act?.k === k && f.act.step === 'rush' ? f.act : null, r = sim.hit(f, t, { kind: k, dmg: d.damage, chip: d.chip, stun: 1, block: 0.35, push: 0, freeze: k === 'B' ? 22 : 13, dir: s.dir, y: t.y + 170, spare: k === 'B' });
     if (!a) return; if (r !== 'hit') { a.step = 'rest'; a.fixed = false; a.until = a.t + secs(d.recovery); return; }
     f.seen.supers = (f.seen.supers || 0) + 1; Object.assign(a, { scale: f.scale, safe: 1e9, chain: f.chain + 3, last: f.seen.supers > 1 || t.spent, pass: 0, from: a.t, y0: t.y });
-    if (k === 'A') van.skills.A.next(f, sim, a, t); else Object.assign(a, { step: 'dark', gone: true, mid: inside(Math.max(360, Math.min(right() - 300, t.x))), high: 70 });
+    if (k === 'A') van.skills.A.next(f, sim, a, t); else { const x1 = inside(f.x + f.face * Math.max(STORM.room, Math.abs(t.x - f.x))); Object.assign(a, { step: 'storm', t0: a.t, dir: f.face, x0: t.x, x1, y0: t.y, fx0: f.x, fx1: inside(x1 - f.face * Math.max(STORM.room, Math.abs(t.x - f.x))) }); }
   },
   afterPose: { Q: 'low', G: 'slam', bolt: 'aim' },
   // Over backwards, the foot leading; the turn ends as the feet come down.
@@ -250,8 +243,10 @@ export const van = {
       const r = u / PASS.roll, last = a.shot ? (u - PASS.shots[a.shot - 1]) * a.beat : 9; return r < 0.9 ? p('roll', { tilt: Math.sign((a.x1 - a.x0) * (a.way || f.face)) * r / 0.9 * 6.283, lift: 12 * Math.sin(Math.PI * r / 0.9) }) : r < 1 ? p('crouch') : p('kneel', { lunge: -12 * kick(last * 1.6), tilt: -0.05 * kick(last * 1.6) });
     }
     if (a.k === 'B') {
-      const n = a.t - (a.from || 0); if (a.step === 'rush') return p('heavyAim', { lunge: a.t < secs(d.B.startup) ? 6 : -24 * kick(a.t - secs(d.B.startup)) }); if (a.step === 'dark') return p(a.n % 2 ? 'aim' : 'kneel', { lunge: a.u > 0.8 ? -10 : 0 });
-      if (a.step === 'behind') return p('heavyAim', { lunge: 4 * Math.min(1, n / 20) }); if (a.step === 'fly') return p('heavyAim', { lunge: -30 * kick(n / 2), tilt: -0.12 * kick(n / 2) }); if (a.step === 'pose') return n < 8 ? p('low') : p('glasses'); return p('taunt');
+      const n = a.t - (a.from || 0); if (a.step === 'rush') return p('spray', { lunge: a.t < s ? 8 : -20 * kick(a.t - s) }); if (a.step === 'aim') return n < STORM.last - 2 ? p('spray', { lunge: 10 * Math.min(1, n / 12), tilt: 0.03 }) : p('recoil');
+      // The first shots throw him back, then he leans into it and only shakes.
+      if (a.step === 'storm') return a.n && a.n < 4 && n < 4 ? p('recoil', { lunge: -10 + 2 * n }) : p('spray', { lunge: a.n ? -9 + 4 * (n % 3) : 0, tilt: 0.015 * (a.n % 2 ? 1 : -1) });
+      if (a.won === undefined) { const w = a.t - (a.until - secs(van.data.B.recovery)); return w >= 0 && w < 13 ? p('recoil', { lunge: -26 * kick(w / 1.6) }) : p('low'); } const w = a.t - a.won; return w < 9 ? p('recoil', { lunge: -30 * kick(w / 1.4) }) : w < 42 ? p('laugh', { lift: 5 * Math.abs(Math.sin(w * 0.38)), pivot: 1, tilt: 0.02 * Math.sin(w * 0.76) }) : p('point', { lift: 3 * Math.abs(Math.sin(w * 0.38)) });
     }
     return null;
   },

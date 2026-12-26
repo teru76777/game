@@ -1,19 +1,19 @@
 // The same for 汎: move list, basics, book and combos. See lessons.js for what the fields mean.
 import { BASICS as SHARED } from './lessons.js';
 export const MOVES = [
-  { name: '弩箭', act: 'D', key: '離遠按 D', pad: '離遠按 拳', gap: 420, note: '離遠自動射箭，貼身是拳。三發射完要裝填 0.7 秒' },
+  { name: '弩箭', act: 'D', key: '離遠按 D', pad: '離遠按 拳', gap: 360, note: '離遠自動射箭，貼身是拳，太遠射不到。三發射完要裝填 0.7 秒' },
   { name: '重弩', act: '236P', key: '↓↘→ D', pad: '招式', gap: 480, note: '慢，但是又遠又痛，能射穿對手的氣波' },
   { name: '對空仰射', act: '623P', key: '→↓↘ D', pad: '前下＋招式', gap: 120, note: '往斜上射三箭，打跳過來的人。起手沒有無敵' },
   { name: '退射三連', act: '214P', key: '↓↙← D　D　D', pad: '後＋招式　拳　拳', gap: 300, note: '邊退邊射，連按 D 射滿三箭' },
   { name: '貼地箭', act: '22P', key: '↓放↓ D', pad: '下＋招式', gap: 420, note: '貼著地射，要蹲著防' },
   { name: '後空翻踢', act: '214K', key: '↓↙← F', pad: '後下＋招式', gap: 150, note: '踢飛對手，自己往後翻開。按 ↑（招式）能追上去' },
   { name: '滑鏟', act: '236K', key: '↓↘→ F', pad: '前＋招式', gap: 420, note: '很遠就能貼上去，要蹲著防' },
-  { name: '空中斜射', act: 'dive', key: '空中離遠按 D', pad: '空中按 招式', gap: 420, note: '往斜下射一箭，後座力讓你往後飄' },
+  { name: '空中斜射', act: 'dive', key: '空中離遠按 D', pad: '空中按 招式', gap: 360, note: '往斜下射一箭，後座力讓你往後飄' },
   { name: 'Q 翻滾', act: 'Qb', key: '方向＋Q', pad: '方向＋Q', gap: 300, note: '0.5 格。可以穿過對手，馬上裝好箭，下一箭更痛' },
   { name: 'E 推開', act: 'E', key: 'E', pad: 'E', gap: 260, note: '1 格。推得很遠，撞到牆會被釘住 1.2 秒。被防住也會推開' },
   { name: 'R 狩獵時間', act: 'R', key: 'R', pad: 'R', gap: 420, note: '2 格，8 秒。箭更痛、追人更快，按 Q 會隱形 0.8 秒，出手才現身' },
   { name: '必殺・九哥看我', act: 'A', key: '↓↘→↓↘→ D 或 F', pad: '必殺', gap: 420, note: '2.5 格。一箭釘住，連滾三次每次三箭，最後蹬飛' },
-  { name: '究極・天黑請閉眼', act: 'B', key: '↓↘→↓↙← D 或 F', pad: '究極', gap: 420, note: '5 格。天黑以後箭從四面八方射過來。防得住，最好接在連段後面' },
+  { name: '究極・又C了一把', act: 'B', key: '↓↘→↓↙← D 或 F', pad: '究極', gap: 420, note: '5 格。抽一張卡變四張，然後站著狂射。第一箭防得住，最好接在連段後面' },
 ];
 const own = {
   '拳': ['拳／射箭', ['D'], ['拳'], '', '貼身是拳，離遠自動變成射箭。射三發要裝填'], '腳': ['腳', ['F'], ['腳'], '', '比拳遠也比較痛。蹲著是掃腿'],
@@ -38,6 +38,6 @@ export const COMBOS = [
   { name: '滑鏟長連段', rank: '中', cost: 0, hits: 7, key: ['↓↘→ F', 'D', 'F', '↓↙← F', '↑', 'D', 'F', '↓F'], pad: ['前＋招式', '拳', '腳', '後下＋招式', '招式', '拳', '腳', '招式'], steps: ['236K', 'D', 'F', '214K', 'u', 'D', 'F', 'v'], gap: 420, note: '不花能量裡很痛的一套，最後往下射一箭' },
   { name: '釘牆長連段', rank: '中', cost: 1, hits: 8, key: ['E', '↓↘→ F', 'D', 'F', '↓↙← F', '↑', 'D', 'F', '↓F'], pad: ['E', '前＋招式', '拳', '腳', '後下＋招式', '招式', '拳', '腳', '招式'], steps: ['E', '236K', 'D', 'F', '214K', 'u', 'D', 'F', 'v'], gap: 260, wall: true, note: '釘在牆上以後滑過去打一整套' },
   { name: '拳腳接必殺', rank: '高', cost: 2.5, hits: 13, key: ['D', 'F', '↓↘→↓↘→ F'], pad: ['拳', '腳', '必殺'], steps: ['D', 'F', 'A'], gap: 130, note: '腳踢中的停頓裡就要開始搓' },
-  { name: '拳腳接究極', rank: '高', cost: 5, hits: 25, key: ['D', 'F', '↓↘→↓↙← F'], pad: ['拳', '腳', '究極'], steps: ['D', 'F', 'B'], gap: 130, note: '能量要滿 5 格才開始' },
-  { name: '滑鏟接究極', rank: '高', cost: 5, hits: 26, key: ['↓↘→ F', 'D', 'F', '↓↘→↓↙← F'], pad: ['前＋招式', '拳', '腳', '究極'], steps: ['236K', 'D', 'F', 'B'], gap: 420, note: '他最痛的一套' },
+  { name: '拳腳接究極', rank: '高', cost: 5, hits: 34, key: ['D', 'F', '↓↘→↓↙← F'], pad: ['拳', '腳', '究極'], steps: ['D', 'F', 'B'], gap: 130, note: '能量要滿 5 格才開始' },
+  { name: '滑鏟接究極', rank: '高', cost: 5, hits: 35, key: ['↓↘→ F', 'D', 'F', '↓↘→↓↙← F'], pad: ['前＋招式', '拳', '腳', '究極'], steps: ['236K', 'D', 'F', 'B'], gap: 420, note: '他最痛的一套' },
 ];

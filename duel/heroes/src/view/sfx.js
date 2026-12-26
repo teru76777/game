@@ -42,6 +42,10 @@ const S = {
   tumble: () => { hiss(700, 240, 0.8, 0.4, 0.2, 0.03); tone('sine', 100, 60, 0.35, 0.12); }, hide: () => { hiss(5200, 700, 1.6, 0.34, 0.4, 0.05); tone('sine', 880, 220, 0.14, 0.42, 0.02); },
   hunt: () => { tone('sawtooth', 82, 55, 0.26, 0.8, 0.02); tone('sine', 164, 82, 0.5, 0.7, 0.02); hiss(300, 2200, 0.8, 0.4, 0.5, 0.2); tone('sine', 1245, 1240, 0.1, 0.6, 0.05); },
   reload: () => { hiss(2400, 1700, 4, 0.22, 0.03, 0.001); setTimeout(() => { if (ac?.state === 'running') hiss(1700, 1200, 4, 0.2, 0.035, 0.001); }, 180); }, loaded: () => { hiss(3400, 2300, 5, 0.26, 0.03, 0.001); tone('triangle', 760, 540, 0.12, 0.05, 0.001); },
+  // Cards: one lands, turns, hums, breaks open, and they all go into the crossbow. Then the rattle of a string that never rests.
+  cardLand: () => { hiss(1800, 260, 0.8, 0.8, 0.12, 0.001); tone('sine', 150, 48, 0.9, 0.22, 0.001); tone('sine', 1320, 1310, 0.12, 0.5, 0.004); }, cardTurn: () => { hiss(2600, 5600, 1.6, 0.42, 0.09, 0.02); tone('triangle', 660, 990, 0.16, 0.14, 0.004); tone('sine', 1980, 1976, 0.09, 0.32, 0.004); },
+  cardHum: () => { tone('sawtooth', 70, 210, 0.12, 0.36, 0.1); hiss(400, 3400, 0.9, 0.36, 0.34, 0.16); }, cardOpen: () => { hiss(6200, 500, 0.6, 1, 0.34, 0.001); tone('sine', 180, 34, 1, 0.42, 0.001); for (const [f, v, d] of [[784, 0.2, 0.9], [988, 0.17, 0.85], [1175, 0.15, 0.8], [1568, 0.13, 0.75]]) tone('sine', f, f * 0.998, v, d, 0.004); },
+  cardGo: () => { hiss(700, 4800, 1, 0.5, 0.3, 0.06); tone('sine', 420, 1680, 0.14, 0.28, 0.03); }, rattle: () => { hiss(4600, 1200, 1, 0.34, 0.035, 0.001); tone('triangle', 260, 110, 0.32, 0.05, 0.001); },
   deny: () => tone('square', 170, 130, 0.07, 0.09), go: () => { tone('triangle', 520, 520, 0.3, 0.12); tone('triangle', 780, 780, 0.25, 0.3, 0.05); }, ko: () => { tone('sine', 90, 24, 1, 1.1); hiss(900, 60, 0.5, 0.8, 0.8); },
 };
 export const play = (k, combo = 1) => { if (!sound.on || !ac || ac.state !== 'running') return; up = 1 + Math.min(8, combo - 1) * 0.045; try { S[k]?.(); } catch {} up = 1; };
@@ -51,3 +55,6 @@ export const call = async k => {
   if (!sound.on || !ac || ac.state !== 'running' || !CALLS[k]) return; if (!asked) { asked = true; try { const r = await fetch('assets/calls.mp3'); if (r.ok) calls = await ac.decodeAudioData(await r.arrayBuffer()); } catch {} } if (!calls) return;
   try { talking?.stop(); } catch {} const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 0.95; s.buffer = calls; s.connect(g).connect(out); s.start(0, ...CALLS[k]); talking = s;
 };
+// A line said out loud by whatever Chinese voice the device has. Without one, the words on the screen are all there is.
+export const speak = s => { if (!sound.on || !ac || ac.state !== 'running') return; try { const S = window.speechSynthesis, list = S.getVoices(), v = list.find(o => /zh[-_]TW/i.test(o.lang)) || list.find(o => /^zh/i.test(o.lang)); if (!v) return; const u = new SpeechSynthesisUtterance(s.replace('C', ' C ')); u.voice = v; u.lang = v.lang; u.rate = 1.2; u.pitch = 0.75; u.volume = 1; S.cancel(); S.speak(u); } catch {} };
+try { window.speechSynthesis?.getVoices(); } catch {}

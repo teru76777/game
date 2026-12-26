@@ -517,7 +517,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.17.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.17.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -2089,6 +2089,7 @@ moveNames[3][specials.indexOf('catCross')]=kickTitle;
 moveNames[1][specials.indexOf('wafer')]=waferTitle;
 const labels={reversal:'防禦反擊',jab:'輕拳',kick:'輕腳',cross:'重拳',high:'重腳',lowjab:'蹲輕拳',low:'下段踢',upper:'上勾拳',sweep:'掃腿',blow:'吹飛',grab:'背摔',roll:'緊急迴避',max:'爆氣'};
 const light=k=>['jab','lowjab','kick','low'].includes(k);
+const groundLightKick=m=>!m.air&&(m.k==='kick'||m.k==='low');
 // Each normal owns startup, live frames, recovery, distance, damage,
 // stun, push, launch and hit height. Footwork and poses use the same clock.
 const kits=[
@@ -2175,7 +2176,7 @@ function form(a,m){
 // Ground displacement is part of collision resolution, not cosmetic screen shake.
 function travel(a,m,u){
  const k=m.k,id=a.id;
- if(m.air)return 0;
+ if(m.air||m.planted)return 0;
  if(id===3){
    if(m.wheel){
      if(m.count===3)return 0;
@@ -2266,11 +2267,6 @@ function begin(a,b,q){
  const finalKick=route===4;
  if(old){
   if(old.k==='reversal'||old.k==='grab')return false;
-  // Sheep can chain X into Z, but grounded X and down+X must recover
-  // before another light kick. Consume early repeats so Z stays responsive.
-  if(a.id===2&&!air&&!old.air&&!pursuitCancel&&old.hit&&
-     (old.k==='kick'||old.k==='low')&&(k==='kick'||k==='low'))
-    return old.t+4<old.pre+old.active+old.post;
   const linked=old.k==='chain'&&k==='chain'&&a.chain<3&&old.t>=11;
   if(!linked&&!pursuitCancel&&!(route>1&&old.t>=old.pre+2)&&!(old.hit&&((!old.sp&&k!=='roll'&&k!=='max'&&(sp||light(old.k)&&old.t>=Math.max(7,old.pre+2)))||old.sp&&superMove&&!old.superMove)))return false
  }
@@ -2298,7 +2294,6 @@ function begin(a,b,q){
  if(!drive&&!old&&!air&&(k==='cross'||k==='high')&&q.dir&&canGrab(a,b))k='grab';
  let [pre,active,post,reach,dmg,stun,push,launch,y]=kits[a.id][k]||a.id===2&&flameMoves[k]||data[k];
  const id=a.id,style=styles[id],inside=!air&&!drive&&abs(a.x-b.x)<125;
- if(id===2&&k==='kick'&&!air&&!pursuitCancel&&route<=1)post+=2;
  if(a.id===1&&k==='rush'){pre+=3;dmg+=3;push+=3}
  if(!a.id&&k==='chain')pre-=2;
  if(dive&&air){pre=5;active=15}
@@ -2350,6 +2345,9 @@ function begin(a,b,q){
  if(ember){a.act.ember=true;a.act.limit=emberBeats.length;a.vx=0;a.crouch=a.guard=a.run=false}
  if(k==='grab')a.act.reverse=q.dir<0;
  const act=a.act;
+ // Keep Sheep's opening step and the normal cancel window. Chaining
+ // X off a connected light kick no longer steps back into the opponent.
+ if(id===2&&groundLightKick(act)&&!pursuitCancel&&old?.hit&&groundLightKick(old))act.planted=true;
  if(k==='wafer'){
    act.charge=0;act.level=1;act.armorLeft=waferPips;a.armorBreak=null;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
    a.vx=0;a.run=false
@@ -2442,6 +2440,7 @@ function impact(a,b,m,dir,px,py){
    a.aiOpen=[24,20,18][level];a.ai=0;
    if(def)b.brace=0
  }
+ const kickRecoil=a.id===2&&m===a.act&&m.route<=1&&groundLightKick(m)&&!b.y&&!pursuit;
  if(def){
    let pad=pads[b.i];
    if(!b.block&&!m.superMove&&m.k!=='reversal'&&simTick-(pad.coverAt??-100)<6){
@@ -2458,6 +2457,7 @@ function impact(a,b,m,dir,px,py){
    b.block=m.superMove?9:7;b.vx=dir*(multi?2:6);
    if(m.sp&&m.k!=='nine'&&m.k!=='catCross'&&m.k!=='date'&&m.k!=='wafer'&&!m.far&&m.count===1)b.hp=Math.max(1,b.hp-1);
    if((dir>0?1187-b.x:b.x-93)<8&&!m.a)a.vx=-dir*(multi?2:5);
+   else if(kickRecoil)a.vx=-dir;
    energy(b,8);if(!m.superMove&&m.k!=='reversal')energy(a,4);recordContact(a,b,m,dir,px,py,fin,heavy,true);beep('guard',px,dir);
    // Heavy blocks hold the shared impact pose for two extra frozen frames,
    // while the seven live blockstun frames and counter window stay unchanged.
@@ -2516,6 +2516,12 @@ function impact(a,b,m,dir,px,py){
  const cornered=!b.y&&!launch&&!m.superMove&&!pursuit&&m===a.act&&wallGap<14;
  const cornerPush=cornered?Math.min(14,6+(heavy?2:0)+Math.max(0,a.combo-1)*2):0;
  if(cornerPush){a.x=clamp(a.x-dir*cornerPush,93,1187);a.vx=-dir*1.35}
+ else if(kickRecoil){
+   // Split the opening kick's existing push to keep combo spacing.
+   // Subsequent kicks keep the full push while Sheep slides back.
+   a.vx=-dir;
+   if(!m.planted)b.vx-=dir
+ }
  if(launch||b.y>0){
    b.vy=pursuit?clamp(launch*.48||6.8,6.8,8.4):launch||5;b.y=Math.max(1,b.y);b.knock=!!launch||b.knock;
    if(launch&&!pursuit)b.juggle=1

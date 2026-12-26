@@ -517,7 +517,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.17.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.17.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -2092,7 +2092,7 @@ const light=k=>['jab','lowjab','kick','low'].includes(k);
 // Each normal owns startup, live frames, recovery, distance, damage,
 // stun, push, launch and hit height. Footwork and poses use the same clock.
 const kits=[
- {nine:[19,1,27,176,2,21,0,0,212],jab:[3,3,8,158,4,14,3,0,172],kick:[5,4,11,175,5,17,4,0,130],
+ {nine:[16,5,27,176,2,21,0,0,212],jab:[3,3,8,158,4,14,3,0,172],kick:[5,4,11,175,5,17,4,0,130],
   cross:[8,4,16,175,11,22,6,0,160],high:[12,4,19,207,11,21,8,0,174],
   lowjab:[3,3,9,148,3,13,3,0,92],upper:[6,6,17,149,9,20,4,12,185],
   accent:[14,5,20,135,11,18,9,0,139],rush:[9,13,25,136,14,22,9,8,142]},
@@ -2266,6 +2266,11 @@ function begin(a,b,q){
  const finalKick=route===4;
  if(old){
   if(old.k==='reversal'||old.k==='grab')return false;
+  // Sheep can chain X into Z, but grounded X and down+X must recover
+  // before another light kick. Consume early repeats so Z stays responsive.
+  if(a.id===2&&!air&&!old.air&&!pursuitCancel&&old.hit&&
+     (old.k==='kick'||old.k==='low')&&(k==='kick'||k==='low'))
+    return old.t+4<old.pre+old.active+old.post;
   const linked=old.k==='chain'&&k==='chain'&&a.chain<3&&old.t>=11;
   if(!linked&&!pursuitCancel&&!(route>1&&old.t>=old.pre+2)&&!(old.hit&&((!old.sp&&k!=='roll'&&k!=='max'&&(sp||light(old.k)&&old.t>=Math.max(7,old.pre+2)))||old.sp&&superMove&&!old.superMove)))return false
  }
@@ -2293,6 +2298,7 @@ function begin(a,b,q){
  if(!drive&&!old&&!air&&(k==='cross'||k==='high')&&q.dir&&canGrab(a,b))k='grab';
  let [pre,active,post,reach,dmg,stun,push,launch,y]=kits[a.id][k]||a.id===2&&flameMoves[k]||data[k];
  const id=a.id,style=styles[id],inside=!air&&!drive&&abs(a.x-b.x)<125;
+ if(id===2&&k==='kick'&&!air&&!pursuitCancel&&route<=1)post+=2;
  if(a.id===1&&k==='rush'){pre+=3;dmg+=3;push+=3}
  if(!a.id&&k==='chain')pre-=2;
  if(dive&&air){pre=5;active=15}
@@ -2348,7 +2354,7 @@ function begin(a,b,q){
    act.charge=0;act.level=1;act.armorLeft=waferPips;a.armorBreak=null;act.key=q.released?null:q.key;act.chord=q.released?null:q.chord;
    a.vx=0;a.run=false
  }
- if(k==='nine'){act.due=pre;a.vx=0;a.run=false;a.inv=pre-1}
+ if(k==='nine'){act.due=pre;a.vx=0;a.run=false;a.inv=pre+active}
  if(k==='date'){act.duet=true;a.vx=0;act.enhanced=false}
  if(id===3&&sp){
    act.fan=true;a.vx=0;
@@ -4011,7 +4017,7 @@ const nineHits=[
 const nineLast=nineHits.length-1;
 function ninePose(m){
  if(m.done)return m.rest<7?m.pose:m.rest<15?21:19;
- if(!m.count)return m.t<6?19:m.t<m.pre-2?9:21;
+ if(!m.count)return m.t<6?19:m.t<m.pre-2?9:m.t<m.pre?21:nineHits[0][0];
  const left=m.due-m.t;
  if(left<=2)return m.count===nineLast?21:[6,7,24].includes(nineHits[m.count][0])?6:22;
  if(m.count===nineLast&&left<11)return 3;
@@ -4021,18 +4027,30 @@ function nineAttack(a,b,m){
  m.t++;
  if(m.done){if(++m.rest>=m.post)a.act=null;return}
  const f=a.f,dist=(b.x-a.x)*f;
- if(!m.count&&m.t>=6&&m.t<=m.pre){
-  const stride=t=>165*smooth((t-5)/(m.pre-5));
-  a.x+=f*clamp(dist-149,0,stride(m.t)-stride(m.t-1));
+ // Dash into normal fist range, then allow four small follow-through
+ // steps. Unused distance is lost, so a retreat or cross-up can escape.
+ if(!m.count&&m.t>=6){
+  const stride=t=>Math.round(320*16*smooth((t-5)/(m.pre-5)))/16;
+  const advance=m.t<=m.pre?stride(m.t)-stride(m.t-1):6;
+  a.x+=f*clamp(dist-149,0,advance);
   if(m.t===7){dust(a);beep('nineDash',a.x,f)}
  }
  if(m.t<m.due)return;
  const gap=(b.x-a.x)*f;
- function release(){
-  m.done=true;m.rest=0;m.lock=false;m.pose=m.pose||5;a.inv=0
+ function release(fighter=a,move=m){
+  move.done=true;move.rest=0;move.lock=false;move.pose=move.pose||5;fighter.inv=0
  }
- if(!m.count&&(gap<0||gap>m.reach||b.y>100||b.roll||b.caught)){
-  release();beep('swing',a.x,f);return
+ if(!m.count){
+  const evade=gap<0||b.roll||b.caught||b.knock||b.fall||b.wake;
+  const outside=gap>m.reach||b.y>116;
+  if(!evade&&outside&&m.t<m.pre+m.active-1)return;
+  // Simultaneous mirror casts resolve together after both dashes move.
+  // The host alternates attack order, including at the very edge of reach.
+  if(b.act?.k==='nine'&&b.act.birth===m.birth){
+   if(b.act.t<m.t)return;
+   release(b,b.act);release();beep('swing',a.x,f);return
+  }
+  if(evade||outside){release();beep('swing',a.x,f);return}
  }
  const [pose,height,delay]=nineHits[m.count];
  m.pose=pose;m.heavy=m.count>=3&&m.count%2===1;m.leg=[6,7,24].includes(pose);

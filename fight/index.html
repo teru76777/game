@@ -517,7 +517,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.15.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.16.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -7879,6 +7879,7 @@ function fanWrist(look,n){
 }
 // Use the exact release pose even if the first frame is dropped or received
 // late by a remote peer. Blend only the artwork, leaving contact rules intact.
+const fanWakeScratch=new Float32Array(21*4);
 function spinFan(o){
  const look=catOutfit(o.a.i),blue=look===1,low=o.superMove&&o.volley%2===1;
  const age=Math.max(0,o.t-1),slip=o.fanBounce?0:1-smooth(age/9);
@@ -7892,42 +7893,73 @@ function spinFan(o){
    x+=o.f*(pinX+Math.sin(start)*25-79-o.speed)*slip;
    y+=(o.h-pinH-Math.cos(start)*25)*slip
  }
- const turn=o.fanBounce?Math.atan2(-o.vh,Math.max(o.speed,2)):0;
+ const size=catBag?1:o.lastFan?1.08:o.superMove?.82:.97;
+ const phase=o.t*.265+o.volley,lean=Math.sin(phase),yaw=.81*lean;
+ const volley=o.superMove&&!o.lastFan,fine=richLight()&&!volley;
+ const depth=1-smooth((o.h-20)/310);
  c.save();c.translate(x,y);c.scale(o.f,1);
- c.save();c.translate(0,580-y);c.scale(1.84,.139);glow(0,0,86,fire?'#ff883869':'#ffeec940');c.restore();
- c.save();c.rotate(turn);
- c.globalCompositeOperation='screen';
- glow(-6,0,fire?86:63,fire?'#ff581191':blue?'#5ac0ff8e':'#ffe1956c');
+ // Separate the shadow from the moving pool of light. On the return
+ // arc both recede, then tighten as the fan descends.
+ c.save();c.translate(-6,579-y);c.scale(1,.18);
+ c.globalAlpha*=depth*(volley?.56:1);
+ glow(15,6,54,'#110d2775');
+ c.scale(1.6,1);glow(-12,0,67+22*(1-depth),fire?'#ff8c417e':blue?'#77ccff62':'#ffd58852');
+ c.restore();
+ c.save();c.globalAlpha*=volley?.66:1;
+ glow(-8,0,catBag?57:fire?87:72,fire?'#ff631ab0':blue?'#6dc6ff88':'#ffdc9787');
+ c.restore();
+
+ // Advect the two corners of the leaf independently, with the same
+ // foreshortening and roll used by paperFan. A bounce starts a new wake.
  if(!reduceMotion){
-   // The ribbon follows the last several points on the parabolic path.
-   const ny=o.fanBounce?Math.min(6,o.bounceAge):0;
-   if(ny){
-     c.save();c.rotate(-turn);
-     for(let j=1;j<=ny;j++){
-       const y1=j*(o.vh+.86*(j-1)),dy=o.vh+1.72*(j-1);
-       c.globalAlpha=(1-j/8)*.81;
-       for(let side of [-1,1])glint(26*side-o.speed*j,y1,-o.speed,dy,3.4,side<0?'#ffecac':'#ff8f28')
+   const steps=fine?20:11,span=Math.min(o.fanBounce?o.bounceAge:age,volley?3.4:6.6)*(1-slip);
+   if(span>.15)for(const side of [-1,1]){
+     c.save();
+     c.globalAlpha*=(volley?.67:1)*Math.min(1,span/2);
+     const path=fanWakeScratch;
+     for(let i=0;i<=steps;i++){
+       const u=i/steps,j=span*u,a=angle-j*(fire?.57:.45),co=Math.cos(a),si=Math.sin(a);
+       const tilt=.81*Math.sin(phase-j*.265);
+       const dx=side*(catBag?16:59*size*Math.cos(tilt));
+       const dy=catBag?-21:25-size*(24.8-side*3.68*Math.sin(tilt));
+       const px=dx*co-dy*si,py=dx*si+dy*co;
+       const k=i*4,w=(1-u)*(fire?.33:.23)*(.64+.62*Math.sin(u*pi));
+       path[k]=px-o.speed*j;
+       path[k+1]=py+(o.fanBounce?j*(o.vh+.86*(j-1)):0);
+       path[k+2]=px*w;path[k+3]=py*w
+     }
+     // A tip rolling forward relative to the centre can trace a tight
+     // curl. Attenuate the compressed side before its highlights pile up.
+     const n=4*steps,chord=Math.hypot(path[n]-path[0],path[n+1]-path[1]);
+     c.globalAlpha*=.23+.77*smooth(chord/(volley?65:108));
+     // Keep the luminous thread just inside the turbulent outer edge.
+     function silk(outside,inside,head,body){
+       c.beginPath();
+       for(let k=0;k<=n;k+=4)c.lineTo(path[k]+outside*path[k+2],path[k+1]+outside*path[k+3]);
+       for(let k=n;k>=0;k-=4)c.lineTo(path[k]+inside*path[k+2],path[k+1]+inside*path[k+3]);
+       c.closePath();c.fillStyle=grad(path[0],path[1],path[n],path[n+1],head,body,body.slice(0,7)+'00');c.fill()
+     }
+     silk(.35,-1,fire?'#fff09bcc':blue?'#d8fdffbf':'#fffbe3b0',fire?'#ff5413bd':blue?'#4bbfff81':'#ffb07879');
+     silk(.23,.05,fire?'#ffffeb':'#ffffffeb',fire?'#ffbd4be0':blue?'#a7efffac':'#fff6c8c3');
+     if(fine){
+       silk(.71,.65,fire?'#ffeca8c4':'#ffffff9b',fire?'#ff975553':'#fffcd844');
+       glow(path[0],path[1],fire?29:18,fire?'#ff9f22db':'#ffefa991')
      }
      c.restore()
    }
-   // The stream catches up to the moving fan after it has left the hand.
-   // Keep the first trail short so it never crosses the fighter's eyes.
-   const tail=o.fanBounce?1:.17+.83*smooth(age/9);
-   for(let j=0;j<9;j++){
-     const f=seed(j+16),w=(f+o.t*.064)%1,dy=(f-.5)*64;
-     c.globalAlpha=(.83-w*.59)*(o.fanBounce?.68:1);
-     sweepStroke(7,dy*tail,-42*tail,dy*Math.cos(angle+f)*tail,(-44-w*(o.fanBounce?61:108))*tail,(dy+Math.sin(f*28+o.t*.3)*28)*tail,1+3*f,fire?(j%3?'#ff9228':'#fff4bd'):(j%3?'#e8f8ff':'#ffd7c9'))
-   }
-   if(fire){c.globalAlpha=.76;flames(-22*tail,0,.72*tail,-pi*.5,tick,6)}
-   for(let j=0;j<3;j++){
-     c.save();c.rotate(j*2*pi/3+angle*.72);c.beginPath();
-     c.arc(0,0,39+3*j+2*Math.sin(o.t*.6),0,1.52);
-     c.strokeStyle=j?'#fff3cdad':'#ffdfaa';c.lineWidth=j===2?1.2:2.4;c.stroke();c.restore()
-   }
  }
- c.restore();c.rotate(angle);
- if(catBag)ivoryProp(0,25,pi,1,.9*Math.sin(o.t*.265+o.volley));
- else paperFan(0,25,0,o.lastFan?1.08:o.superMove?.82:.97,1,look>=3?look:false,.81*Math.sin(o.t*.265+o.volley));
+ c.rotate(angle);
+ if(catBag)ivoryProp(0,25,pi,1,.9*lean);
+ else{
+   paperFan(0,25,0,size,1,look>=3?look:false,yaw);
+   // The moving glint lives in leaf space, confined to its gold border.
+   c.translate(0,25);c.scale(size,size);c.transform(Math.cos(yaw),Math.sin(yaw)/16,0,1,0,0);
+   const spot=reduceMotion?0:.75*Math.sin(angle+.55*yaw);
+   c.rotate(spot);
+   c.beginPath();c.arc(0,0,63.8,-pi/2-.4,-pi/2+.4);
+   c.strokeStyle=grad(-25,0,25,0,'#fffcd700','#fffdeaef','#fffcd700');c.lineWidth=1.6;c.stroke();
+   if(!reduceMotion&&fine)glow(0,-62,14,fire?'#fff6bba8':'#fffde595')
+ }
  c.restore()
 }
 // Two-stage flaming elbow, vertical uppercut and linked aerial finale.
@@ -8377,7 +8409,9 @@ function orbital(s,front){
    const r=(214+seed(j+9)*72)*(1-.62*wind+.69*snap);
    const dx=Math.cos(angle)*r+16,dy=z*r*.31+47+(j%3-1)*31-35*wind;
    c.globalAlpha=mix*(.76+z*.23);
-   thing(id?'wafer':'cash',dx,dy,(id?17:20)*(1+z*.35),angle*.8,false,angle,.27+z*.62)
+   const tail=angle-.63;
+   fluxStroke(Math.cos(tail)*r+16,dy+(Math.sin(tail)-z)*r*.31,dx+z*r*.3,dy-Math.cos(angle)*r*.098,dx,dy,4,id?'#9edfff9c':'#ffdd859a');
+   stamp(stormPose(id?'wafer':'cash',j*5+24*t),dx,dy,(id?17:20)*(1+z*.35),angle*.8)
  }
  c.restore()
 }
@@ -9090,102 +9124,185 @@ function stamp(face,x,y,r,rot){
  c.save();c.translate(x,y);c.rotate(rot);
  c.drawImage(face,-1.24*r,-1.24*r,r*2.48,r*2.48);c.restore()
 }
+// Taper along a quadratic in world space. The second curve controls the
+// thickness, with a sharp trailing tip and a rounder leading edge.
+function fluxStroke(x,y,mx,my,ex,ey,w,col){
+ const dx=ex-x,dy=ey-y,l=w/(Math.hypot(dx,dy)||1);
+ c.fillStyle=col;c.beginPath();c.moveTo(x,y);
+ c.quadraticCurveTo(mx-dy*l,my+dx*l,ex,ey);
+ c.quadraticCurveTo(mx+dy*l,my-dx*l,x,y);c.fill()
+}
+function foilSpark(x,y,r,tint){
+ glow(x,y,r*1.8,tint+'96');
+ fluxStroke(x-r*1.65,y,x,y,x+r*1.65,y,1.8,'#ffffff');
+ fluxStroke(x,y-r,x,y,x,y+r,1.3,'#ffffff')
+}
 function gatherStorm(key,palm,time,v){
  const metal=key==='wafer',col=metal?'#75d6ff':'#ffda85';
  c.save();c.translate(...palm);
- glow(0,0,34+v*52,col+'9b');
- const n=reduceMotion?3:7;
- for(let i=0;i<n;i++){
-  const a=i*2*pi/n+(reduceMotion?0:v*2.5),z=Math.sin(a),r=20+72*(1-v);
-  c.globalAlpha=(.73+z*.23)*smooth((v+.13-i*.045)*4);
-  if(c.globalAlpha>0)stamp(stormPose(key,time+i*5),Math.cos(a)*r,z*r*.66,12+7*v+z*3,metal?a*.45:z*.6)
+ const t=reduceMotion?0:time*.25,r=21+72*(1-v);
+ glow(0,0,36+v*64,col+'a8');
+ for(let i=0;i<(reduceMotion?2:5);i++){
+  const a=i*2.51+t,z=Math.sin(a);
+  const x=Math.cos(a)*r,y=z*r*.68;
+  c.globalAlpha=(.78+z*.21)*smooth((v+.13-i*.05)*4);
+  if(!reduceMotion)fluxStroke(-x*.4+y,-y*.4-x,x+y*.8,y-x*.8,x,y,5,col+'bf');
+  stamp(stormPose(key,time+i*5),x,y,11+7*v+z*3,metal?a*.45:z*.6)
  }
+ c.globalCompositeOperation='lighter';c.globalAlpha=.4+.5*v;
+ glow(0,0,16+v*22,col);foilSpark(0,0,11+12*v,col);
  c.restore()
 }
 
-// Perspective around the collision centre. The two planes are drawn on
-// opposite sides of the fighters, so the far arc passes behind their bodies.
+// A tilted ring projects to an ellipse. Depth splits each stream at
+// the fighter plane, keeping the trailing edge behind the silhouette.
+function vortexArc(metal,front,r,t,i,detail){
+ c.save();c.rotate(metal?-.41+i*.37:.28-i*.42);
+ const sx=metal?1.17:.55,sy=metal?.38+i*.07:1.16;
+ c.scale(r*sx,r*sy);
+ const start=metal?(front?0:pi):(front?-.5*pi:.5*pi);
+ // The brightness travels along the rim, not with the screen.
+ const a=t*(i?-1.26:1.42)+i*2.7;
+ const tint=metal?i?'#df9cff':'#35caff':i?'#ffbd48':'#43ffb4';
+ const hot=metal?'#f2ffff':'#ffffbf';
+ const f=c.createLinearGradient(-Math.cos(a),-Math.sin(a),Math.cos(a),Math.sin(a));
+ f.addColorStop(0,tint+'00');f.addColorStop(.55,tint+'45');f.addColorStop(.9,tint+'f6');f.addColorStop(1,hot);
+ c.beginPath();c.arc(0,0,1,start,start+pi);
+ c.globalAlpha*=.24;c.strokeStyle=f;c.lineWidth=.19;c.stroke();
+ c.globalAlpha/=.24;c.lineWidth=.046;c.stroke();
+ if(detail){
+  c.beginPath();c.arc(0,0,1.105,start,start+pi);
+  c.lineWidth=.015;c.stroke()
+ }
+ c.restore()
+}
+// Fractional time is tied to projectile travel, so hitstop also freezes
+// the wake. Vary the launch angle and let each filament curl into the rim.
+function vortexWake(s){
+ const {o,metal,tint,edge,radius:r,time:t,detail}=s;
+ const extent=Math.min(274,Math.max(0,o.t-o.pre)*o.speed+32);
+ c.save();c.globalCompositeOperation='lighter';
+ c.scale(1,.58);glow(-r*.46,0,r*2,tint+'55');c.scale(1,1/.58);
+ const n=detail?8:4;
+ for(let j=0;j<n;j++){
+  const a=t*.92+j*2.4,z=Math.cos(a),u=Math.sin(a);
+  const x=-extent*(.57+.41*seed(j+21)),y=r*(metal?u*.59:u*1.09);
+  const ex=r*(metal?.81*z:.37*z),ey=r*(metal?.52*u-z*.23:u);
+  const mx=x*.23-r*.45,my=y*.5+z*r*(metal?.49:1.09);
+  const col=j%2?tint:edge;
+  fluxStroke(x,y,mx,my,ex,ey,13+z*7,col+'3a');
+  fluxStroke(x,y,mx,my,ex,ey,1.8+z,col+'c7')
+ }
+ for(let j=0;j<(detail?23:10);j++){
+  const p=(o.t*.052+seed(j+16))%1;
+  const y=Math.sin(j*2.4+t-p*2.7)*r*(.39+p*.94);
+  c.globalAlpha=(1-p)*.94;
+  glint(-p*extent,y,5+seed(j)*18,3*Math.cos(j+t),.8+seed(j+7)*1.8,j%3?tint:edge)
+ }
+ c.restore()
+}
+// Silicon under a moving light. Draw the dies and specular band in the
+// plane of the spinning wafer, then project the whole face in one pass.
+function prismDisc(t,r,detail){
+ c.save();c.rotate(-.35+.24*Math.sin(t*.56));
+ c.scale(1,.51+.19*Math.cos(t*.83));
+ const u=r*.88;
+ c.fillStyle='#20274d';c.beginPath();c.arc(0,5,u,0,pi*2);c.fill();
+ c.strokeStyle='#58baff';c.lineWidth=2.5;c.stroke();
+ c.save();
+ c.beginPath();c.arc(0,0,u,0,pi*2);c.clip();
+ const x=.58*u*Math.sin(t*1.64);
+ const g=c.createLinearGradient(x-u,-u*.6,x+u,u*.6);
+ g.addColorStop(0,'#342465');g.addColorStop(.21,'#6445ac');g.addColorStop(.35,'#2057be');
+ g.addColorStop(.442,'#20d5ef');g.addColorStop(.5,'#fcffed');g.addColorStop(.56,'#f791ee');
+ g.addColorStop(.64,'#854dc5');g.addColorStop(.79,'#1b399f');g.addColorStop(1,'#18234c');
+ c.fillStyle=g;c.fillRect(-u,-u,2*u,2*u);
+ c.rotate(t*.88);c.beginPath();
+ const cells=detail?7:5;
+ for(let i=-cells;i<=cells;i++){
+  const d=i*u/cells;
+  c.moveTo(-u,d);c.lineTo(u,d);c.moveTo(d,-u);c.lineTo(d,u)
+ }
+ c.strokeStyle='#101c5b9f';c.lineWidth=1.34;c.stroke();
+ c.strokeStyle='#edffff96';c.lineWidth=.45;c.stroke();
+ c.fillStyle='#182654';c.fillRect(-u*.1,-u,u*.2,u*.055);c.restore();
+ c.beginPath();c.arc(0,0,u,0,pi*2);
+ c.lineWidth=2.3;c.strokeStyle='#c0faff';c.stroke();
+ c.globalCompositeOperation='lighter';c.lineWidth=4;
+ c.beginPath();c.arc(0,0,u,t,t+1.25);c.strokeStyle='#89faff';c.stroke();
+ c.restore()
+}
 function stormScene(o){
  if(o.a.id===2)return {o,fire:true};
- const metal=!!o.a.id,key=projectileKey(o),f=Math.max(0,o.t-o.pre),t=f*.16;
+ const metal=!!o.a.id,key=projectileKey(o),f=Math.max(0,o.t-o.pre);
+ const t=reduceMotion?.7:f*.16,detail=richLight()&&!reduceMotion;
  const height=o.h+(metal?42:20)*(1-smooth(f/4));
- const tint=metal?'#74d7ff':'#8affc3',edge=metal?'#c9f6ff':'#ffda83';
- const n=reduceMotion?4:metal?8:10;
+ const tint=metal?'#54bfff':'#43ffb4',edge=metal?'#dbacff':'#ffcc55';
+ const n=reduceMotion?3:metal?5:detail?10:7;
  const radius=(o.enhanced?84:74)*(.43+.57*smooth(f/4))*(1-o.count*.023);
  const parts=[];
  for(let i=0;i<n;i++){
-  const phase=i*2*pi/n,tilt=seed(i+34)-.5;
-  const a=phase+t*(reduceMotion?.45:metal?1.1:.97)+(!metal?.19*Math.sin(phase*3+t):0);
-  const sn=Math.sin(a),cs=Math.cos(a),depth=metal?sn*.86:cs*.89;
-  const lens=356/(356-depth*radius);
-  const dx=metal?cs:cs*.52+sn*.23-.24+tilt*.65;
-  const dy=metal?sn*.55-cs*.21:sn*(.88+tilt*.36)-cs*.22;
+  const a=i*2*pi/n+t+(!metal?.19*Math.sin(i*3+t):0);
+  const sn=Math.sin(a),cs=Math.cos(a),tilt=seed(i+34)-.5;
+  const depth=metal?sn:cs,lens=356/(356-depth*radius);
+  const dx=metal?cs*1.22:-.46*cs+.29*sn-.18+tilt*.77;
+  const dy=metal?sn*.51-cs*.36:sn*(1.03+tilt*.45)-cs*.24;
   const x=dx*radius*lens,y=dy*radius*lens;
-  const r=(metal?15.8:20.5)*(1+tilt*.3)*lens;
-  const roll=metal?a*.72:.18+.7*cs+.22*Math.sin(t*2+phase);
-  const turn=i*5+f*(i%2?1:-1);
-  const alpha=.77+.21*depth;
-  parts.push({x,y,r,roll,depth,alpha,face:stormPose(key,turn)})
+  const r=(metal?12.7:21)*(1+tilt*.49)*lens;
+  const roll=metal?-.3+.6*sn:.1+.93*cs+.34*Math.sin(t*2+i);
+  const turn=i*5+(reduceMotion?0:f*(i%2?1:-1));
+  parts.push({x,y,r,roll,depth,alpha:.81+.19*depth,face:stormPose(key,turn)})
  }
- const core={x:0,y:0,r:metal?34:43,roll:metal?t*.72:.13*Math.cos(t)+.23*Math.sin(t*.76),
-   depth:0,alpha:1,face:meshFrame(key,metal?.75*Math.sin(t):-.22+.55*Math.sin(t),metal?.18:.18+.83*Math.sin(t*.89))};
  parts.sort((a,b)=>a.depth-b.depth);
- return {o,metal,height,tint,edge,parts,core,radius}
+ return {o,metal,height,tint,edge,parts,radius,time:t,detail}
 }
-function stormFloor(scene){
- const {height,tint,parts,core,o}=scene;
+function stormFloor(s){
+ const {height,tint,parts,o,radius:r,metal,detail}=s;
  c.save();c.translate(0,height);c.scale(1,.17);
- glow(0,0,138,'#030717dc');glow(0,0,128,tint+'80');c.restore();
- c.save();c.translate(0,height*1.10);
- // One compound clip for the whole puddle, using the same lit mesh poses
- // as the air pass. Depth offsets keep the reflections separated.
- c.beginPath();
+ glow(0,0,138,'#030717dc');glow(0,0,147,tint+'a6');
+ c.scale(1.7,.64);glow(-19,0,r,tint+'63');c.restore();
+ if(stageId===1||!detail)return;
+ c.save();c.translate(0,height*1.10);c.beginPath();
  for(let row=-9;row<=9;row++){
   const w=132-abs(row)*3;
   c.rect(-w,3.45*row,2*w,1.1+seed(row+21)*1.85)
  }
  c.clip();c.translate(1.9*Math.sin(o.x*.069),0);c.scale(1,-.29);
+ c.globalAlpha=.4;
+ if(metal)prismDisc(s.time,r,false);
  for(const q of parts){
   c.globalAlpha=.33+.12*q.depth;
   stamp(q.face,q.x,q.y-q.depth*17,q.r,q.roll)
  }
- c.globalAlpha=.47;stamp(core.face,0,0,core.r,core.roll);
  c.restore()
 }
 function stormLayer(scene,front){
  if(scene.fire){fireWave(scene.o,front);return}
- const {o,parts,core,tint,edge,metal,height,radius}=scene;
+ const {o,parts,tint,edge,metal,height,radius:r,time:t,detail}=scene;
  c.save();c.translate(o.x,575-height);c.scale(o.f,1);
  if(!front){
   stormFloor(scene);
-  c.save();c.globalCompositeOperation='screen';
-  glow(0,0,126,tint+'53');glow(-27,0,71,edge+'36');
-  if(!reduceMotion){
-   // Thin vapour filaments curve along the moving vortex. Advance with
-   // simulation time only, so the streaks lock to the prop during hitstop.
-   for(let j=0;j<3;j++){
-    const s=(o.t*.037+j/3)%1;
-    c.save();c.scale(1,.78);c.rotate(metal?-.24:.46);c.scale(metal?1:.64,metal?.7:1.11);
-    c.lineWidth=1.7-j*.45;c.strokeStyle=j===0?edge+'bb':tint+'88';
-    c.beginPath();c.arc(0,0,radius*(1+j*.066),s*pi*2-1.44,s*pi*2);c.stroke();c.restore()
-   }
-   for(let j=0;j<16;j++){
-    const s=((o.t+7*j)%19)/19;
-    const y=Math.sin(j*2.4+o.t*.13)*radius*(.41+s*.63);
-    c.globalAlpha=(1-s)*.84;
-    glint(-s*(90+o.speed*6),y,7+seed(j)*17,3*Math.cos(j+o.t*.13),.58+seed(j+7),j%3?tint:edge)
-   }
-  }
-  c.restore()
- }else{
-  glow(0,0,61,tint+'4c');
-  stamp(core.face,0,0,core.r,core.roll)
+  glow(0,0,r*1.9,tint+'86');
+  glow(-7,0,r*1.19,edge+'79');
+  if(!reduceMotion)vortexWake(scene)
+ }else if(metal)prismDisc(t,r,detail);
+ else{
+  c.save();c.globalCompositeOperation='lighter';
+  glow(0,0,r*.89,edge+'6e');glow(0,0,r*.45,'#ffe49c83');c.restore()
  }
+ c.save();c.globalCompositeOperation='lighter';
+ for(let i=0;i<(reduceMotion?1:2);i++)vortexArc(metal,front,r,t,i,detail);
+ c.restore();
  for(const q of parts){
   if((q.depth>=0)!==front)continue;
   c.globalAlpha=q.alpha;
-  if(front&&!reduceMotion)glow(q.x,q.y,q.r*1.7,(metal?tint:edge)+'45');
+  if(detail&&front)glow(q.x,q.y,q.r*1.74,(metal?tint:edge)+'65');
   stamp(q.face,q.x,q.y,q.r,q.roll)
+ }
+ if(front&&!reduceMotion){
+  c.globalAlpha=.86;c.globalCompositeOperation='lighter';
+  const a=t*1.26;
+  foilSpark(metal?r*.8*Math.cos(a):r*.48*Math.sin(a),metal?r*(.43*Math.sin(a)-.26*Math.cos(a)):r*Math.cos(a),14+6*Math.sin(a*3),metal?tint:edge)
  }
  c.restore()
 }
@@ -9216,7 +9333,7 @@ function scatterStorm(o){
   if(post&&!bounce)c.scale(1,.22);
   stamp(face,0,0,r,metal?spin:.9*Math.sin(spin));
   c.restore();
-  if(post)waterRing(contactX,floor,post,fade*.81)
+  if(post&&stageId!==1)waterRing(contactX,floor,post,fade*.81)
  }
  c.restore()
 }
@@ -9493,6 +9610,91 @@ function nightContact(h,t){
  c.restore()
 }
 
+// An amber meniscus and white glint on the side facing the key light.
+function teaBead(x,y,r,dx,dy){
+ c.save();c.translate(x,y);c.rotate(Math.atan2(dy,dx));
+ c.scale(1+Math.min(1.5,.06*Math.hypot(dx,dy)),1);
+ c.beginPath();c.arc(0,0,r,0,pi*2);c.fillStyle='#f29915e8';c.fill();
+ c.beginPath();c.arc(0,0,r*.77,pi,pi*1.8);
+ c.lineWidth=.82;c.strokeStyle='#fffcce';c.stroke();c.restore()
+}
+function waveWake(o,tea,flight){
+ const t=reduceMotion?0:flight*.22,detail=richLight()&&!reduceMotion;
+ const tint=tea?'#ffad36':'#61ffbf';
+ c.save();c.globalCompositeOperation='screen';
+ glow(-6,0,61,tint+'96');
+ if(reduceMotion||flight<1){c.restore();return}
+ const len=Math.min(tea?183:207,flight*o.speed+12);
+ c.scale(1,.26);glow(-len*.42,0,len*.72,tint+'6b');c.scale(1,1/.26);
+ for(let j=0;j<(detail?5:3);j++){
+   const u=Math.sin(t+j*2.47),r=len*(1-j*.095);
+   const y=tea?u*36+19:14*u;
+   const bend=tea?31*Math.cos(t+j*2.47):-25*u;
+   const head=j%2?'#ffffdf':tint;
+   fluxStroke(-r,y,-r*.45,bend,16,u*12,tea?13:6,tint+'71');
+   fluxStroke(-r,y,-r*.45,bend,16,u*12,tea?2.6:1.5,head+'f0')
+ }
+ c.restore();
+ // The air parts ahead of the note. Turn both edges with the folded sheet.
+ if(!tea){
+   c.save();c.rotate(.14*Math.cos(flight*.16)+.23*Math.sin(flight*.1216));
+   c.globalCompositeOperation='lighter';
+   const tip=44+3*Math.cos(t),spread=25+7*Math.sin(t*.81);
+   for(const d of [-1,1]){
+     fluxStroke(-58,d*spread,34,d*spread*1.3,tip,0,6,'#63edba6f');
+     fluxStroke(-37,d*spread,34,d*spread*1.13,tip,0,2,'#d8ffdc')
+   }
+   foilSpark(tip,0,9,'#ffdb78');c.restore()
+ }
+ for(let j=0;j<(detail?17:8);j++){
+  const p=(flight*.068+seed(j+31))%1,v=(seed(j+13)-.66)*(tea?114:42);
+  const x=-14-p*len*(.66+.34*seed(j+19)),y=v*p+(tea?54*p*p:0);
+  c.globalAlpha=(1-smooth((p-.55)/.45))*smooth(flight/4);
+  if(tea)teaBead(x,y,1.25+2.22*seed(j+8),-16,(v+108*p)*.085);
+  else glint(x,y,6+seed(j)*23,-v*.04,.7+seed(j+2)*1.4,j%2?'#fff5b2':'#9affcf')
+ }
+ c.globalAlpha=1
+}
+// Keep guard, healing and reduced-motion feedback legible. Read the
+// resolved hit position instead of tracking a knocked-back opponent.
+function materialImpact(h){
+ if(h.hero>1||h.guard||h.cash||reduceMotion||(h.kind!=='wave'&&h.kind!=='storm'))return;
+ const age=tick-h.at,tea=h.hero===1&&h.kind==='wave',metal=h.hero===1&&!tea;
+ const end=tea?22:h.kind==='storm'&&!h.special?7:14;
+ if(age<0||age>=end)return;
+ const fade=1-smooth(age/end),s=1-Math.exp(-.16*(age+1));
+ const n=richLight()?(tea?26:16):9;
+ c.save();c.translate(h.x,h.y);c.scale(h.dir,1);
+ for(let j=0;j<n;j++){
+  const k=h.at*11+j*5,a=(j+seed(k)*.5)*pi*2/n;
+  const v=(tea?138:159)*(.36+.73*seed(k+1));
+  const dx=v*Math.cos(a),dy=v*Math.sin(a)*.81-(tea?45:0);
+  const x=dx*s+age*1.6,y=dy*s+(tea?.36:.13)*age*age;
+  if(y>576-h.y)continue;
+  c.globalAlpha=fade;
+  if(tea){
+    const r=1.3+seed(k+9)*3.3;
+    if(age<10&&j%2===0){
+      fluxStroke(x*s*s,y*s*s,x*.83,y*.79-age*2,x,y,r*2.5,'#ffaf30cf');
+      fluxStroke(x*s*s,y*s*s,x*.83,y*.79-age*2,x,y,1.5,'#ffffcf')
+    }
+    teaBead(x,y,r,dx*(1-s)*.21,dy*(1-s)*.21+age*.72)
+  }else if(metal){
+    c.save();c.translate(x,y);c.rotate(a+.35*age);
+    const w=4+seed(k+2)*9;
+    c.scale(1,.21+.77*abs(Math.sin(a+age*.35)));
+    c.fillStyle=j%3?'#7eeaff':'#d59dff';c.beginPath();
+    c.moveTo(-w,-3);c.lineTo(w,0);c.lineTo(1,6);c.closePath();c.fill();
+    glint(w,0,2*w,3,1.6,'#ffffff');c.restore()
+  }else{
+    const w=2+seed(k+2)*4;
+    fluxStroke(x-dx*.61,y-dy*.61,x-dx*.38,y-dy*.27,x,y,w,j%2?'#ffcb6c':'#8dffcd');
+    glint(x,y,dx*.14,dy*.14,1.21,'#fffade')
+  }
+ }
+ c.restore()
+}
+
 function projectile(o){
  if(o.k==='date')return;
  if(o.k==='shots')return drawMeasure(o);
@@ -9515,23 +9717,14 @@ function projectile(o){
  c.save();c.translate(0,height);c.scale(1,.18);
  c.globalAlpha=.49+.47*proximity;glow(0,0,rx,'#030717da');glow(0,0,64,col+'45');c.restore();
  const specY=height*1.176,band=size*.28;
- for(let j=-4;j<=4;j++){
+ if(stageId!==1&&richLight())for(let j=-4;j<=4;j++){
   c.save();const off=j*band/4;
   c.beginPath();c.rect(-size*1.4,specY+off,size*2.8,band*.21);c.clip();
   c.globalAlpha=(.28+.24*proximity)*(1-abs(j)*.135);
   c.translate(2.1*Math.sin(j*19+x*.069),specY);c.scale(1,-.265);
   thing(key,0,0,size,rot,false,yaw,pitch);c.restore()
  }
- if(key==='tea'){
-  c.save();c.globalCompositeOperation='lighter';
-  for(let i=0;i<21;i++){
-    const f=(o.t+i*7)%19/19,h=(seed(i)-.5)*40;
-    c.globalAlpha=(1-f)*.8;
-    glint(-13-f*119,h*f+f*f*27,6+seed(5+i)*6,-f*2,.6+seed(i+6),col)
-  }
-  c.restore()
- }
- for(let j=2;j>0;j--){c.globalAlpha=.048;thing(key,-o.speed*j*.57,0,size,rot,false,yaw,pitch)}
+ if(key==='tea'||key==='cash')waveWake(o,key==='tea',flight);
  c.globalAlpha=1;thing(key,0,0,size,rot,false,yaw,pitch);
  c.restore()
 }
@@ -10544,47 +10737,104 @@ function fireTile(time){
  }
  g.putImageData(img,0,0);return fireTiles[n]=tile
 }
+// A rolling breaker of fire. Only the heat field is rasterised, at a
+// bounded resolution. Front, receding wake and sparks move at different rates.
+let flameSurface;
+function flameBreaker(time,detail){
+ const w=detail?184:116,h=detail?148:92;
+ if(!flameSurface||flameSurface.tile.width!==w){
+   const tile=document.createElement('canvas');
+   tile.width=w;tile.height=h;
+   const g=tile.getContext('2d'),img=g.createImageData(w,h);
+   // Pack the colour ramp once per quality level, in native RGBA byte order.
+   const ramp=new Uint8ClampedArray(512*4),clip=fireSat;
+   for(let i=0;i<512;i++){
+     const heat=i/256-.39;
+     ramp[i*4]=47+208*clip((heat+.026)*3.53);
+     ramp[i*4+1]=16+146*clip((heat-.055)*1.97)+93*clip((heat-.51)*2.57);
+     ramp[i*4+2]=21+53*clip((heat-.31)*2)+158*clip((heat-.73)*1.68);
+     ramp[i*4+3]=clip((heat+.39)*1.93)*(133+108*clip(heat+.48))
+   }
+   flameSurface={tile,g,img,frame:null,pixels:new Uint32Array(img.data.buffer),lut:new Uint32Array(ramp.buffer)}
+ }
+ const {tile,g,img,frame,pixels,lut}=flameSurface;
+ if(frame===time)return tile;
+ const sample=eddy,clip=fireSat,max=fireMax,min=fireMin;
+ // Wind drives vapour backwards at the crown. Turbulence rises more
+ // slowly in the dense front and folds back under the crest.
+ const flow=time*.112,lift=time*.084;
+ for(let j=0,k=0;j<h;j++){
+   const y=j/h*2.65-1.47,yy=y*y,crest=.764-.23*yy+.066*y;
+   const edge=clip((y+1.47)*4)*clip((1.18-y)*9);
+   const wind=flow-.84*yy,v0=y*2.4+lift;
+   for(let i=0;i<w;i++,k++){
+     const x=i/w,d=crest-x;
+     if(d<-.29){pixels[k]=0;continue}
+     const u0=x*4.8+wind;
+     const roll=sample(u0,v0),swirl=sample(u0+7.6,v0+roll+.63);
+     const u=x*15+flow*2.45-yy*1.8+2.77*swirl,v=y*7.42+lift*2.62+2.45*roll;
+     const curl=sample(u,v),fine=sample(u*2.85+curl,v*2.84+swirl);
+     const ripple=.42*roll+.17*curl+.068*fine;
+     // Bend the thin hot sheet around the leading edge. Leave transparent
+     // pockets between it and the softer, lofted streams rolling off the back.
+     const dx=d+.227*ripple,dy=y+swirl*.34+.12*curl;
+     const rim=.94-(dx<0?80:33)*dx*dx-.93*dy*dy;
+     const tongue=dy-.4+.63*d*d;
+     const cut=d<0?70*d*d:0;
+     const jet=.79-1.48*d-cut-8.6*tongue*tongue;
+     const plume=dy+.49+.67*d*d;
+     const crown=.5-1.53*d-cut-7*plume*plume;
+     const flicker=detail?sample(u*6+1.8*fine,v*5.9+curl):0;
+     const heat=max(rim,max(jet,crown))+ripple*1.43+.21*swirl+.42*curl+.53*fine+.24*flicker;
+     if(heat<-.39){pixels[k]=0;continue}
+     pixels[k]=lut[min(511,(heat+.39)*256|0)];
+     if(edge<1||x<.25||x>.93)img.data[4*k+3]*=edge*clip(4*x)*clip(15*(1-x))
+   }
+ }
+ g.putImageData(img,0,0);flameSurface.frame=time;return tile
+}
 function fireWave(o,front){
  const t=o.t-o.pre,q=o.charge/chargeFrames,range=flameSpan(o);
  const mid=(range.top+range.bottom)*.5,r=(range.top-range.bottom)*.5;
- const swell=.72+.28*smooth(t/5);
- const width=Math.min((325+126*q+(o.enhanced?48:0))*swell,Math.max(206,(abs(o.x-o.origin)+21)/.68));
- const height=(2*r+84)*swell,heat=reduceMotion?.8:.86+.12*Math.sin(t*1.5);
- const time=t+(o.hit?o.count*3:0);
+ const swell=.72+.28*smooth(t/5),span=abs(o.x-o.origin);
+ const width=Math.min((325+126*q+(o.enhanced?48:0))*swell,Math.max(145,(span+15)));
+ const detail=!touchMode&&richLight(),time=reduceMotion?0:t;
+ const h=r*swell,w=width*1.29,reach=Math.min(span-36,w*.93);
  c.save();c.translate(o.x,575-mid);c.scale(o.f,1);
  if(!front){
+   // Dark contact haze and a luminous streak on the pavement. The light
+   // weakens on aerial casts and the wet market carries a longer reflection.
+   c.save();c.translate(-w*.16,mid+4);c.scale(1,stageId?.145:.22);
+   c.globalAlpha=.94*(1-sat(range.bottom/430));
+   glow(0,0,w*.63,'#341126c9');
    c.globalCompositeOperation='screen';
-   c.save();c.translate(-23,mid+4);c.scale(1,.19);
-   c.globalAlpha=heat*(1-sat(range.bottom/430));
-   glow(0,0,width*.84,'#ff4508cc');glow(0,0,width*.5,'#ffcc5999');c.restore();
-   glow(-23,0,r*2.5,'#ff3d1099');
-   const reach=Math.min(410,(o.x-o.origin)*o.f-52);
-   for(let i=0;i<7;i++){
-     const v=seed(i+12),yy=(v-.5)*r;
-     sweepStroke(-reach,yy*.18,-reach*.52,yy+r*.38,48,yy*1.56,
-       8+v*29,i%2?'#fb4209bd':'#ffb83fbb')
+   glow(0,0,w*.78,'#ff5410ec');glow(.12*w,0,w*.34,'#ffd570cc');c.restore();
+   c.globalCompositeOperation='screen';
+   glow(-w*.12,0,h*1.94,'#ff4312b3');
+   glow(0,h*.34,h*1.1,'#ff8927ad');
+   if(reach>0)for(let i=0;i<(reduceMotion?2:7);i++){
+     const p=(seed(i+83)+time*.025)%1,s=seed(96+i);
+     const y=h*(.67-.65*s),len=reach*(.45+.54*p);
+     c.globalAlpha=.52*Math.sin(pi*p);
+     sweepStroke(-len,y-h*p*.46,-len*.6,y+h*.32,0,h*.24,2+8*s,i%2?'#f74b0b':'#ffd378')
    }
  }else{
-   c.globalAlpha=heat;
-   // A compact white core drives a curved, dark-edged fan. The lower
-   // lobe skims the floor on grounded casts and trails an airborne cast.
-   const curl=smooth(t/7);
-   for(let i=0;i<7;i++){
-     const h=i/3-1;
-     const yy=h*r*.8;
-     const xx=width*(.065-.19*h*h+.087*h*curl);
-     coal(xx,yy,r*(.59+.14*q-.14*h*h),.04+.16*Math.abs(h),time+i*4);
-   }
-   c.drawImage(fireTile(time),-width*.76,-height*.46,width*.96,height*.92);
+   const tile=flameBreaker(detail?time:time-time%2,detail);
+   c.drawImage(tile,-.77*w,-1.47*h,w,2.65*h);
    c.globalCompositeOperation='screen';
-   glow(-6,0,r*1.35,'#ff6012ab');
-   const wind=reduceMotion?0:tick;
-   for(let i=0;i<(reduceMotion?8:54);i++){
-     const v=seed(i+81),p=(seed(i+53)+wind*(.024+.014*v))%1;
-     const py=(v-.5)*r*2.33;
-     const x=(.21-p*.91)*width-29*py*py/(r*r);
-     c.globalAlpha=(1-p)*.94;
-     glint(x,py-p*p*61,-5-p*19,-5*p,1+seed(i+6)*2.2,i%3?'#ff9a2f':'#fff8b6')
+   glow(-.03*w,.34*h,h*1.18,'#ff741c76');
+   // Lift cinders up and away from the advancing arc. Their flight is
+   // locked to projectile age, including hitstop and reduced motion.
+   for(let i=0;i<(reduceMotion?8:detail?72:34);i++){
+     const v=seed(i+81),s=seed(i+12),p=(seed(i+53)+time*(.022+.025*s))%1;
+     const y=(v-.51)*1.92;
+     const x=(.19-.18*y*y)*w-p*(.36+.64*s)*reach;
+     const py=(y-p*p*(.55+s*.42)+.186*Math.sin(p*7+i))*h;
+     c.globalAlpha=Math.sin(pi*p)*.95;
+     const l=2+s*s*15;
+     sweepStroke(x,py,x-l*.53,py-l*p*.22,x-l,py-l*p*.68,.7+s*1.84,
+       i%3?'#ff8b2c':'#fff9c8');
+     if(detail&&i%7===0)glow(x,py,6+8*s,'#ff7403bb')
    }
  }
  c.restore()
@@ -11638,7 +11888,7 @@ function fight(delta=1000/60){
  for(const f of actors)if(f.act?.ember&&!f.act.duet)cinderImpact(f,f.act);
  for(const scene of storms)stormLayer(scene,true);
  if(richLight()&&!touchMode&&!pin&&!volley)cine?.fog(c,clock,cam,true,reduceMotion,stageId?.24:1);
- drawFx();for(const hit of contacts){burningHit(hit);shock(hit,true)}
+ drawFx();for(const hit of contacts){burningHit(hit);shock(hit,true);materialImpact(hit)}
  c.restore();
  cine?.lens(c);
  if(defensePulse>.01){

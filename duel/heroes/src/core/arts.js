@@ -1,6 +1,7 @@
 // Motion moves (搓招). One routine runs them all; a character only lists numbers in `arts`.
 //   step: how far it carries you   rise / airtime / takeoff: a leap   safe: seconds nothing but lock-on attacks can touch you
 //   to: height it climbs to by the time it strikes   air: ends in mid-air, free to act if it hit
+//   back: carries you away again from the moment it strikes until the feet are down
 //   nextK: the same for a kick   chase: pressing up after it hit jumps after the target
 //   hitRecovery: the shorter rest after it connected, which is what makes a follow-up possible
 //   fling / flingTime / lift: knocks the target away   next: another press continues   auto: continues by itself
@@ -25,13 +26,14 @@ export const art = {
       let go = d.step / e; if (ahead > 0 && !t.down && t.y - f.y < 200) go = Math.min(go, Math.max(0, ahead - 92));
       sim.dash(f, f.face * go);
     }
+    if (d.back && a.t >= s && f.y > 0) sim.dash(f, -f.face * d.back / Math.max(1, secs(d.takeoff || 0) + secs(d.airtime) - s));
     if (d.rise) { const u = (a.t + 1 - secs(d.takeoff || 0)) / secs(d.airtime); f.y = u > 0 && u < 1 ? 4 * d.rise * u * (1 - u) : 0; }
     if (a.t >= s && a.t < e && !a.met && sim.hittable(t)) {
       const box = sim.normalBox(f);
       if (touchAny(box, sim.hurtboxes(t))) {
         a.met = true; a.at = a.t;
         a.hit = sim.hit(f, t, {
-          kind: 'S', move: a.m, dmg: d.damage, chip: d.chip, stun: d.stun, block: d.block, level: d.level, push: d.push, freeze: d.freeze, wall: true, dir: f.face,
+          kind: 'S', move: a.m, dmg: d.damage, chip: d.chip, stun: d.stun, block: d.block, level: d.level, push: d.push, freeze: d.freeze, heft: d.heft, wall: true, dir: f.face,
           y: Math.min(box[3] - 20, Math.max(box[1] + 20, t.y + 170)), knock: d.fling ? { distance: d.fling, seconds: d.flingTime, lift: d.lift, launch: d.chase } : null,
         }) === 'hit';
       }

@@ -32,6 +32,22 @@ const S = {
   super: () => { tone('sawtooth', 110, 440, 0.22, 0.42, 0.02); tone('sine', 220, 1320, 0.3, 0.45, 0.02); hiss(400, 5000, 0.8, 0.4, 0.42, 0.05); },
   stance: () => { tone('sine', 150, 34, 1, 0.4); hiss(3200, 300, 0.6, 0.9, 0.2); tone('triangle', 300, 90, 0.4, 0.22); },
   ignite: () => { tone('sawtooth', 70, 420, 0.24, 0.55, 0.03); tone('sine', 1400, 5200, 0.12, 0.5, 0.02); hiss(2400, 7800, 1.6, 0.6, 0.7, 0.02); for (const n of [0.1, 0.19, 0.3, 0.41]) setTimeout(() => { if (ac?.state === 'running') hiss(5200, 2600, 3, 0.4, 0.05); }, n * 1000); },
+  // The hunter: string and bolt, the big one, silver closing, a tumble in leather, air folding shut, the magazine.
+  twang: () => { hiss(5200, 1500, 1.2, 0.34, 0.05, 0.001); tone('triangle', 330, 150, 0.3, 0.09, 0.001); tone('sine', 1500, 620, 0.09, 0.12); },
+  heavyShot: () => { hiss(3600, 500, 0.8, 0.8, 0.14, 0.001); tone('triangle', 210, 58, 0.7, 0.22, 0.001); tone('sine', 1100, 300, 0.16, 0.26); },
+  stake: () => { hiss(4200, 260, 0.6, 1, 0.24, 0.001); tone('sine', 165, 30, 1, 0.42, 0.001); tone('triangle', 420, 96, 0.4, 0.18, 0.001); tone('sine', 1900, 700, 0.12, 0.3); },
+  bolt: () => { hiss(2700, 700, 1, 0.55, 0.06, 0.001); tone('sine', 300, 96, 0.55, 0.09, 0.001); tone('triangle', 2100, 1700, 0.09, 0.1); }, heavy: () => { hiss(2100, 260, 0.6, 1, 0.16); tone('sine', 190, 44, 1, 0.26); tone('triangle', 1700, 1300, 0.12, 0.2); },
+  ring: () => { for (const [f, v, d] of [[1568, 0.2, 0.5], [2349, 0.15, 0.42], [3136, 0.1, 0.34]]) tone('sine', f, f * 0.996, v, d, 0.002); hiss(6200, 2600, 1.4, 0.5, 0.12, 0.001); tone('sine', 210, 60, 0.7, 0.16); },
+  ringBig: () => { for (const [f, v, d] of [[784, 0.26, 1.1], [1175, 0.2, 1], [1568, 0.18, 0.9], [2349, 0.12, 0.7]]) tone('sine', f, f * 0.994, v, d, 0.002); hiss(5200, 300, 0.5, 1, 0.4, 0.001); tone('sine', 130, 26, 1, 0.8); },
+  tumble: () => { hiss(700, 240, 0.8, 0.4, 0.2, 0.03); tone('sine', 100, 60, 0.35, 0.12); }, hide: () => { hiss(5200, 700, 1.6, 0.34, 0.4, 0.05); tone('sine', 880, 220, 0.14, 0.42, 0.02); },
+  hunt: () => { tone('sawtooth', 82, 55, 0.26, 0.8, 0.02); tone('sine', 164, 82, 0.5, 0.7, 0.02); hiss(300, 2200, 0.8, 0.4, 0.5, 0.2); tone('sine', 1245, 1240, 0.1, 0.6, 0.05); },
+  reload: () => { hiss(2400, 1700, 4, 0.22, 0.03, 0.001); setTimeout(() => { if (ac?.state === 'running') hiss(1700, 1200, 4, 0.2, 0.035, 0.001); }, 180); }, loaded: () => { hiss(3400, 2300, 5, 0.26, 0.03, 0.001); tone('triangle', 760, 540, 0.12, 0.05, 0.001); },
   deny: () => tone('square', 170, 130, 0.07, 0.09), go: () => { tone('triangle', 520, 520, 0.3, 0.12); tone('triangle', 780, 780, 0.25, 0.3, 0.05); }, ko: () => { tone('sine', 90, 24, 1, 1.1); hiss(900, 60, 0.5, 0.8, 0.8); },
 };
 export const play = (k, combo = 1) => { if (!sound.on || !ac || ac.state !== 'running') return; up = 1 + Math.min(8, combo - 1) * 0.045; try { S[k]?.(); } catch {} up = 1; };
+// The ring announcer, made by teru for his own game (assets/calls.mp3): where each call begins and how long it is.
+const CALLS = { 'ROUND 1': [0, 1.18], 'ROUND 2': [1.2, 1.18], 'ROUND 3': [2.4, 1.18], READY: [7.2, 1.18], GO: [8.4, 1.48], KO: [9.9, 2.08] }; let calls = null, asked = false, talking = null;
+export const call = async k => {
+  if (!sound.on || !ac || ac.state !== 'running' || !CALLS[k]) return; if (!asked) { asked = true; try { const r = await fetch('assets/calls.mp3'); if (r.ok) calls = await ac.decodeAudioData(await r.arrayBuffer()); } catch {} } if (!calls) return;
+  try { talking?.stop(); } catch {} const s = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 0.95; s.buffer = calls; s.connect(g).connect(out); s.start(0, ...CALLS[k]); talking = s;
+};

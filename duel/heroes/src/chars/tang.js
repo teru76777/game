@@ -4,7 +4,7 @@ import { makeBody } from './body.js';
 const at = (n, more) => ({ n, ...more });
 // 158 cm. The world runs at about 1.75 units per cm of real height (小九, 171 cm, stands 300 tall), so these pictures shrink a little.
 const SIZE = 0.9, frames = FRAMES.map(f => ({ ...f, hurt: f.hurt.map(b => b.map(v => Math.round(v * SIZE))) }));
-export const tang = makeBody({
+export const parts = {
   id: 'tang', frames, scale: SCALE / SIZE, art: ['tang-a', 'tang-a'], face: [3, 86, 0, 84],
   look: {
     idle: at(3), step: at(4), step2: at(23), crouch: at(6), tuck: at(13), guard: at(22, { tilt: -0.09 }), lowGuard: at(6), windup: at(22), low: at(22), charge: at(17), turn: at(9, { flip: true, tilt: 0.12 }),
@@ -14,4 +14,6 @@ export const tang = makeBody({
   show: { stance: 'knee', raise: 'raise', palms: [[65, 289]], body: [[24, 188], [62, 172], [58, 150], [60, 90], [4, 50]], eyes: [[15.4, 224.5], [2.6, 224.5]], wide: [5, 5.4], tilt: 0.02 },
   hold: [65, 289], feet: { front: [150, 141], high: [159, 190], flat: [150, 140], heel: [159, 205], flyKick: [152, 170], airKick: [140, 100], flip: [60, 250], ready: [34, 65], knee: [34, 65], turn: [-34, 65] },
   tumble: (u, p) => u < 0.55 ? p('hurt', { tilt: -0.35 - u * 0.9 }) : p('down', { lift: 60 * Math.min(1, 5 * (1 - u)) }),
-});
+};
+export const tang = makeBody(parts);
+export { SIZE };

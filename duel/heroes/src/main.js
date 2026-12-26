@@ -1,24 +1,28 @@
 import { Match, noInput } from './core/sim.js';
 import { VERSION } from './core/const.js';
-import { lee, tangLee } from './chars/leesin.js';
+import { lee } from './chars/leesin.js';
+import { van } from './chars/van.js';
 import { drills, levels, player } from './ai/cpu.js';
 import { View } from './view/view.js';
 import { Rollback, pack } from './net/rollback.js';
 import { Room } from './net/room.js';
 import { wake, sound } from './view/sfx.js';
 import { SONGS, music, playMusic, stopMusic, setSong } from './view/music.js';
-import { MOVES, BASICS, BOOK, COMBOS } from './ui/lessons.js';
+import * as LEE from './ui/lessons.js';
+import * as VAN from './ui/lessons-van.js';
 import { Coach, place } from './ui/coach.js';
-import { attack, skill, big, five, NAMES } from './ui/simple.js';
+import { attack, skill, big, five, names } from './ui/simple.js';
 
 const $ = id => document.getElementById(id), view = new View($('stage')), make = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; if (tag === 'button') e.type = 'button'; return e; };
 const KEY = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', KeyD: 'D', KeyF: 'F', KeyQ: 'Q', KeyW: 'W', KeyE: 'E', KeyR: 'R' };
-const HEROES = [{ kit: lee, name: '小九', line: '李星的招式' }, { kit: tangLee, name: '堂堂', line: '暫時借李星的招式' }];
+const HEROES = [{ kit: lee, name: '小九', line: '李星的招式', book: LEE }, { kit: van, name: '堂堂', line: '汎的招式', book: VAN }];
 const MODES = [{ id: 'cpu', name: '對打電腦', go: '開打' }, { id: 'watch', name: '看電腦對打', go: '開始看' }, { id: 'practice', name: '練習與教學', go: '進練習場' }, { id: 'net', name: '連線對戰', go: '找對手' }];
 // What was picked last time.
 const saved = (() => { try { return JSON.parse(localStorage.getItem('heroes.picks')) || {}; } catch { return {}; } })(), ok = (v, n, d) => Number.isInteger(v) && v >= 0 && v < n ? v : d;
 const picks = { mode: ok(saved.mode, 4, 0), hero: [ok(saved.hero?.[0], 2, 0), ok(saved.hero?.[1], 2, 1)], level: [ok(saved.level?.[0], levels.length, 2), ok(saved.level?.[1], levels.length, 1)] };
 const keep = () => { try { localStorage.setItem('heroes.picks', JSON.stringify(picks)); } catch {} };
+// The lessons and the move list of whoever is on your side.
+const ours = () => HEROES[picks.hero[0]];
 const held = new Set(), taps = new Set(), coach = new Coach();
 let sim, brains = [], mode = 'menu', drill = 'stand', slow = false, paused = false, last = 0, acc = 0;
 const touching = () => document.body.classList.contains('touch'), plain = s => touching() ? s.replace(/ (Esc|Tab|Enter|[A-Z])$/, '') : s, focus = () => $('stage').focus({ preventScroll: true });
@@ -30,7 +34,7 @@ function begin(kind) {
   const seed = () => 1 + Math.floor(Math.random() * 1e6); brains = [kind === 'watch' ? player(0, picks.level[0], seed()) : null, kind === 'cpu' || kind === 'watch' ? player(1, picks.level[1], seed()) : drill.startsWith('cpu') ? player(1, +drill.slice(3), seed()) : null];
   view.dress(sim); for (const id of ['menu', 'lobby', 'over', 'pages']) $(id).hidden = true;
   const teach = kind === 'practice'; $('panel').hidden = !teach; $('bar').hidden = false; $('open').hidden = !teach; $('pause').hidden = kind === 'net'; $('leave').textContent = kind === 'net' ? '離開房間' : plain('選單 Esc');
-  document.body.classList.toggle('wide', teach && !document.body.classList.contains('shut')); if (teach) { if (!coach.lesson) choose(COMBOS[0]); place(sim, coach.lesson.gap || 300); }
+  document.body.classList.toggle('wide', teach && !document.body.classList.contains('shut')); if (teach) { shelf(); place(sim, coach.lesson.gap || 300, coach.lesson.wall); }
   focus(); wake(); playMusic(true).then(label); label();
 }
 function menu() {
@@ -89,7 +93,7 @@ function frame(now) {
 const tall = () => touching() && matchMedia('(orientation:portrait)').matches; let drawn = '';
 function steps() {
   const on = mode === 'practice' && tall() && !!coach.lesson, key = on ? [simple, coach.lesson.name, coach.at, coach.say, !!coach.demo, coach.done].join() : ''; if (key === drawn) return; drawn = key; $('steps').hidden = !on; if (!on) return;
-  const l = coach.lesson, list = [].concat(pads(l.pad, l.cost)), head = make('p', coach.say || l.name + (coach.demo ? '　示範中' : coach.done ? '　成功 ' + coach.done + ' 次' : '')); if (coach.say) head.className = coach.say[0] === '成' ? 'good' : coach.say[0] === '示' ? '' : 'bad';
+  const l = coach.lesson, list = [].concat(pads(l.pad, 5)), head = make('p', coach.say || l.name + (coach.demo ? '　示範中' : coach.done ? '　成功 ' + coach.done + ' 次' : '')); if (coach.say) head.className = coach.say[0] === '成' ? 'good' : coach.say[0] === '示' ? '' : 'bad';
   $('steps').replaceChildren(head, ...list.map((s, i) => make('li', s, i < coach.at ? 'did' : i === coach.at ? 'next' : '')));
 }
 // ---- the menu ----
@@ -111,20 +115,26 @@ function build() {
   }
   const step = d => { const i = SONGS.findIndex(o => o.id === music.song); setSong(SONGS[(i + d + SONGS.length) % SONGS.length].id); label(); };
   document.querySelector('.song .prev').onclick = () => { wake(); step(-1); }; document.querySelector('.song .next').onclick = () => { wake(); step(1); }; $('tune').onclick = () => { wake(); step(1); focus(); };
-  for (const [box, list] of [['combos', COMBOS], ['singles', MOVES]]) for (const l of list) { const b = make('button'); l.b = b; b.append(make('b', l.name)); if (l.steps) b.append(make('small', `${l.rank}　${l.hits} 下　${l.cost ? l.cost + ' 格' : '不花能量'}`)); b.append(make('span', '')); b.append(make('i', l.note)); b.onclick = () => { choose(l); place(sim, l.gap || 300); if (touching()) shut(true); focus(); }; $(box).append(b); }
-  for (const l of BASICS) { const r = make('div'); r.append(make('b', l[0])); if (l[3]) r.append(make('small', l[3])); r.append(make('span', ''), make('i', l[4])); $('basics').append(r); }
   for (const [k, d] of Object.entries(drills)) $('drill').append(new Option(d.name, k)); levels.forEach((n, i) => $('drill').append(new Option('電腦 ' + n, 'cpu' + i)));
 }
+// The practice list of the chosen character; made anew when another one is picked.
+let shown = null;
+function shelf() {
+  const L = ours().book; if (shown === L && coach.lesson) return; shown = L; for (const id of ['combos', 'singles', 'basics']) $(id).replaceChildren();
+  for (const [box, list] of [['combos', L.COMBOS], ['singles', L.MOVES]]) for (const l of list) { const b = make('button'); l.b = b; b.append(make('b', l.name)); if (l.steps) b.append(make('small', `${l.rank}　${l.hits} 下　${l.cost ? l.cost + ' 格' : '不花能量'}`)); b.append(make('span', '')); b.append(make('i', l.note)); b.onclick = () => { choose(l); place(sim, l.gap || 300, l.wall); if (touching()) shut(true); focus(); }; $(box).append(b); }
+  for (const l of L.BASICS) { const r = make('div'); r.append(make('b', l[0])); if (l[3]) r.append(make('small', l[3])); r.append(make('span', ''), make('i', l[4])); $('basics').append(r); }
+  choose(L.COMBOS[0]);
+}
 const pads = (list, energy = 0) => simple ? [].concat(list).map(s => five(s, energy)) : list;
-const text = l => touching() ? pads(l.pad, l.cost) : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
-function words() { for (const l of [...COMBOS, ...MOVES]) l.b.querySelector('span').textContent = line(l); [...$('basics').children].forEach((r, i) => { r.querySelector('span').textContent = (touching() ? pads(BASICS[i][2]) : BASICS[i][1]).join('　'); }); }
-function choose(l) { coach.pick(l); for (const o of [...COMBOS, ...MOVES]) o.b.setAttribute('aria-pressed', o === l); words(); }
+const text = l => touching() ? pads(l.pad, 5) : l.key, line = l => Array.isArray(text(l)) ? text(l).join('　') : text(l);
+function words() { const L = shown; if (!L) return; for (const l of [...L.COMBOS, ...L.MOVES]) l.b.querySelector('span').textContent = line(l); [...$('basics').children].forEach((r, i) => { r.querySelector('span').textContent = (touching() ? pads(L.BASICS[i][2]) : L.BASICS[i][1]).join('　'); }); }
+function choose(l) { coach.pick(l); for (const o of [...shown.COMBOS, ...shown.MOVES]) o.b.setAttribute('aria-pressed', o === l); words(); }
 function shut(v = !document.body.classList.contains('shut')) { document.body.classList.toggle('shut', v); document.body.classList.toggle('wide', !v && mode === 'practice'); focus(); }
 function demo() { if (mode !== 'practice') return; paused = false; label(); coach.play(sim); if (touching()) shut(true); focus(); }
 
 // ---- the book: one page over anything, and the fight waits while it is read ----
 function fill() {
-  $('page').replaceChildren(...[['基本', BASICS], ['招式', BOOK]].map(([title, list]) => {
+  $('page').replaceChildren(...[['基本', ours().book.BASICS], [ours().line, ours().book.BOOK]].map(([title, list]) => {
     const box = make('section'), dl = make('dl'); box.append(make('h3', title), dl);
     for (const [n, k, pad, cost] of list) { if (touching() && pad.join() === n) continue; const r = make('div'), dd = make('dd'); dd.append(...(touching() ? pads(pad) : k).map(s => make('kbd', s))); if (cost) dd.append(make('small', cost)); r.append(make('dt', n), dd); dl.append(r); }
     return box;
@@ -150,7 +160,7 @@ addEventListener('blur', () => { held.clear(); if (mode === 'cpu' && !paused) pa
 $('go').onclick = () => { const m = MODES[picks.mode].id; if (m === 'net') lobby(); else begin(m); }; $('book').onclick = () => read(true); $('moves').onclick = () => read(true); $('shut').onclick = () => read(false);
 $('again').onclick = rematch; $('home').onclick = menu; $('leave').onclick = leave; $('pause').onclick = () => { pause(); focus(); }; $('open').onclick = () => shut(); $('demo').onclick = demo;
 $('mute').onclick = () => { sound.on = !sound.on; $('mute').textContent = sound.on ? '音效 開' : '音效 關'; focus(); };
-$('place').onclick = () => { coach.demo = null; coach.at = 0; coach.say = ''; place(sim, coach.lesson?.gap || 300); focus(); };
+$('place').onclick = () => { coach.demo = null; coach.at = 0; coach.say = ''; place(sim, coach.lesson?.gap || 300, coach.lesson?.wall); focus(); };
 $('drill').onchange = e => { drill = e.target.value; brains[1] = drill.startsWith('cpu') ? player(1, +drill.slice(3), 7 + Math.floor(Math.random() * 1e6)) : null; focus(); }; $('free').onchange = e => { sim.opt.freeEnergy = !!e.target.value; focus(); }; $('slow').onchange = e => { slow = !!e.target.value; focus(); };
 $('host').onclick = () => { wake(); room.enter(''); }; $('stopNet').onclick = () => { room.leave(); lobby(); }; $('backNet').onclick = () => { quitNet(); menu(); };
 $('join').onclick = () => { const c = $('pin').value.trim(); if (!/^\d{6}$/.test(c)) { $('netSay').textContent = '房號是六個數字'; $('pin').focus(); return; } wake(); room.enter(c); };
@@ -161,14 +171,14 @@ addEventListener('pagehide', () => room.leave());
 // ---- touch: a stick and buttons that need no motions ----
 // Five large buttons, or all ten for those who want every key under a thumb of its own.
 let simple = (() => { try { return localStorage.getItem('heroes.keys') !== 'ten'; } catch { return true; } })();
-function setKeys(v) { simple = v; document.body.classList.toggle('five', v); $('layout').textContent = v ? '換 10 鍵' : '換 5 鍵'; view.five = v; coach.loose = v && touching(); try { localStorage.setItem('heroes.keys', v ? 'five' : 'ten'); } catch {} if (COMBOS[0].b) words(); }
+function setKeys(v) { simple = v; document.body.classList.toggle('five', v); $('layout').textContent = v ? '換 10 鍵' : '換 5 鍵'; view.five = v; coach.loose = v && touching(); try { localStorage.setItem('heroes.keys', v ? 'five' : 'ten'); } catch {} words(); }
 $('layout').onclick = () => { setKeys(!simple); focus(); };
 document.querySelectorAll('[data-smart]').forEach(b => {
   let ks = []; const up = () => { ks.forEach(k => held.delete(k)); ks = []; b.classList.remove('on'); };
   b.onpointerdown = e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} coach.demo = null; wake(); b.classList.add('on'); if (mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], n = me(true), what = b.dataset.smart; ks = [...(what === 'roll' ? 'DF' : what === 'attack' ? attack(sim, f) : what === 'skill' ? skill(sim, f, n) : big(sim, f, n))]; ks.forEach(k => { if (k !== 'd') held.add(k); taps.add(k); }); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = up; b.oncontextmenu = e => e.preventDefault();
 });
-function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('layout').hidden = false; setKeys(simple); for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); if (COMBOS[0].b) words(); }
+function touchOn() { if (touching()) return; document.body.classList.add('touch', 'shut'); document.body.classList.remove('wide'); $('touch').hidden = false; view.touch = true; $('layout').hidden = false; setKeys(simple); for (const id of ['pause', 'open', 'leave', 'moves', 'demo', 'place', 'shut']) $(id).textContent = plain($(id).textContent); words(); }
 addEventListener('pointerdown', e => { if (e.pointerType === 'touch') touchOn(); }, true);
 // A phone only lets sound start when a finger is lifted, and takes it away again after a call or a trip to another app.
 for (const t of ['pointerup', 'touchend', 'click']) addEventListener(t, () => { if (mode !== 'menu') wake(); }, { capture: true, passive: true });
@@ -187,11 +197,11 @@ function buttons() {
   if (!view.touch || mode === 'menu' || view.me < 0) return; const f = sim.f[view.me], kit = sim.def(f);
   if (simple) {
     const n = me(true), dry = k => f.energy + 1e-6 < kit.skills[k].cost(f, sim) || !!f.relock[k], s = skill(sim, f, n), g = big(sim, f, n), m = sim.easy(f, n);
-    say(few.skill[1], s === 'Q' && sim.foe(f).status.mark?.by === f.i ? '追擊' : NAMES[s]); few.skill[0].classList.toggle('dry', dry(s)); say(few.big[1], NAMES[g]); few.big[0].classList.toggle('dry', dry(g)); few.big[0].classList.toggle('full', g === 'B'); say(few.easy[1], m.label); few.easy[0].classList.toggle('hot', m.k === 'chase'); return;
+    say(few.skill[1], s === 'Q' && sim.foe(f).status.mark?.by === f.i ? '追擊' : names(kit)[s]); few.skill[0].classList.toggle('dry', dry(s)); say(few.big[1], names(kit)[g]); few.big[0].classList.toggle('dry', dry(g)); few.big[0].classList.toggle('full', g === 'B'); say(few.easy[1], m.label); few.easy[0].classList.toggle('hot', m.k === 'chase'); return;
   }
-  for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if (k === 'Q') { const n = sim.foe(f).status.mark?.by === f.i ? '追擊' : '氣波'; if (t.textContent !== n) t.textContent = n; } }
+  for (const [k, b, t] of slots) { const s = kit.skills[k], cost = s ? s.cost(f, sim) : 0, no = 'QWERAB'.includes(k) && (!s || f.energy + 1e-6 < cost || !!f.relock[k]); if (b.classList.contains('dry') !== no) b.classList.toggle('dry', no); if (k === 'S') { const n = sim.easy(f, f.in || {}), hot = n.k === 'chase'; if (t.textContent !== n.label) t.textContent = n.label; if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); } if ('QWER'.includes(k)) say(t, k === 'Q' && sim.foe(f).status.mark?.by === f.i ? '追擊' : names(kit)[k]); }
 }
 
-view.pads = l => pads(l.pad, l.cost); $('ver').textContent = VERSION; document.body.classList.toggle('shut', false); if (matchMedia('(pointer:coarse)').matches) touchOn();
+view.pads = l => pads(l.pad, 5); $('ver').textContent = VERSION; document.body.classList.toggle('shut', false); if (matchMedia('(pointer:coarse)').matches) touchOn();
 view.load(HEROES.map(h => h.kit.model)).then(() => { $('loading').hidden = true; build(); if (touching()) words(); menu(); if (/^#\d{6}$/.test(location.hash)) { picks.mode = 3; draw(); lobby('有人邀你對打。想換角色就先按「回選單」，好了按「加入」。'); $('pin').value = location.hash.slice(1); $('join').focus(); } requestAnimationFrame(t => { last = t; frame(t); }); }).catch(e => { $('loading').textContent = '載入失敗，請重新整理。' + e.message; });
-window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, coach, picks, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) picks.level[1] = o.level; } };
+window.__heroes = { get sim() { return sim; }, get session() { return session; }, room, view, begin, tick, lee, van, coach, picks, set(o) { if ('paused' in o) paused = o.paused; if ('drill' in o) drill = o.drill; if ('level' in o) picks.level[1] = o.level; } };

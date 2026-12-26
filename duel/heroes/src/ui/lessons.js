@@ -44,5 +44,5 @@ export const COMBOS = [
   { name: '最痛的一套', rank: '高', cost: 5, hits: 28, key: ['按住 E 到滿', '↓↙← F', '↓↘→ D', 'F', '↓↘→↓↙← F'], pad: ['按住 E 到滿', '後下＋招式', '招式', '腳', '究極'], steps: ['E+', '214K', '236P', 'F', 'B'], gap: 220, note: '血量的 43%。能量要滿 5 格才開始，最後一步要在踢中後 0.2 秒內搓' },
 ];
 // Which blow in the rules answers to a step, so practice can tick it off. `air`: the same key pressed off the ground.
-const WANT = { D: ['D', 'cD', 'jD', '214P2', '214P3'], F: ['F', 'cF', 'jF', '214X'], v: ['V'], E: ['E', 'E3', 'jE'], 'E+': ['E3'], Q: ['Q', 'Q2'], R: ['R'], A: ['A2'], B: ['B2'], jump: ['V'], '236K': ['236K3'] };
-export const wants = act => WANT[act] || [act];
+const WANT = { D: ['D', 'cD', 'jD', '214P2', '214P3', 'bolt', 'trio2', 'trio3'], '214P': ['214P', 'trio1'], '22P': ['22P', '22P*'], F: ['F', 'cF', 'jF', '214X'], v: ['V', 'dart'], E: ['E', 'E3', 'jE'], 'E+': ['E3'], Q: ['Q', 'Q2'], R: ['R'], A: ['A2'], B: ['B2'], jump: ['V'], '236K': ['236K3'] };
+export const wants = (act, kit) => act === '236K' && kit && !kit.arts['236K'].auto ? [act] : WANT[act] || [act];      // only kit 1 kicks three times

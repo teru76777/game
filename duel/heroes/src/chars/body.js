@@ -44,6 +44,7 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, s
         if (a.k === 'hop') return p('hop');
         if (a.k === 'dive') return a.rest ? p('crouch') : a.back ? p(a.t - a.back < 4 ? 'dive' : 'tuck') : a.t < secs(def.moves.dive.startup) ? p('tuck') : p('dive');
         if (a.k === 'chase') return p('rise');
+        const early = def.early?.(f, a, p, sim); if (early) return early;
         const d = def.arts?.[a.m];
         if (d && a.falling) return p(f.y > 0 ? 'tuck' : 'low');
         if (d) {

@@ -54,7 +54,7 @@ export class Match {
   gap(f, t = this.foe(f)) { return Math.abs(t.x - f.x); }
   // Rolls and hops slip past everything that is not locked on.
   dodging(t) { return !!t.act?.safe && t.act.t < t.act.safe; }
-  hittable(t, locked = false) { return !t.down && !t.safe && !t.spent && this.phase === 'play' && (locked || !this.dodging(t)); }
+  hittable(t, locked = false) { if (locked && t.status.hide) return false; return !t.down && !t.safe && !t.spent && this.phase === 'play' && (locked || !this.dodging(t)); }
   // Only someone standing on the ground with nothing already happening to them. A roll does not help.
   grabbable(t) { return this.phase === 'play' && t.y <= 0 && !t.stun && !t.block && !t.knock && !t.bounce && !t.down && !t.safe && t.hp > 0 && (t.act?.k === 'roll' || !this.dodging(t)); }
   chasable(t) { return !!t.knock?.launch && !t.spent && t.y > 30; }
@@ -65,7 +65,7 @@ export class Match {
   step(inputs) {
     this.tick++;
     for (const f of this.f) { f.px = f.x; f.py = f.y; }
-    for (const s of this.shots) s.px = s.x;
+    for (const s of this.shots) { s.px = s.x; s.py = s.y; }
     for (const f of this.f) this.listen(f, inputs[f.i] || noInput());
     if (this.freeze > 0) { this.freeze--; return; }
     this.phaseT++;
@@ -118,12 +118,12 @@ export class Match {
   easy(f, n) {
     const kit = this.def(f), t = this.foe(f), a = f.act;
     if (!kit.easy) return { k: '', label: '沒有招式' };
-    if (f.y > 0 && !a?.art && !(a?.k === 'dive' && a.back)) return { k: 'F', low: true, label: '俯衝踢' };      // coming off a dive, it is already about the landing
-    if (f.y <= 0 && (this.chasable(t) && t.hp > 0 || a?.art && kit.arts[a.m].chase)) return { k: 'chase', label: '追上去' };
+    if (f.y > 0 && !a?.art && !(a?.k === 'dive' && a.back)) return { k: 'F', low: true, label: kit.data.dive?.label || '俯衝踢' };      // coming off a dive, it is already about the landing
+    if ((f.y <= 0 || a?.art && kit.arts[a.m]?.back) && (this.chasable(t) && t.hp > 0 || a?.art && kit.arts[a.m]?.chase)) return { k: 'chase', label: '追上去' };
     const x = ((n.r ? 1 : 0) - (n.l ? 1 : 0)) * f.face, k = kit.easy[(x > 0 ? 'f' : x < 0 ? 'b' : '') + (n.d ? 'd' : '')];
     // Each of them once per combo: after that the button is an ordinary kick. Typed motions are free of this.
     if (f.seen[k] && (t.stun || t.knock || t.bounce) && a?.k !== k && !f.follow) return { k: 'F', label: '腳' };
-    return { k, label: kit.arts[k].label.split(' ')[0] };
+    return { k, label: (kit.arts[k] || kit.data[k]).label.split(' ')[0] };
   }
   // A motion that ends with punch or kick becomes a move, if this character has one for it.
   command(f, k) {
@@ -152,14 +152,15 @@ export class Match {
     for (const k in f.relock) if (--f.relock[k] <= 0) delete f.relock[k];
     for (const k in f.status) if (--f.status[k].t <= 0) { delete f.status[k]; this.emit('statusEnd', { i: f.i, k }); }
     if (f.comboT && !--f.comboT) { f.combo = 0; f.comboDmg = 0; }
+    this.def(f).clock?.(f, this);
     if (this.phase === 'play') this.gain(f, DT / RULES.energyEvery);
     if (this.opt.freeEnergy) f.energy = RULES.energyMax;
   }
   gain(f, n) { f.energy = Math.min(RULES.energyMax, f.energy + n); }
   free(f) { return !f.stun && !f.block && !f.down && !f.knock && !f.bounce && f.hp > 0; }
   speed(f) {
-    const s = f.status.slow;
-    return this.def(f).stats.walk * (s ? 1 - s.power * s.t / s.full : 1);
+    const s = f.status.slow, n = f.in, hunt = f.status.hunt && n && ((n.r ? 1 : 0) - (n.l ? 1 : 0)) * (this.foe(f).x - f.x) > 0 ? this.def(f).data.R.pace : 1;
+    return this.def(f).stats.walk * hunt * (s ? 1 - s.power * s.t / s.full : 1);
   }
 
   // ---- choosing an action ---------------------------------------------------
@@ -174,16 +175,18 @@ export class Match {
     if (f.jump && !f.act && !air && this.chasable(foe)) { const next = f.want; f.jump = 0; if (this.cast(f, 'chase', common.chase, foe.x >= f.x ? 1 : -1)) { if (next && 'DF'.includes(next.k)) f.want = { ...next, low: false }; return; } }     // a punch pressed too early still comes out up there
     if (f.follow && f.want && !f.act && !air && !f.want.low && (foe.stun || foe.knock) && f.follow[f.want.k]) { const k = f.follow[f.want.k]; f.follow = null; if (this.cast(f, k, art, f.face)) return; }
     if (f.want) {
-      const { k, dir, low } = f.want, skill = this.skill(f, k), a = f.act;
+      const { dir, low } = f.want, k = this.def(f).shift?.(f, this, f.want.k) || f.want.k, skill = this.skill(f, k), a = f.act;      // some keys mean something else from a distance
       if (skill) {
         // Punches and kicks cancel into anything. A motion move that connected can be cut short by spending energy.
         if (!a || (a.soft && (k !== 'roll' || a.t < 8)) || (a.art && a.hit && skill.cost(f, this) + (k === 'Q' ? 1 : 0) > 0)) { if (this.cast(f, k, skill, dir)) return; }
-      } else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', common.dive, f.face)) return; }
+      } else if (air && k === 'F' && low && (!a || a.soft && a.hit)) { if (this.cast(f, 'dive', this.skill(f, 'dive'), f.face)) return; }
       else if (!a || a.soft && a.hit && (air ? this.airString(f, k) : a.k === 'D' && k === 'F')) {   // a punch that connects may become a kick; in the air they mix, each at most twice
         if (!a && k === 'D' && dir && !air && !low && this.gap(f) <= this.def(f).moves.grab.range && this.grabbable(foe) && this.cast(f, 'grab', common.grab, dir)) return;
         f.want = null; this.normal(f, k, air ? 'air' : low ? 'low' : 'stand'); return;
       }
     }
+    // Once a bolt is away, stepping back, hopping or jumping ends the stance: shoot, move, shoot.
+    if (f.act?.loose && !air && (f.twice || f.jump || (n.r ? 1 : 0) - (n.l ? 1 : 0) === -f.face)) f.act = null;
     // A blow that landed can be cut short by jumping.
     if (f.jump && !air && f.act?.soft && f.act.hit && !f.act.trip) f.act = null;
     if (f.act) return;
@@ -217,7 +220,7 @@ export class Match {
   normal(f, k, stance) {
     const again = stance === 'air' ? (f.string[k] = (f.string[k] || 0) + 1) - 1 : 0;
     f.safe = 0; f.act = { k, m: PREFIX[stance] + k, stance, t: -1, soft: true, hit: false, again, trip: stance === 'low' && k === 'F' }; if (f.run && stance === 'stand') f.slide = f.run * 260; f.run = 0; f.skid = 0;
-    if (stance !== 'air') f.vx = 0;
+    if (stance !== 'air') f.vx = 0; delete f.status.hide;
     f.crouch = stance === 'low';
     this.emit('swing', { i: f.i, k, stance });
   }
@@ -230,6 +233,7 @@ export class Match {
     if (why) { this.emit('deny', { i: f.i, k, why }); return false; }
     f.energy -= cost; f.crouch = false; f.run = 0; f.skid = 0;
     const foe = this.foe(f); if (SUPERS.includes(k) && foe.stun) foe.stun = Math.max(foe.stun, secs(RULES.flash));
+    if (!['roll', 'hop', 'Q'].includes(k)) delete f.status.hide;
     if (k !== 'roll' && k !== 'hop') f.safe = 0;      // whoever attacks can be hit: getting up is no shield for a free kick
     f.act = { k, t: -1, dir: dir || f.face };
     this.emit('cast', { i: f.i, k });
@@ -271,7 +275,7 @@ export class Match {
 
   // Caught before your own blow landed: the hit counts as a counter.
   exposed(t) {
-    const a = t.act; if (!a || a.hit || a.met || ['roll', 'hop', 'W', 'chase'].includes(a.k)) return false;
+    const a = t.act; if (!a || a.hit || a.met || ['roll', 'hop', 'W', 'chase'].includes(a.k) || a.k === 'Q' && a.safe) return false;
     const m = this.strike(t); if (m) return a.t < secs(m.startup) + secs(m.active);
     return a.k === 'grab' ? !a.caught : a.k === 'A' || a.k === 'B' ? a.step === 'rush' : !!a.second || a.t <= secs(this.def(t).data[a.k]?.startup || 0);
   }
@@ -317,6 +321,7 @@ export class Match {
     // Repeating a move holds the target for less and less time, so no two moves can loop.
     const move = h.move || h.kind, worn = set ? 1 : fade(RULES.worn, f.seen[move] || 0); f.seen[move] = (f.seen[move] || 0) + 1;
     let dmg = Math.round(h.dmg * f.scale * (set || h.normal || move === '22P' ? 1 : fade(RULES.stale, f.seen[move] - 1))), soak = 0;
+    dmg += Math.round((this.def(f).extra?.(f, t, this, h) || 0) * f.scale); delete t.status.hide; delete t.status.pin;
     const sh = t.status.shield;
     if (sh) { soak = Math.min(sh.hp, dmg); sh.hp -= soak; dmg -= soak; if (sh.hp <= 0) { delete t.status.shield; this.emit('shieldBreak', { i: t.i }); } }
     dmg = Math.min(dmg, t.hp - (h.spare ? 1 : 0));             // spare: this one never finishes the round, the last blow of the move does
@@ -333,7 +338,7 @@ export class Match {
     // So does a motion move that already landed once in it: one key held and mashed is not a combo.
     const art = /^\d+[PK]$/.test(move) && move !== '22P', over = f.chain >= RULES.longest || art && f.seen[move] > 1 || move !== '22P' && this.tick - f.began > secs(RULES.tired);
     if (!lying && !set) {
-      if (air) t.juggle++;
+      if (air) t.juggle += h.heft || 1;               // some blows use up more of the fall than others
       // A floating body is popped up again by anything that does not send it flying.
       if (air && !k) k = { distance: 10 + (h.push || 0) * 0.6, seconds: Math.max(0.48, 0.64 - 0.02 * t.juggle), lift: Math.max(40, 92 - 7 * t.juggle) };
       // Whoever hits a floating body in mid-air hangs there with it.
@@ -343,7 +348,7 @@ export class Match {
     }
     if (k) {
       t.stun = 0; t.face = -dir;
-      t.knock = { dir, v: k.distance / k.seconds, t: secs(k.seconds), full: secs(k.seconds), y0: t.y, lift: k.lift ?? 130, bounce: k.bounce || 0, wall: k.wall || null, spike: !!k.spike, launch: !!k.launch };
+      t.knock = { dir, v: k.distance / k.seconds, t: secs(k.seconds), full: secs(k.seconds), y0: t.y, lift: k.lift ?? 130, bounce: k.bounce || 0, wall: k.wall || null, pin: k.pin || 0, spike: !!k.spike, launch: !!k.launch };
     } else if (!lying) { this.shove(f, t, dir, h.push || 0, h.normal || h.wall); if (t.y > 0) { t.vy = 420; t.vx = dir * 120; } }
     this.freeze = Math.max(this.freeze, (h.freeze || 0) + (counter ? 5 : 0));
     this.emit('hit', { counter, freeze: h.freeze || 0, i: f.i, t: t.i, kind: h.kind, move, dmg: dmg + soak, soak, heal, x: t.x - dir * 40, y: h.y ?? t.y + 160, dir, combo: f.combo });
@@ -364,6 +369,8 @@ export class Match {
       f.y = Math.max(0, k.y0 * (1 - u) + 4 * k.lift * u * (1 - u));
       if (f.x !== x && k.v > 600 && !k.splat) {
         k.splat = true; this.freeze = Math.max(this.freeze, 9); this.emit('wall', { i: f.i, x: k.dir > 0 ? f.x + WALL : f.x - WALL, y: f.y + 130, dir: k.dir });
+        // Nailed there: held upright against it, open to whatever comes.
+        if (k.pin && f.hp > 0) { f.knock = null; f.y = f.vy = f.vx = 0; f.stun = secs(k.pin); f.flinch = 10; f.sore = { at: 160, hard: 14 }; f.face = -k.dir; this.mark(f, 'pin', k.pin, { dir: k.dir }); return; }
         // Comes back off the wall, never past the one who sent it there.
         if (k.wall) { const n = secs(k.wall.seconds), back = Math.max(40, Math.min(k.wall.distance, this.gap(f) - 90)); f.knock = { dir: -k.dir, v: back / k.wall.seconds, t: n, full: n, y0: f.y, lift: k.wall.lift, bounce: k.bounce, wall: null, splat: true }; return; }
       }
@@ -403,10 +410,11 @@ export class Match {
     for (const s of this.shots) {
       if (s.gone) { s.gone++; continue; }
       const f = this.f[s.i], t = this.foe(f), step = Math.min(s.speed * DT, s.left), from = s.x;
-      s.x += s.dir * step; s.left -= step;
+      s.x += s.dir * step; s.left -= step; if (s.vy) s.y += s.vy * DT;
+      if (s.breaks) for (const o of this.shots) if (o.i !== s.i && !o.gone && !o.breaks && Math.abs(o.x - s.x) < 90 && Math.abs(o.y - s.y) < 90) { o.gone = 1; this.emit('fizzle', { x: o.x, y: o.y, kind: o.kind }); }
       const [w, h] = s.size, box = [Math.min(from, s.x) - w / 2, s.y - h / 2, Math.max(from, s.x) + w / 2, s.y + h / 2];
       if (this.hittable(t) && touchAny(box, this.hurtboxes(t))) { s.gone = 1; this.def(f).shots[s.kind].hit(f, t, this, s); }
-      else if (s.left <= 0.01 || s.x < 0 || s.x > STAGE.width) { s.gone = 1; this.emit('fizzle', { x: s.x, y: s.y, kind: s.kind }); }
+      else if (s.left <= 0.01 || s.x < 0 || s.x > STAGE.width || s.y < 0) { s.gone = 1; this.emit('fizzle', { x: s.x, y: s.y, kind: s.kind }); }
     }
     this.shots = this.shots.filter(s => s.gone < 2);
   }

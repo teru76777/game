@@ -1,14 +1,15 @@
 // Everything on the canvas. Reads the match, never changes it.
 import { STAGE, RULES, secs, clamp } from '../core/const.js';
-import { play } from './sfx.js';
+import { play, call } from './sfx.js';
 import { duck, hurry } from './music.js';
 import { arrows, digit } from '../core/motion.js';
 import { matter, makeMatter } from './matter.js';
 import { spot, makeSweep, ringFire, footFire, spinFire, caption } from './fire.js';
 import { opening, behind, actor, front, title, large, SNAP, IGNITE } from './opening.js';
 import { Surge } from './surge.js';
+import { isHunter, heard, hitLook, shot, rings, under, over, seen, pinned, night, storm, nightBehind, nightActor, nightFront, magazine, particle } from './hunter.js';
 export const W = 1280, H = 720, GY = 622;
-const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', B: '#ffe066', B2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0' };
+const TEAM = ['#5fd4ff', '#ff7d6b'], SKILL = { D: '#f4f1e8', F: '#ffc46b', Q: '#64e3ff', Q2: '#2fa8ff', W: '#9dff9a', E: '#c79bff', R: '#ff6d5a', A: '#ffe066', A2: '#ffe066', B: '#ffe066', B2: '#ffe066', S: '#ff9d4a', V: '#ffd257', G: '#ffd9b0', bolt: '#d9d2ff', heavy: '#b9a2ff' };
 export const skillColor = SKILL;
 const FONT = '"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif', TAU = Math.PI * 2;
 const lerp = (a, b, u) => a + (b - a) * u, rnd = n => Math.random() * n, spread = n => (Math.random() - 0.5) * n;
@@ -18,7 +19,7 @@ const CELL = {
   wave: [1, 0, 0, 430, 250], mark: [1, 1, 0, 257, 250], rush: [1, 2, 0, 470, 245], shield: [1, 0, 1, 270, 243], slam: [1, 1, 1, 256, 300], blast: [1, 2, 1, 426, 243],
   light: [2, 0, 0, 263, 257], heavy: [2, 1, 0, 294, 250], guard: [2, 2, 0, 362, 248], arc: [2, 0, 1, 440, 188], aura: [2, 1, 1, 255, 368], dust: [2, 2, 1, 251, 333],
 };
-const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'] };
+const TINT = { rushW: ['rush', '#7dff9a'], rushA: ['rush', '#ffcf4a'], lightV: ['light', '#a892ff'], heavyV: ['heavy', '#a48cff'], blastV: ['blast', '#9d84ff'], arcV: ['arc', '#b7a4ff'] };
 
 export class View {
   constructor(canvas) {
@@ -27,7 +28,7 @@ export class View {
   }
   async load(models) {
     const get = (k, src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { this.img[k] = i; ok(); }; i.onerror = () => no(new Error(src)); i.src = src; });
-    await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2', 'fx-3'].map(k => get(k, 'assets/' + k + '.webp')));
+    await Promise.all([...new Set(models.flatMap(m => [...m.art, ...m.show?.art ? [m.show.art] : []])), 'night', 'fx-1', 'fx-2', 'fx-3', 'van-fx'].map(k => get(k, 'assets/' + k + '.webp')));
     makeMatter(); makeSweep(this.img['fx-3']); this.cell = {};
     const canvas = (w, h) => { const v = document.createElement('canvas'); v.width = w; v.height = h; return v; };
     for (const [k, [s, x, y, ox, oy]] of Object.entries(CELL)) { const v = canvas(512, 512); v.getContext('2d').drawImage(this.img['fx-' + s], x * 512, y * 512, 512, 512, 0, 0, 512, 512); this.cell[k] = { v, ox, oy }; }
@@ -64,7 +65,7 @@ export class View {
   // ---- reactions to what happened in the rules ------------------------------
   events(sim, list) {
     for (const e of list) {
-      const f = sim.f[e.i];
+      const f = sim.f[e.i]; if (heard(this, sim, e, f)) continue;
       switch (e.type) {
         case 'swing': play('swing'); break;
         case 'flare': play('flare'); this.dust(f.x, 6); break;
@@ -88,10 +89,10 @@ export class View {
         case 'deny': play('deny'); this.denyT[e.i + e.k] = { t: this.t, why: e.why }; if (e.i === this.me) this.note = { t: this.t, s: { energy: '能量不足', far: '距離不夠', target: '對手現在打不到', flying: '上一發還在飛' }[e.why] || '' }; break;
         case 'hit': this.onHit(sim, e); break;
         // Slammed into the edge of the stage.
-        case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); this.glow('blast', e.x - e.dir * 30, e.y, 540, 0.4, { dir: -e.dir, back: 1, alpha: 0.62 }); this.burst('heavy', e.x - e.dir * 24, e.y, 380, 0.3, { rot: rnd(TAU) }); this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
-        case 'round': hurry(false); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.last = [null, null]; this.hpLag = [1, 1]; this.surge = [new Surge(), new Surge()]; break;
-        case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); break;
-        case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; hurry(false); if (e.how === 'ko') { play('ko'); duck(1.6, 0.15); this.kick(16); } break;
+        case 'wall': play('wall'); this.kick(15); this.punch(e.x, e.y, 0.05); { const n = isHunter(sim, sim.foe(f)); this.glow(n ? 'blastV' : 'blast', e.x - e.dir * 30, e.y, n ? 420 : 540, 0.4, { dir: -e.dir, back: 1, alpha: 0.62 }); this.burst(n ? 'heavyV' : 'heavy', e.x - e.dir * 24, e.y, n ? 270 : 380, 0.3, { rot: rnd(TAU) }); } this.dust(e.x - e.dir * 40, 10); for (let i = 0; i < 14; i++) this.add({ k: 'rock', x: e.x - e.dir * 10, y: e.y + spread(200), vx: -e.dir * (80 + rnd(420)), vy: 60 + rnd(420), s: 3 + rnd(6), life: 0.5 + rnd(0.4) }); break;
+        case 'round': hurry(false); if (!sim.opt.training) call('ROUND ' + e.n); this.say = { s: sim.opt.training ? '' : 'ROUND ' + e.n, t: this.t, d: 1.2 }; this.ghosts = []; this.fx = []; this.last = [null, null]; this.hpLag = [1, 1]; this.surge = [new Surge(), new Surge()]; break;
+        case 'go': this.say = { s: '開打', t: this.t, d: 0.7 }; play('go'); call('GO'); break;
+        case 'end': this.say = { s: e.winner < 0 ? '平手' : e.how === 'time' ? '時間到' : 'K.O.', t: this.t, d: 2.3 }; hurry(false); if (e.how === 'ko') { play('ko'); call('KO'); duck(1.6, 0.15); this.kick(16); } break;
       }
     }
   }
@@ -104,8 +105,8 @@ export class View {
   burst(name, x, y, size, life, o = {}) { this.glow(name, x, y, size * 1.12, life, { ...o, back: 1, alpha: 0.9 }); this.glow(name, x, y, size * 0.5, life * 0.6, { ...o, back: 0, alpha: 0.42 }); }
   dust(x, n) { for (let i = 0; i < n; i++) this.add({ k: 'dust', x: x + spread(60), y: 4, vx: spread(220), vy: 20 + rnd(70), s: 8 + rnd(16), life: 0.35 + rnd(0.3) }); }
   onHit(sim, e) {
-    const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, B: 1.1, B2: 2.6, S: 1.1, V: 1.6, G: 1.2 }[e.kind] || 1, col = SKILL[e.kind];
-    play({ A: 'F', B: 'S', B2: 'R', A2: 'inferno', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: 2 + e.freeze * 0.8, B2: 24, S: 8, V: 13, G: 16 }[e.kind]);
+    const heavy = { D: 0.6, F: 0.85, Q: 0.8, Q2: 1.25, E: 1, R: 1.9, A: 0.8, A2: 2.3, B: 1.1, B2: 2.6, S: 1.1, V: 1.6, G: 1.2 }[e.kind] || 1, col = isHunter(sim, sim.f[e.i]) ? '#b9a5ff' : SKILL[e.kind];
+    play({ A: 'F', B: 'S', B2: 'R', A2: 'inferno', S: 'S', G: 'slam' }[e.kind] || e.kind, e.combo); this.hitAt[e.t] = this.t; this.kick({ D: 3, F: 6, Q: 4, Q2: 10, E: 5, R: 16, A: 4, A2: 20, B: 2 + e.freeze * 0.8, B2: 24, S: 8, V: 13, G: 16, bolt: 2.5, heavy: 9 }[e.kind] || 3); const his = isHunter(sim, sim.f[e.i]);
     if (e.freeze >= 16) duck(0.25);
     if (!sim.opt.training && sim.phase === 'play' && sim.f[e.t].hp < sim.def(sim.f[e.t]).stats.hp * 0.25) hurry(true);
     if (e.freeze >= 11) this.punch(e.x, e.y, e.freeze >= 16 ? 0.08 : 0.04, e.dir * (e.freeze >= 16 ? 0.012 : 0));
@@ -113,9 +114,9 @@ export class View {
     if (sim.f[e.t].knock?.lift > 200) for (let i = 0; i < 4; i++) this.add({ k: 'rock', x: e.x + spread(130), y: 6, vx: spread(320), vy: 340 + rnd(520), s: 3 + rnd(5), life: 0.6 + rnd(0.4) });
     if (e.counter) { play('counter'); this.kick(9); this.punch(e.x, e.y, 0.07); this.add({ k: 'ring', x: e.x, y: e.y, r: 190, col: '#ff5a4d', life: 0.26 }); this.shout = { i: e.i, t: this.t }; }
     if ('DFS'.includes(e.kind)) e = { ...e, x: e.x + e.dir * 26 };           // on the body, not on the forearm
-    if (e.kind === 'B' || e.kind === 'B2') { const T = this.surge[e.t], t = sim.f[e.t], n = this.calm ? 0 : e.kind === 'B2' ? 7 : e.freeze > 5 ? 3 : e.combo % 2 ? 1 : 0; for (let i = 0; i < n; i++) { const a = rnd(TAU), r = 50 + rnd(70); T.arc([e.x + spread(30), e.y + spread(30)], [t.x + Math.cos(a) * r, t.y + 130 + Math.sin(a) * r * 1.2], { life: 5 + rnd(5), w: 0.8 + rnd(0.7), big: e.freeze > 8, front: true }); } }
+    if (!his && (e.kind === 'B' || e.kind === 'B2')) { const T = this.surge[e.t], t = sim.f[e.t], n = this.calm ? 0 : e.kind === 'B2' ? 7 : e.freeze > 5 ? 3 : e.combo % 2 ? 1 : 0; for (let i = 0; i < n; i++) { const a = rnd(TAU), r = 50 + rnd(70); T.arc([e.x + spread(30), e.y + spread(30)], [t.x + Math.cos(a) * r, t.y + 130 + Math.sin(a) * r * 1.2], { life: 5 + rnd(5), w: 0.8 + rnd(0.7), big: e.freeze > 8, front: true }); } }
     const turn = { rot: rnd(TAU) }, d = { dir: e.dir };
-    ({
+    if (his) hitLook(this, sim, e); else ({
       D: () => this.burst('light', e.x, e.y, 220, 0.13, turn), F: () => this.burst('heavy', e.x, e.y, 230, 0.16, turn), Q: () => this.burst('light', e.x, e.y, 320, 0.2, turn), E: () => this.burst('light', e.x, e.y, 240, 0.16, turn),
       Q2: () => this.burst('blast', e.x + e.dir * 40, e.y, 360, 0.24, d),
       R: () => { this.glow('blast', e.x + e.dir * 150, e.y + 10, 560, 0.32, { ...d, back: 1, alpha: 0.7 }); this.burst('heavy', e.x, e.y, 340, 0.22, turn); },
@@ -135,9 +136,10 @@ export class View {
     const pos = sim.f.map(f => ({ x: lerp(f.px, f.x, u), y: lerp(f.py, f.y, u) }));
     const far = Math.abs(pos[0].x - pos[1].x), side = opt.side || 0, top = Math.max(...sim.f.map((f, i) => { const h = f.knock ? 265 : f.act?.k === 'dive' ? 250 : Math.max(...sim.hurtboxes(f).map(b => b[3] - f.y)); return pos[i].y + h; })), low = Math.min(pos[0].y, pos[1].y), wantZ = clamp(Math.min((W - side) / (far + 200), (sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rush') ? 540 : 604) / (top - low)), 0.6, STAGE.zoom), z0 = this.cam.z;
     const ease = 1 - Math.exp(-dt * 7);
-    this.cam.z += (wantZ - z0) * ease;
+    if (!sim.f.some(f => f.act?.k === 'B' && isHunter(sim, f) && !['rush', 'rest'].includes(f.act.step))) this.cam.z += (wantZ - z0) * ease;
     const show = sim.f.findIndex(f => f.act?.k === 'B' && f.act.step !== 'rush' && f.act.step !== 'rest'), blur = show >= 0 && (sim.f[show].act.beat < 12 || sim.f[show].act.step !== 'dance');
-    const half = (W / 2) / this.cam.z, mid = (blur ? pos[1 - show].x : (pos[0].x + pos[1].x) / 2) + side / 2 / this.cam.z;
+    const prey = show >= 0 && isHunter(sim, sim.f[show]) ? 1 - show : -1, alone = prey >= 0 && ['dark', 'behind'].includes(sim.f[show].act.step); if (prey >= 0) this.cam.z += ((alone ? 1.22 : clamp(W / (far + 430), 0.9, 1.22)) - this.cam.z) * ease;      // in his night the eye stays on the prey; at the end both are in the picture
+    const half = (W / 2) / this.cam.z, mid = alone ? pos[prey].x : prey >= 0 ? (pos[0].x + pos[1].x) / 2 : (blur ? pos[1 - show].x : (pos[0].x + pos[1].x) / 2) + side / 2 / this.cam.z;
     const lim = STAGE.width + 110 + side / this.cam.z, lo = half - 110, hi = lim - half;
     this.cam.x += ((lo < hi ? clamp(mid, lo, hi) : (lo + hi) / 2) - this.cam.x) * ease;
     this.cam.y += (Math.max(0, Math.min(top * this.cam.z - GY + (show >= 0 ? 150 : 80), 62 + low * this.cam.z)) - this.cam.y) * (1 - Math.exp(-dt * 20));
@@ -153,15 +155,18 @@ export class View {
     const busy = sim.f.some(f => 'AB'.includes(f.act?.k ?? '-') && f.act.step !== 'rest'), grand = !o && sim.f.some(f => f.act?.k === 'B' && f.act.step !== 'rest'); this.deep = (this.deep ?? 0.72) + ((o ? 0.46 : sim.f.some(f => f.act?.k === 'B') ? 0.72 : 0.42) - (this.deep ?? 0.72)) * (1 - Math.exp(-dt * 9)); this.bars += ((grand ? 1 : 0) - this.bars) * (1 - Math.exp(-dt * 10)); this.dim = busy ? Math.min(1, (this.dim || 0) + dt * 6) : Math.max(0, (this.dim || 0) - dt * 4);
     if (this.dim > 0.01) { c.fillStyle = `rgba(4,5,14,${this.deep * this.dim})`; c.fillRect(-40, -40, W + 80, H + 80); }
     const h = this.hush, dark = h ? h.k * Math.max(0, 1 - (this.t - h.t) / 0.3) : 0; if (dark > 0.01) { c.fillStyle = `rgba(5,4,16,${dark})`; c.fillRect(-60, -60, W + 120, H + 120); }
+    night(this, sim, dt); sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], true));
     const back = sim.f[1].act && !sim.f[0].act ? [0, 1] : [1, 0];
     for (const g of this.ghosts) { g.age += dt; this.sprite(g.p, g.x, g.y, g.face, g.i, 0.34 * (1 - g.age / 0.24), true); } this.ghosts = this.ghosts.filter(g => g.age < 0.24);
     this.effects(dt, true); sim.f.forEach((f, i) => this.trails(sim, f, pos[i], 0.5));
-    if (cast) { const p = pos[o.f.i]; this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); behind(this, o, cast, p); const S = this.surge[o.f.i], big = large(this, o, cast, p);
+    if (cast?.style === 'night') { const p = pos[o.f.i]; nightBehind(this, o, p); this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); nightActor(this, sim, o, p, dt); nightFront(this, sim, o, p); }
+    else if (cast) { const p = pos[o.f.i]; this.fighter(sim, sim.f[1 - o.f.i], pos[1 - o.f.i], dt); behind(this, o, cast, p); const S = this.surge[o.f.i], big = large(this, o, cast, p);
       if (big) { S.step(dt, o.u < SNAP ? 0.32 + 0.3 * o.u / SNAP : 1.15, big, p.x, p.y, this.calm); this.zap2(S); S.glow(this, p.x, p.y); S.bolts(this, false); } else this.fighter(sim, o.f, p, dt, o);
       actor(this, o, cast, p); if (big && S.lit > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.4 * S.lit; c.translate(this.sx(p.x), this.sy(p.y)); big.put(c, this.cam.z); c.restore(); }
       S.bolts(this, true); front(this, o, cast, p); }
     else for (const i of back) this.fighter(sim, sim.f[i], pos[i], dt);
-    for (const s of sim.shots) if (!s.gone) this.wave(lerp(s.px, s.x, u), s.y, s.dir);
+    for (const s of sim.shots) if (!s.gone) { if (s.kind === 'wave') this.wave(lerp(s.px, s.x, u), s.y, s.dir); else shot(this, s, lerp(s.px, s.x, u), lerp(s.py ?? s.y, s.y, u)); }
+    sim.f.forEach((f, i) => pinned(this, sim, f, pos[i], false)); storm(this, sim, dt, pos);
     this.effects(dt);
     if (this.me >= 0) this.hint(sim, pos);
     c.restore();
@@ -172,7 +177,7 @@ export class View {
   }
   // The moment the charge breaks out: bolts across the wet street both ways, and up past the head.
   strike(f) {
-    if (this.calm) return; const S = this.surge[f.i]; S.lit = 1; play('zap');
+    if (this.calm || isHunter(this.sim, f)) return; const S = this.surge[f.i]; S.lit = 1; play('zap');
     for (let i = 0; i < 7; i++) { const side = i % 2 ? 1 : -1, x = f.x + side * (10 + rnd(30)); S.arc([x, 3], [x + side * (130 + rnd(260)), 2 + rnd(16)], { bow: spread(0.12), life: 7 + rnd(6), w: 1 + rnd(0.8), big: true, front: i < 4 }); }
     for (let i = 0; i < 4; i++) { const x = f.x + spread(150); S.arc([x, 4], [x + spread(170), 250 + rnd(190)], { bow: spread(0.3), life: 6 + rnd(6), w: 1.1 + rnd(0.8), big: true, front: i === 0 }); }
   }
@@ -207,7 +212,8 @@ export class View {
     if (p.tilt) { c.translate(0, -pivot); c.rotate(p.tilt * (p.flip ? -1 : 1)); c.translate(0, pivot); } c.drawImage(im, ...fr.r, -fr.o[0], -fr.o[1], fr.r[2], fr.r[3]);
   }
   fighter(sim, f, p, dt, only) {
-    const c = this.c, X = this.sx(p.x), Y0 = this.sy(0), z = this.cam.z, st = f.status, S = this.surge[f.i], act = f.act;
+    const c = this.c, X = this.sx(p.x), Y0 = this.sy(0), z = this.cam.z, st = f.status, S = this.surge[f.i], act = f.act, his = isHunter(sim, f), vis = his ? seen(this, f) : 1;
+    if (his && act?.gone || vis < 0.03) { this.last[f.i] = null; return; }
     if (f.act?.gone) {                          // between two places at once: only a streak is left
       if (!this.blink[f.i]) { this.blink[f.i] = 1; const L = this.last[f.i]; if (L) this.ghosts.push({ p: L.p, x: this.seenAt?.[f.i]?.x ?? p.x, y: this.seenAt?.[f.i]?.y ?? p.y, face: L.face, i: f.i, age: 0 }); const o = this.seenAt?.[f.i] || p; const quick = f.act.beat < 9; if (!this.calm) for (let i = quick ? 1 : 2; i > 0; i--) S.arc([o.x + spread(30), o.y + 90 + rnd(120)], [p.x + spread(30), p.y + 90 + rnd(120)], { bow: spread(0.35), life: quick ? 5 : 9, w: quick ? 1 : 1.5, big: true, front: false }); if (!quick) play('dash'); }
       S.step(dt, 1, null, p.x, p.y, this.calm); S.bolts(this, false); S.bolts(this, true); return;
@@ -219,43 +225,45 @@ export class View {
     const top = sim.foe(f).act; if (top?.k === 'B' && (top.step === 'ride')) {
       if (!this.foldAt || this.t - this.foldAt > 2) this.foldAt = this.t; const u = Math.min(1, (this.t - this.foldAt) / 0.09), shake = this.calm ? 0 : 5 * Math.sin(this.t * 95) * (sim.freeze ? 1 : 0.4); pose = sim.def(f).model.look('down', { lift: 34, fold: (92 + shake) * u });
     } else if (this.jolt?.i === f.i && this.t - this.jolt.t < 0.4 && f.down) { const u = (this.t - this.jolt.t) / 0.4; this.foldAt = 0; pose = { ...pose, fold: 64 * (1 - u) ** 2, sy: 0.84 + 0.16 * u }; }
+    if (top?.k === 'B' && top.step === 'dark' && isHunter(sim, sim.foe(f))) { const n = top.t - top.from, k = Math.exp(-n / 5) * (top.n ? 1 : 0), way = sim.foe(f).face; pose = { ...pose, tilt: (pose.tilt || 0) - 0.2 * k * way * f.face + 0.05 * Math.sin(this.t * 2.2) }; }
     const q = this.spring[f.i], w = q && !this.calm ? q.k * Math.max(0, 1 - (this.t - q.t) / q.d) : 0;      // stretches on the way up, gives in the knees on landing
     if (w && !f.knock && !f.down) pose = { ...pose, sy: (pose.sy || 1) * (1 + w), sx: 1 - w * 0.6 };
     if (f.skid && Math.abs(f.skid) === 8 && !sim.freeze) this.dust(p.x + f.face * 40, 2);
-    const wild = act?.k === 'B' && act.step !== 'rest' ? only ? only.u < SNAP ? 0.45 : 1.15 : act.step === 'rush' ? 0.8 : 1 : 0;
+    const wild = !his && act?.k === 'B' && act.step !== 'rest' ? only ? only.u < SNAP ? 0.45 : 1.15 : act.step === 'rush' ? 0.8 : 1 : 0;
     if (wild || S.on) {
       const m = sim.def(f).model, twin = f.i && sim.def(sim.f[0]).model === m ? 1 : 0, fr = m.frames[pose.n], im = this.img[m.art[twin]];
       S.step(dt, wild, wild ? { im, r: fr.r, o: fr.o, scale: m.scale, put: (g, k) => this.pose(g, k / m.scale, m, pose, f.face, im), spot: q => { const [x, y] = spot(p, f, pose, q); return [x, y]; } } : null, p.x, p.y, this.calm);
       this.zap2(S); S.glow(this, p.x, p.y); S.bolts(this, false); if (only) return;
     }
     // glow behind the body keeps dark clothes readable on a dark street
-    const g = c.createRadialGradient(X, this.sy(p.y + 150), 10, X, this.sy(p.y + 150), 210 * z); g.addColorStop(0, TEAM[f.i] + '22'); g.addColorStop(1, TEAM[f.i] + '00'); c.fillStyle = g; c.fillRect(X - 220 * z, this.sy(p.y + 370), 440 * z, 440 * z);
-    { const w = 104 * z * (1 - Math.min(0.5, p.y / 700)), h = 17 * z; c.globalAlpha = 1 - Math.min(0.55, p.y / 620); c.drawImage(matter.shade, X - w, Y0 + 3 - h, 2 * w, 2 * h); c.globalAlpha = 1; }
+    const g = c.createRadialGradient(X, this.sy(p.y + 150), 10, X, this.sy(p.y + 150), 210 * z); rings(this, sim, f, p, true); g.addColorStop(0, TEAM[f.i] + '22'); g.addColorStop(1, TEAM[f.i] + '00'); c.fillStyle = g; c.fillRect(X - 220 * z, this.sy(p.y + 370), 440 * z, 440 * z);
+    { const w = 104 * z * (1 - Math.min(0.5, p.y / 700)), h = 17 * z; c.globalAlpha = (1 - Math.min(0.55, p.y / 620)) * vis; c.drawImage(matter.shade, X - w, Y0 + 3 - h, 2 * w, 2 * h); c.globalAlpha = 1; }
     if (st.slow) { const u = st.slow.t / st.slow.full; c.save(); c.globalAlpha = 0.25 + 0.6 * u; c.strokeStyle = '#a9d8ff'; c.lineWidth = 3; for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(X, Y0 + 2, (46 + i * 22) * z, (9 + i * 4) * z, 0, this.t * (2 + i) % TAU, this.t * (2 + i) % TAU + 3.6 * u + 0.4); c.stroke(); } c.restore(); }
     const L = this.last[f.i]; if (!L || L.p.n !== pose.n) this.last[f.i] = { p: pose, was: L?.p, face: f.face, t: this.t };
     const N = this.last[f.i], age = (this.t - N.t) / 0.07;
     // Wet street: a faint, squashed copy below the ground line.
-    if (p.y < 380) { c.save(); c.beginPath(); c.rect(-60, Y0 + 2, W + 120, H); c.clip(); c.translate(0, Y0); c.scale(1, -0.62); c.translate(0, -Y0); this.sprite(pose, p.x, p.y, f.face, f.i, 0.2 * (1 - p.y / 380)); c.restore(); }
+    if (p.y < 380) { c.save(); c.beginPath(); c.rect(-60, Y0 + 2, W + 120, H); c.clip(); c.translate(0, Y0); c.scale(1, -0.62); c.translate(0, -Y0); this.sprite(pose, p.x, p.y, f.face, f.i, 0.2 * vis * (1 - p.y / 380)); c.restore(); }
+    if (his) under(this, sim, f, p, pose, dt);
     if (N.was && age < 1 && !this.calm && !pose.fold) this.sprite(N.was, p.x, p.y, f.face, f.i, 0.2 * (1 - age));
-    const a = f.act, go = a && (a.k === 'dive' && a.t >= 6 && !a.rest && !a.back ? 'dive' : a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'B' && a.step === 'rush' && a.t >= 7 ? 'rushA' : a.k === 'E' && a.drop && !a.landed && a.t > 7 ? 'fall' : '');
+    const a = f.act, go = a && !his && (a.k === 'dive' && a.t >= 6 && !a.rest && !a.back ? 'dive' : a.second ? 'rush' : a.k === 'W' ? 'rushW' : a.k === 'B' && a.step === 'rush' && a.t >= 7 ? 'rushA' : a.k === 'E' && a.drop && !a.landed && a.t > 7 ? 'fall' : '');
     if (go === 'dive') this.light('rushA', p.x + f.face * 95, p.y + 40, 440, { dir: f.face, rot: 0.88, alpha: 0.5 });
     else if (go === 'fall') this.light('rush', p.x, p.y + 170, 480, { rot: Math.PI / 2, alpha: 0.6, sy: 0.9 });
     else if (go) this.light(go, p.x + f.face * 150, p.y + (a.second ? 118 : 130), go === 'rushA' ? 600 : 460, { dir: f.face, alpha: go === 'rushA' ? 0.8 : 0.55, sy: go === 'rush' ? 0.75 : 1 });
-    spinFire(this, sim, f, p, true);
+    if (!his) spinFire(this, sim, f, p, true);
     const jitter = f.flinch > 4 && sim.freeze ? spread(6 + sim.freeze) : f.act?.k === 'E' && f.act.power ? spread(1 + 4 * sim.def(f).skills.E.power(f.act)) : 0, flash = 1 - (this.t - this.hitAt[f.i]) / 0.06;
-    this.sprite(pose, p.x + jitter, p.y, f.face, f.i); if (wild && S.lit > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.42 * S.lit); c.restore(); }
+    this.sprite(pose, p.x + jitter, p.y, f.face, f.i, vis); if (his) over(this, sim, f, p, pose); if (wild && S.lit > 0) { c.save(); c.globalCompositeOperation = 'lighter'; this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.42 * S.lit); c.restore(); }
     if (flash > 0) this.sprite(pose, p.x + jitter, p.y, f.face, f.i, 0.6 * flash, 'w');
     const art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0; 
     if (art?.blast && n === 0 && this.burst22 === f.i) { this.burst22 = -1; this.glow('blast', p.x + f.face * 180, p.y + 175, 380, 0.24, { dir: f.face, rot: -0.35, back: 1, alpha: 0.6 }); play('dash'); }
-    if (f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }
-    if (f.act?.k === 'E' && !f.act.drop) {
+    if (!his && f.act?.k === 'Q' && !f.act.second) { const u = clamp(f.act.t / 14, 0, 1); this.orb(this.sx(p.x + f.face * 74), this.sy(p.y + 150), 26 * u * z, SKILL.Q); }
+    if (!his && f.act?.k === 'E' && !f.act.drop) {
       const u = clamp(f.act.t / 15, 0, 1), k = sim.def(f), pw = k.skills.E.power?.(f.act) || 0; if (!f.act.down && f.act.t <= 15) {
         const gold = pw >= 0.99, col = gold ? '#ffd76a' : SKILL.E, r = (k.data.E.range + (k.data.E.fullRange - k.data.E.range) * pw) * z; const hand = k.model.hold || [66, 270]; this.orb(this.sx(p.x + f.face * hand[0]), this.sy(hand[1]), (20 + 24 * pw) * u * z, col);
         if (pw > 0) { c.save(); c.globalCompositeOperation = 'lighter'; c.strokeStyle = col; c.lineWidth = 2 + 3 * pw; c.globalAlpha = 0.45 + 0.35 * Math.sin(this.t * 22); c.beginPath(); c.ellipse(X, Y0 + 2, r, r * 0.085, 0, 0, TAU); c.stroke(); c.globalAlpha = 0.18 + 0.2 * pw; const g3 = c.createRadialGradient(X, Y0, 0, X, Y0, r); g3.addColorStop(0, col); g3.addColorStop(1, col + '00'); c.fillStyle = g3; c.save(); c.translate(X, Y0); c.scale(1, 0.085); c.translate(-X, -Y0); c.fillRect(X - r, Y0 - r, 2 * r, 2 * r); c.restore();
           for (let i = 0; i < 10; i++) { const h = (this.t * (0.9 + (i % 4) * 0.25) + i * 0.137) % 1, a = i * 2.4; c.globalAlpha = (1 - h) * 0.9 * pw; c.fillStyle = col; c.fillRect(X + Math.cos(a) * (150 - 70 * h) * z * (0.5 + pw), this.sy(h * 230), 3 * z, 9 * z); } c.restore(); }
       }
     }
-    spinFire(this, sim, f, p, false); footFire(this, sim, f, p, pose); if (S.arcs.length) S.bolts(this, true);
+    if (!his) { spinFire(this, sim, f, p, false); footFire(this, sim, f, p, pose); } rings(this, sim, f, p, false); if (S.arcs.length) S.bolts(this, true);
     if (st.shield) { const u = st.shield.hp / st.shield.max; this.light('shield', p.x, p.y + 140, 425 + 8 * Math.sin(this.t * 6), { alpha: 0.45 + 0.55 * u }); }
     if (st.lifesteal) for (let i = 0; i < 2; i++) { const a = this.t * 3.4 + i * Math.PI; c.fillStyle = '#ff7d8a'; c.globalAlpha = 0.75; c.beginPath(); c.arc(X + Math.cos(a) * 62 * z, this.sy(p.y + 60 + (this.t * 90 + i * 110) % 220), 4 * z, 0, TAU); c.fill(); c.globalAlpha = 1; }
     if (st.mark) { this.light('mark', p.x, p.y + 160, 250 + 8 * Math.sin(this.t * 14), { rot: this.t * 0.9 }); this.markOn(X, this.sy(p.y + 160), st.mark, z); }
@@ -264,10 +272,10 @@ export class View {
   // The curve of light a fist or foot leaves. Strong behind the bodies, faint in front, so nobody disappears in it.
   trails(sim, f, p, power) {
     const a = f.act, art = a?.art && sim.def(f).arts[a.m], n = art ? a.t - secs(art.startup) : 0; if (!a) return;
-    if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light('arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: power * (1 - n / 13) }); }
+    if (art?.trail && n >= 0 && n < 13) { const [x, y, size, rot] = art.trail; this.light(isHunter(sim, f) ? 'arcV' : 'arc', p.x + f.face * (x + n * 2), p.y + y, size * (0.9 + n * 0.02), { dir: f.face, rot, alpha: power * (1 - n / 13) }); }
   }
   badges(f, X, Y) {
-    const c = this.c, st = f.status, list = []; if (st.mark) list.push(['標記', st.mark, SKILL.Q]); if (st.slow) list.push(['緩速', st.slow, '#a9d8ff']); if (st.reveal && !st.mark) list.push(['顯形', st.reveal, '#ffe9a0']); if (st.shield) list.push(['護盾 ' + st.shield.hp, st.shield, SKILL.W]); if (st.lifesteal) list.push(['吸血', st.lifesteal, '#ff9aa4']);
+    const c = this.c, st = f.status, list = []; if (st.mark) list.push(['標記', st.mark, SKILL.Q]); if (st.slow) list.push(['緩速', st.slow, '#a9d8ff']); if (st.reveal && !st.mark) list.push(['顯形', st.reveal, '#ffe9a0']); if (st.shield) list.push(['護盾 ' + st.shield.hp, st.shield, SKILL.W]); if (st.lifesteal) list.push(['吸血', st.lifesteal, '#ff9aa4']); if (st.pin) list.push(['釘住', st.pin, '#d9d2ff']); if (st.hunt) list.push(['狩獵', st.hunt, '#ff6a80']); if (st.hide) list.push(['隱形', st.hide, '#b9a2ff']);
     c.font = '700 13px ' + FONT; c.textAlign = 'left'; const w = list.map(l => c.measureText(l[0]).width + 14), sum = w.reduce((a, b) => a + b + 4, -4); let x = clamp(X - sum / 2, 8, W - sum - 8);
     list.forEach(([s, o, col], i) => { c.fillStyle = '#070b18cc'; c.fillRect(x, Y - 20, w[i], 20); c.fillStyle = col; c.fillRect(x, Y - 3, w[i] * o.t / o.full, 3); c.fillText(s, x + 7, Y - 6); x += w[i] + 4; });
   }
@@ -284,6 +292,7 @@ export class View {
       if (p.k === 'glow') this.light(p.name, p.x, p.y, p.size * (1 - p.grow + p.grow * (1 - (1 - u) ** 3) * 1.25), { dir: p.dir, rot: p.rot, sy: p.sy, alpha: p.alpha * (1 - u ** 2.2) });
       else if (p.k === 'spark') { c.globalCompositeOperation = 'lighter'; c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 3.2 * z * (1 - u * 0.6); c.lineCap = 'round'; c.beginPath(); c.moveTo(X, Y); c.lineTo(X - p.vx * 0.035 * z, Y + p.vy * 0.035 * z); c.stroke(); }
       else if (p.k === 'streak') { c.globalCompositeOperation = 'lighter'; const q = 1 - (1 - u) ** 2, dx = Math.cos(p.a) * p.len * z, dy = Math.sin(p.a) * p.len * z; c.globalAlpha = 0.5 * (1 - u); c.strokeStyle = p.col; c.lineWidth = 2.4 * (1 - u) + 0.6; c.beginPath(); c.moveTo(X + dx * q, Y + dy * q); c.lineTo(X + dx * (q + 0.5), Y + dy * (q + 0.5)); c.stroke(); }
+      else if (p.k === 'moon' || p.k === 'shard' || p.k === 'flown') particle(this, p, u, X, Y);
       else if (p.k === 'ring') { c.strokeStyle = p.col; c.globalAlpha = 1 - u; c.lineWidth = 6 * (1 - u); c.beginPath(); c.arc(X, Y, p.r * z * (0.4 + u * 0.8), 0, TAU); c.stroke(); }
       else if (p.k === 'slam') { const g = 1 - (1 - Math.min(1, u * 3)) ** 3, r = p.r * z * g; this.light('slam', p.x, 0, p.r * 2.06 * (0.3 + 0.7 * g), { alpha: (p.soft || 1) * (1 - u ** 2), sy: 0.72 }); c.globalCompositeOperation = 'lighter'; c.globalAlpha = (1 - u) * 0.8; c.strokeStyle = SKILL.E; c.lineWidth = 4 * (1 - u) + 1; c.beginPath(); c.ellipse(X, this.sy(0) + 2, r, r * 0.09, 0, 0, TAU); c.stroke(); }
       else if (p.k === 'dust') { const q = p.s * z * (2.1 + 2.6 * u), v = matter.puffs[(p.s * 7 | 0) % 3]; c.globalAlpha = 0.75 * (1 - u) ** 1.4; c.translate(X, Math.min(Y, this.sy(4))); c.rotate(p.s + p.age * (p.vx > 0 ? 0.8 : -0.8)); c.drawImage(v, -q, -q * 0.8, 2 * q, 1.6 * q); }
@@ -311,6 +320,7 @@ export class View {
       for (let n = 0; n < RULES.energyMax; n++) { const ew = 62, ex = i ? x + w - (n + 1) * (ew + 5) + 5 : x + n * (ew + 5), v = clamp(f.energy - n, 0, 1), k = i ? 5 : -5, cell = u => { const a = i ? ex + ew * (1 - u) : ex, b = i ? ex + ew : ex + ew * u; c.beginPath(); c.moveTo(a - k * 0.5, y + 34); c.lineTo(b - k * 0.5, y + 34); c.lineTo(b + k * 0.5, y + 45); c.lineTo(a + k * 0.5, y + 45); c.closePath(); }; cell(1); c.lineWidth = 4; c.strokeStyle = '#05070fd9'; c.stroke(); c.fillStyle = '#1b2238e6'; c.fill(); if (v > 0.01) { cell(v); c.globalAlpha = v >= 1 ? 1 : 0.5; c.fillStyle = ge; c.fill(); if (full) { const q = (this.t * 1.1 - n * 0.13) % 1.6; c.globalAlpha = 0.75 * Math.max(0, 1 - Math.abs(q - 0.3) / 0.22); c.fillStyle = '#fffdf0'; c.fill(); } c.globalAlpha = 1; } }
       if (!sim.opt.training) for (let n = 0; n < RULES.winsNeeded; n++) { c.fillStyle = n < sim.wins[i] ? '#ffd257' : '#ffffff2e'; c.beginPath(); c.arc(i ? x + 12 + n * 22 : x + w - 12 - n * 22, y + 40, 7, 0, TAU); c.fill(); }
     });
+    sim.f.forEach((f, i) => { if (isHunter(sim, f)) magazine(this, sim, f, i ? W - 104 - 128 : 104 + 128, 98, !!i); });
     // Which of the two supers is ready, under the bar it is paid from.
     sim.f.forEach((f, i) => { const d = sim.def(f).data; [['必殺', d.A?.cost], ['究極', d.B?.cost]].forEach(([n, cost], j) => { if (!cost) return; const on = f.energy + 1e-6 >= cost, X = i ? W - 104 - j * 58 : 104 + j * 58; c.textAlign = i ? 'right' : 'left'; c.font = 'italic 900 19px ' + FONT; c.lineWidth = 5; c.lineJoin = 'round'; c.globalAlpha = on ? 1 : 0.32; c.strokeStyle = '#05070fd9'; c.strokeText(n, X, 103); c.fillStyle = on ? j ? '#ff9d4a' : '#ffd257' : '#c9d2ea'; c.fillText(n, X, 103); c.globalAlpha = 1; }); });
     c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 40px ' + FONT; if (!sim.opt.training) c.fillText(Math.ceil(sim.time / 60), W / 2, 62);

@@ -4,8 +4,7 @@
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 const root = process.env.HEROES || new URL('..', import.meta.url).pathname, of = p => import(root + '/src/' + p);
-const { Match, noInput } = await of('core/sim.js'), { lee, tangLee } = await of('chars/leesin.js'), { Brain } = await of('ai/brain.js'), { perform, keys } = await of('ai/hands.js'), { ROUTES } = await of('ai/routes.js'), { player } = await of('ai/cpu.js');
-const COST = { E: 1, Q: 1, W: 1, R: 2, A: 2.5, B: 5 };
+const { Match, noInput } = await of('core/sim.js'), { lee, tangLee } = await of('chars/leesin.js'), { Brain } = await of('ai/brain.js'), { perform, keys } = await of('ai/hands.js'), { style } = await of('ai/styles.js'), { player } = await of('ai/cpu.js');
 // how far it likes to stand, how often it guards when something comes, and what it does from there: [weight, move, least gap, greatest gap]
 export const STYLES = {
   '防守反擊': { space: 230, guard: 0.95, calm: 0.75, does: [[3, 'cF', 0, 230], [2, 'D', 0, 170], [1, '22P', 0, 280], [1, '236P', 220, 390]] },
@@ -13,6 +12,9 @@ export const STYLES = {
   '丟氣波': { space: 620, guard: 0.7, calm: 0.15, does: [[7, 'Q', 330, 760], [2, 'E', 0, 290], [2, 'R', 0, 260], [2, 'backoff', 0, 380], [1, 'F', 0, 230]] },
   '摔人': { space: 110, guard: 0.6, calm: 0.1, does: [[5, 'throw', 0, 130], [2, 'toss', 0, 130], [2, 'D', 0, 170], [1, 'cF', 0, 230], [2, 'hop', 130, 330]] },
   '全能': { space: 240, guard: 0.8, calm: 0.25, does: [[2, 'D', 0, 170], [2, 'F', 0, 230], [2, 'cF', 0, 230], [1, 'throw', 0, 125], [1, '22P', 0, 280], [2, '236P', 180, 390], [1, '214K', 220, 440], [1, 'jump', 180, 420], [1, 'dive', 280, 560], [1, 'Q', 330, 700], [1, 'E', 0, 290], [1, 'R', 0, 260]] },
+  // the same for 汎
+  '拉扯': { space: 470, guard: 0.75, calm: 0.1, does: [[7, 'D', 250, 660], [2, '236P', 340, 780], [2, '22P', 200, 580], [2, '214P', 150, 420], [2, 'Qb', 0, 260], [2, 'E', 0, 300], [1, 'F', 0, 230], [1, 'backoff', 0, 300], [1, 'R', 420, 900]] },
+  '貼身汎': { space: 230, guard: 0.7, calm: 0.15, does: [[3, 'D', 0, 170], [2, 'F', 0, 230], [2, 'cF', 0, 230], [2, '214K', 0, 200], [2, '236K', 180, 480], [1, 'throw', 0, 125], [1, 'E', 0, 300], [2, 'D', 250, 640], [1, 'jump', 180, 420], [1, 'Qf', 150, 350]] },
   '狂俯衝': { space: 400, guard: 0.6, calm: 0, does: [[1, 'dive', 0, 620]] },
 };
 export class Human {
@@ -27,7 +29,7 @@ export class Human {
   // A combo it has practised, which now and then falls apart.
   *follow(sim, act) {
     const f = sim.f[this.i], t = sim.f[1 - this.i]; if (!t.stun && !t.knock && !t.bounce) return;
-    const e = Math.max(0, Math.min(5, Math.floor(f.energy + 0.05))), list = ROUTES[act]?.[e]; if (!list?.length) return;
+    const e = Math.max(0, Math.min(5, Math.floor(f.energy + 0.05))), list = style(sim.chars[this.i]).routes[act]?.[e]; if (!list?.length) return;
     for (const s of list[Math.floor(this.rnd() * Math.min(5, list.length))][1].split(' ')) { if (this.rnd() < 0.13) return; const [k, d] = s.split(':'); if (!(yield* perform(sim, this.i, k, +d || 0))) return; }
   }
   *move(sim, act) {
@@ -56,7 +58,7 @@ export class Human {
     if (--this.wait > 0 || t.down) { if (this.rnd() < 0.07) this.step = this.rnd() < S.calm ? (this.rnd() < 0.5 ? 'b' : 'bd') : gap > S.space + 40 ? 'f' : gap < S.space - 60 ? 'b' : this.rnd() < 0.5 ? 'f' : 'b'; return keys(this.step, d); }
     this.wait = 8 + this.rnd() * 20;
     if (this.rnd() < S.calm) return none;
-    const can = S.does.filter(([, k, a, b]) => gap >= a && gap <= b && !f.relock[k] && f.energy + 1e-6 >= (k === 'Q' && t.status.mark?.by === f.i ? 0 : COST[k] || 0)); let r = this.rnd() * can.reduce((s, x) => s + x[0], 0);
+    const can = S.does.filter(([, k, a, b]) => gap >= a && gap <= b && !f.relock[k] && !(k === 'R' && f.status.hunt) && !(k[0] === 'Q' && f.relock.Q) && f.energy + 1e-6 >= (k === 'Q' && t.status.mark?.by === f.i ? 0 : style(sim.chars[this.i]).need[k] || 0)); let r = this.rnd() * can.reduce((s, x) => s + x[0], 0);
     for (const x of can) if ((r -= x[0]) < 0) return go(x[1]);
     this.step = gap > S.space ? 'f' : 'b'; return keys(this.step, d);
   }

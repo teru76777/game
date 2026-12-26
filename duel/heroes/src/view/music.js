@@ -1,8 +1,10 @@
-// Background music. Every track is CC0 (public domain) from opengameart.org; `by` is only a thank-you.
+// Background music. Every track but the first is CC0 (public domain) from opengameart.org; `by` is only a thank-you.
+// 雨街對決 comes from teru's own game in this repository (fight/rain-street.mp3), copied because 小九 asked for it.
 // Each file is intro + loop + a little of the loop again, so jumping back by exactly `loop` seconds is seamless.
 import { audio } from './sfx.js';
 const at = 'https://opengameart.org/content/';
 export const TRACKS = [
+  { id: 'rain', name: '雨街對決', style: 'teru', intro: 0, loop: 0, title: '雨街對決', by: 'teru76777 (Gemini)', from: 'https://github.com/teru76777/game/tree/main/fight' },
   { id: 'street', name: '街頭開打', style: '16 位元', intro: 1.63839, loop: 59.178571, title: '16-bit Battle Theme I', by: 'HydroGene', from: at + '16-bit-battle-theme-i' },
   { id: 'metal', name: '鐵拳', style: '重金屬', intro: 9.60141, loop: 50.999025, title: 'Boss Battle #8 Metal', by: 'nene', from: at + 'boss-battle-8-metal' },
   { id: 'rock', name: '熱血', style: '搖滾', intro: 1.62395, loop: 113.684218, title: 'JRPG Epic Rock Battle Theme #1', by: 'HydroGene', from: at + 'jrpg-epic-rock-battle-theme-1' },
@@ -15,7 +17,7 @@ export const TRACKS = [
 // What the player may pick: every track, a new one each fight, or silence.
 export const SONGS = [...TRACKS.map(t => ({ id: t.id, name: t.name, style: t.style })), { id: 'random', name: '每場隨機', style: '' }, { id: 'off', name: '關', style: '' }];
 const KEY = 'heroes.song', LEVEL = 0.3, bufs = new Map(); let src = null, gain = null, now = null, want = false, turn = 0;
-export const music = { song: (() => { try { const s = localStorage.getItem(KEY); if (SONGS.some(o => o.id === s)) return s; if (localStorage.getItem('heroes.music') === 'off') return 'off'; } catch {} return 'street'; })() };
+export const music = { song: (() => { try { const s = localStorage.getItem(KEY); if (SONGS.some(o => o.id === s)) return s; if (localStorage.getItem('heroes.music') === 'off') return 'off'; } catch {} return 'rain'; })() };
 const load = (ac, t) => { if (!bufs.has(t.id)) bufs.set(t.id, fetch('assets/music/' + t.id + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { bufs.delete(t.id); return null; })); return bufs.get(t.id); };
 const choose = () => music.song === 'random' ? TRACKS[Math.floor(Math.random() * TRACKS.length)] : TRACKS.find(t => t.id === music.song);
 // `fresh`: a new fight, so a random choice draws again.
@@ -26,7 +28,7 @@ export async function playMusic(fresh = false) {
   const my = ++turn, t = now, buf = await load(ac, t); if (!buf || my !== turn || !want || music.song === 'off') return;
   for (const id of [...bufs.keys()]) if (id !== t.id) bufs.delete(id);        // a decoded song is large; keep only the one that plays
   if (!gain) { gain = ac.createGain(); gain.gain.value = 0; gain.connect(ac.destination); }
-  src = ac.createBufferSource(); src.buffer = buf; src.loop = true; src.loopStart = t.intro + 0.25; src.loopEnd = t.intro + 0.25 + t.loop; src.connect(gain); src.start(); level(LEVEL, 0.15);
+  src = ac.createBufferSource(); src.buffer = buf; src.loop = true; if (t.loop) { src.loopStart = t.intro + 0.25; src.loopEnd = t.intro + 0.25 + t.loop; } src.connect(gain); src.start(); level(LEVEL, 0.15);
 }
 const level = (v, d) => { const ac = audio(); gain.gain.cancelScheduledValues(ac.currentTime); gain.gain.setTargetAtTime(v, ac.currentTime, d); };
 function cut() { turn++; const ac = audio(); if (!src || !ac) return; const s = src; src = null; level(0, 0.08); s.stop(ac.currentTime + 0.4); }

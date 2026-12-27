@@ -10,5 +10,5 @@ export const hunter = makeBody({
     ...parts.look, aim: at(7), aim2: at(25), lowAim: at(15), airAim: at(15), heavyAim: at(18), skyAim: at(14, { tilt: -0.08 }), kneel: at(15), glasses: at(5), slide: at(16), flipKick: at(10, { pivot: 150 }), charge: at(21),
     ...Object.fromEntries(Object.entries(MORE).map(([k, n]) => [k, at(n)])),
   },
-  show: { style: 'cards' },
+  show: { style: 'night', stance: 'heavyAim', raise: 'glasses' },
 });

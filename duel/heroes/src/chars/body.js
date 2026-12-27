@@ -35,6 +35,8 @@ export function makeBody({ id, frames, scale, look, art, face, tumble, fidget, s
         return mid('falling', h, 0.42 - 0.75 * u);
       }
       if (f.bounce) { const u = 1 - f.bounce.t / f.bounce.full; return f.bounce.v ? u < 0.55 ? p('impact', { lift: 4, tilt: 0.12 * (1 - u) }) : p('down') : f.y < 26 ? p(s.spike ? 'prone' : 'impact') : mid(s.spike ? 'swept' : 'launched', 70, -0.2 * u); }
+      if (by?.k === 'B' && f.held && by.step === 'fly') return mid('blown', 90, -0.1);                                                                    // carried into the wall by the last bolt, and hung there
+      if (by?.k === 'B' && f.held && by.step === 'pose') return p('pinned', { tilt: 0.03 * Math.sin(by.t * 0.12), pivot: 190 });
       if (f.stun || f.flinch && f.y > 0) {
         if (f.y > 90 || f.y > 0 && !f.held) return mid(s.n % 2 ? 'blown' : 'launched', 100, 0.14 * fl);
         if (!f.held && f.stun < 7 && !f.flinch) return p('low', { tilt: -0.05 });

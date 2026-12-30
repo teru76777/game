@@ -511,13 +511,89 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 .mobile #select span {white-space:nowrap}
 .mobile #cab:not(.upright) #select button {flex:0 1 112px;min-width:0;padding-inline:4px}
 @media (max-width:760px) and (orientation:landscape) {.mobile #cab:not(.upright) #select {gap:6px;font-size:13px}.mobile #cab:not(.upright) #select button {flex-basis:98px}}
+/* Master clear reward. Unrelated result panels keep the original layout. */
+#pauseBox.masterClear{width:620px;padding:15px 0 10px;transform:none;background:linear-gradient(150deg,#1c1f39f7,#0d1227fa 74%);border-block-color:#ffce59;box-shadow:0 18px 66px #030411aa}
+#pauseBox.masterClear h1{font-size:46px;color:#ffdb64;margin:0}
+#pauseBox.masterClear #detail{margin:2px 0 12px;font-size:18px}
+#pauseBox.masterClear #rankRow{display:flex;justify-content:center;align-items:center;gap:16px}
+#pauseBox.masterClear #rankSee{font-size:18px;color:#84e9ff;margin:0}
+#pauseBox.masterClear #book,#pauseBox.masterClear #exit{display:inline-block;font-size:18px;margin:13px 22px 4px;color:#bfcae3}
+#pauseBox.masterClear #again{font-size:22px;padding:8px 16px;margin:10px auto 18px}
+#kittyGift{width:88%;margin:12px auto 0}
+.kittyTicket{position:relative;display:flex;align-items:center;gap:14px;border:1px solid #e9a96e;overflow:hidden;padding-right:19px;text-align:left;background:linear-gradient(112deg,#91264f 0%,#471e3e 38%,#231631 80%)}
+.kittyTicket:after{content:'';position:absolute;pointer-events:none;inset:0;background:linear-gradient(112deg,transparent 59%,#ffa07c10 59% 61%,transparent 61% 63%,#ffc07c0e 63%)}
+.kittyHero{align-self:stretch;flex:0 0 120px;position:relative;min-height:108px;background:radial-gradient(circle at 48% 69%,#ffde94 0,#ff9386 45%,transparent 46%),repeating-linear-gradient(118deg,transparent 0 5px,#ffdfa226 5px 7px);clip-path:polygon(0 0,100% 0,87% 100%,0 100%)}
+.kittyHero:before{content:'';position:absolute;inset:3px 0 auto;height:150%;background:url('rewards/kitty-fan.webp') center top / auto 100% no-repeat;filter:drop-shadow(2px 2px 2px #31163277)}
+.kittyHero i{position:absolute;left:67%;top:55%;width:18%;height:27%;background:#fff7e8;filter:drop-shadow(2px 2px 1px #271728);clip-path:polygon(0 0,98% 57%,60% 61%,83% 93%,63% 100%,40% 68%,14% 89%)}
+.kittyWord{flex:1;white-space:nowrap;line-height:1.25}
+.kittyWord b{display:inline-block;font-size:15px;color:#ffda89;letter-spacing:3px}
+.kittyWord strong{display:block;font-size:26px;font-style:italic;margin:3px 0 5px}
+.kittyWord small{display:block;font:500 13px Arial,sans-serif;color:#f4cddb}
+#kittyClaim{z-index:1;display:flex;gap:9px;align-items:center;color:#231329;background:#ffda6f;padding:11px 17px;box-shadow:0 4px #c67c36;transform:skew(-7deg);font-size:19px;white-space:nowrap}
+#kittyClaim span{font:bold 25px/1 Arial}
+#kittyClaim:hover,#kittyClaim:focus-visible{background:#fff}
+#kittyHint{display:block;color:#cbcfe3;font-size:14px;margin-top:5px}
+#kittyShelf{color:#efd2ac;line-height:1.35;margin:11px 0 5px;font-size:16px}
+#kittyShelf small{white-space:nowrap;color:#d4d5e8}
+#kittyAgain{display:inline-block;color:#ffe094;padding:9px 16px;background:#352338;border:1px solid #b57b68}
+#kittyAgain:hover,#kittyAgain:focus-visible{color:white;background:#5d3144}
+#kittyShelf+#rankNote{margin-top:8px}
+#ranks #rankBox{max-height:96%;overflow:auto;overscroll-behavior:contain}
+@media(prefers-reduced-motion:no-preference){
+ #kittyGift:not([hidden]) .kittyTicket{animation:masterIn .32s ease-out both}
+ @keyframes masterIn{from{transform:translateY(8px);opacity:.2}to{transform:none;opacity:1}}
+}
+.mobile #ranks #rankBox{max-height:none;overflow:visible}
+.mobile #pauseBox.masterClear{width:min(95%,470px);padding:7px 5px}
+.mobile #pauseBox.masterClear h1{font-size:26px}
+.mobile #pauseBox.masterClear #detail{font-size:13px;margin:0 0 6px}
+.mobile #pauseBox.masterClear #again{font-size:16px;margin:7px auto 10px;padding:4px;height:36px}
+.mobile #pauseBox.masterClear #rankRow{gap:6px;font-size:13px}
+.mobile #pauseBox.masterClear #rankSee{width:auto;font-size:14px;padding:0 4px;height:36px}
+.mobile #pauseBox.masterClear #book{display:none}
+.mobile #pauseBox.masterClear #exit{width:auto;font-size:15px;margin:0;height:34px}
+.mobile #kittyShelf{font-size:14px;margin:7px 0}
+.mobile #kittyGift{width:98%;margin-top:5px}
+.mobile .kittyTicket{gap:7px;padding-right:9px}
+.mobile .kittyHero{flex-basis:21%;min-height:78px}
+.mobile .kittyWord b{font-size:12px;letter-spacing:2px}
+.mobile .kittyWord strong{font-size:18px;margin:2px 0 3px}
+.mobile .kittyWord small{font-size:11px;white-space:nowrap}
+.mobile .kittyWord small span{display:none}
+.mobile #kittyClaim{padding:0 10px;height:40px;font-size:14px;gap:4px}
+.mobile #kittyClaim span{font-size:17px}
+.mobile #kittyHint{font-size:12px;margin-top:3px}
+@media(max-width:380px){
+ .mobile .kittyHero{flex-basis:16%}
+ .mobile .kittyWord strong{font-size:16px}
+ .mobile #kittyClaim{padding:0 7px;font-size:13px}
+ .mobile #kittyClaim span{display:none}
+}
+@media(orientation:landscape) and (min-width:610px) and (max-height:480px){
+ .mobile #pauseBox.masterClear{width:min(98%,790px);padding:13px 10px;display:grid;align-items:center;grid-template-columns:47% 53%;grid-template-rows:auto auto auto auto;column-gap:0}
+ .mobile #pauseBox.masterClear #result{grid-area:1/1}
+ .mobile #pauseBox.masterClear #detail{grid-area:2/1}
+ .mobile #pauseBox.masterClear #tally{grid-area:3/1;margin:auto}
+ .mobile #pauseBox.masterClear #rankRow{grid-area:4/1;flex-wrap:wrap}
+ .mobile #pauseBox.masterClear #kittyGift{grid-area:1/2/4/3;margin:0 auto}
+ .mobile #pauseBox.masterClear #again{grid-area:4/2;width:55%;margin:6px 0 6px 3%}
+ .mobile #pauseBox.masterClear #exit{grid-area:4/2;width:38%;justify-self:end}
+ .mobile .kittyHero{min-height:96px}
+ .mobile #kittyGift .kittyWord{white-space:normal}
+ .mobile #kittyClaim{padding:0 7px}
+}
+@media(orientation:landscape) and (min-width:610px) and (max-width:740px){
+ .mobile #pauseBox.masterClear #rankRow #rankName{width:76px;margin-left:3px}
+ .mobile #pauseBox.masterClear #rankRow #rankSee{font-size:13px;padding:0 1px}
+ .mobile #pauseBox.masterClear #rankRow{gap:4px}
+}
 </style></head>
 <body><main id="cab">
 <canvas width="1280" height="720" aria-label="街頭格鬥擂台"></canvas>
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.17.2</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.18.0</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -544,8 +620,20 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 </section></div><div id="netNote" role="status" hidden></div>
 <div id="top"><button id="galOpen">3D 道具</button><button id="inspectOpen">角色近看</button><button id="musicTop">音樂　開</button><button id="sound">音效　開</button><button id="manual"><kbd>Tab</kbd>招式表</button><button id="full">全螢幕 ⛶</button></div>
 <div id="tools" hidden><b id="brief"></b><button hidden id="reel">F　示範</button><button id="speed" hidden>L　半速</button><button id="help">Tab　招式表</button><button id="stop">Esc　暫停</button><button id="musicFight">音樂</button><button id="audio">音效</button></div>
-<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><div id="tally" hidden></div><button class="act" id="again"></button><div id="rankRow" hidden><label>上榜名字（公開） <input id="rankName" maxlength="8" autocomplete="off" placeholder="玩家"></label><button id="rankSee">看排行榜</button></div><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
-<div class="layer shade" id="ranks" role="dialog" aria-modal="true" aria-label="闖關排行榜" hidden><section id="rankBox"><h2>闖關排行榜</h2><p id="rankNote" role="status"></p>
+<div class="layer shade" id="pause" hidden><div id="pauseBox"><h1 id="result"></h1><p id="detail"></p><div id="tally" hidden></div><section id="kittyGift" hidden aria-label="高手通關禮">
+ <div class="kittyTicket">
+  <div class="kittyHero" aria-hidden="true"><i></i></div>
+  <div class="kittyWord"><b>高手通關禮</b><strong>小貓咪動態游標</strong><small>Windows x64<span> · 10.5 MiB</span> · 未簽章</small></div>
+  <a id="kittyClaim" hidden aria-keyshortcuts="G" aria-label="下載小貓咪動態游標，Windows x64 未簽章 ZIP">領取禮物<span aria-hidden="true">↓</span></a>
+ </div>
+ <small id="kittyHint"></small>
+</section>
+<button class="act" id="again"></button><div id="rankRow" hidden><label>上榜名字（公開） <input id="rankName" maxlength="8" autocomplete="off" placeholder="玩家"></label><button id="rankSee">看排行榜</button></div><button id="book">招式表　 Tab</button><button id="exit">回主選單　 M</button></div></div>
+<div class="layer shade" id="ranks" role="dialog" aria-modal="true" aria-label="闖關排行榜" hidden><section id="rankBox"><h2>闖關排行榜</h2><div id="kittyShelf">
+ <span id="kittyLocked">以「高手」連勝三關，解鎖小貓咪動態游標 <small>Windows x64</small></span>
+ <a id="kittyAgain" hidden aria-keyshortcuts="G">下載小貓咪動態游標 <small>Windows x64 · 未簽章 ZIP</small> ↓</a>
+</div>
+<p id="rankNote" role="status"></p>
 <table><thead><tr><th>名次</th><th>名字</th><th>選手</th><th>強度</th><th>時間</th><th>分數</th></tr></thead><tbody id="rankList"></tbody></table><p id="rankEmpty">還沒有通關紀錄，打贏三人就能上榜。</p>
 <button id="rankClose">返回　Esc</button></section></div>
 <div class="layer shade" id="guide" hidden><div>
@@ -774,6 +862,10 @@ const rankStore=(()=>{
   return place
  }
  return {
+  hasMasterClear(){
+   return read().some(o=>o.level===2&&o.score>=6000&&o.time>=0&&o.time<=180&&
+      typeof o.key==='string'&&/^[a-f0-9]{32}$/.test(o.key))
+  },
   async list(){
    if(rankApi)try{
     // Runs finished offline go up first. A refusal must not hide the board.
@@ -805,12 +897,64 @@ const trialClock=t=>Math.floor(t/60)+':'+(t%60).toFixed(1).padStart(4,'0');
 const rankNameKey='nightCircuit.rankName';
 let rankLast='';
 try{rankLast=localStorage.getItem(rankNameKey)||''}catch{}
+// The prize belongs to this browser. Only local clears count, never the public top ten.
+// No ZIP request is made until the player explicitly follows a download link.
+const kittyPrize=(()=>{
+ const key='nightCircuit.masterKitty.v1',file='KittyCursor-1.1-Windows-x64.zip';
+ const panel=$('kittyGift'),claim=$('kittyClaim'),again=$('kittyAgain');
+ let earned=false,persisted=false;
+ function remember(){
+   earned=true;
+   try{localStorage.setItem(key,'1');persisted=true}catch{}
+ }
+ function available(){
+   if(earned)return true;
+   try{if(localStorage.getItem(key)==='1'){earned=persisted=true;return true}}catch{}
+   if(rankStore.hasMasterClear())remember();
+   return earned
+ }
+ function enable(link,on){
+   link.hidden=!on;
+   if(on){link.href='rewards/'+file;link.download=file}
+   else link.removeAttribute('href')
+ }
+ function clear(){
+   panel.hidden=true;enable(claim,false);
+   $('pauseBox').classList.remove('masterClear')
+ }
+ function award(){
+   remember();
+   enable(claim,true);
+   $('pauseBox').classList.add('masterClear');
+   $('kittyHint').textContent=persisted?(touchMode?'傳到 Windows 電腦使用，可在本機排行榜補領':'按 G 下載　·　可在此瀏覽器的闖關排行榜補領'):'此瀏覽器無法儲存，請在離開前下載';
+   panel.hidden=false;
+   $('pause').scrollTop=0
+ }
+ function board(){
+   const got=available();
+   enable(again,got);
+   $('kittyLocked').hidden=got;
+   $('ranks').scrollTop=0
+ }
+ function shortcut(e,down){
+   if(!down||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||book||!$('guide').hidden)return false;
+   const link=!$('ranks').hidden?again:screen==='done'&&!$('pause').hidden&&!panel.hidden?claim:null;
+   if(!link||link.hidden||!earned)return false;
+   if(e.code==='Enter'&&document.activeElement===link){
+     if(e.repeat)e.preventDefault();
+     return true
+   }
+   if(e.code!=='KeyG'||e.target?.tagName==='INPUT')return false;
+   e.preventDefault();if(!e.repeat)link.click();return true
+ }
+ return {clear,award,board,shortcut}
+})();
 let rankView=0;
 async function showRanks(){
  const view=++rankView,body=$('rankList');
  body.textContent='';$('rankEmpty').hidden=true;$('rankNote').textContent='載入中…';
  $('rankClose').textContent=touchMode?'返回':'返回　Esc';
- $('ranks').hidden=false;$('rankClose').focus();
+ kittyPrize.board();$('ranks').hidden=false;$('rankClose').focus();
  const {rows,shared}=await rankStore.list();
  if(view!==rankView)return;
  rows.forEach((o,i)=>{
@@ -980,7 +1124,7 @@ function options(){
  $('keyLabel').textContent=online?'本機鍵位':'1P 鍵位';
  $('pickLabel').textContent=online?'預選角色':'1P 選手';
  $('rivalLabel').hidden=$('rival').hidden=online||trial;$('rankLabel').hidden=$('rankOpen').hidden=!trial;
- $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':trial?'體力不補滿　W 換角　R 排行榜':'← → 模式　W 換角　E 對手　Q 鍵位　B 場景';
+ $('menuHelp').textContent=online?'← → 模式　W 預選角色　Q 鍵位　連線後各自選角':trial?'高手全勝送游標　R 排行榜':'← → 模式　W 換角　E 對手　Q 鍵位　B 場景';
  if(!$('play').disabled)$('play').innerHTML=(mode===3?'連線大廳':'開戰')+'<small>ENTER　▶</small>';
  $('level').hidden=$('dif').hidden=mode!==0;
  $('stagePick').textContent=touchMode?'◀ '+stages[stageId].name+' ▶':'◀　'+stages[stageId].name+'　▶';
@@ -1322,6 +1466,7 @@ function keyboard(e,down){
  }
  if(!$('viewer').hidden){inspectKey(e,down);return}
  const k=e.code;
+ if(kittyPrize.shortcut(e,down))return;
  if(!$('ranks').hidden){
    if(down&&(k==='Escape'||k==='Enter')){e.preventDefault();if(!e.repeat)hideRanks()}
    return
@@ -1408,7 +1553,7 @@ addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
 function pause(){paused=!paused;$('rankRow').hidden=$('tally').hidden=true;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent=trialRun?'第 '+round+' 關，共 '+trialRun.foes.length+' 關':'第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
-function home(){showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
+function home(){kittyPrize.clear();showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 async function start(){
  if(net.selecting)return;
  if(mode===3&&!net.active){roomMenu();return}
@@ -1437,7 +1582,8 @@ async function start(){
    return
  }
  $('play').title='';
- trialRun=trial?{foes:trialFoes(),stage:0,hp:100,ate:false,time:0,score:0,busy:false}:null;
+ kittyPrize.clear();
+ trialRun=trial?{foes:trialFoes(),masterWins:0,stage:0,hp:100,ate:false,time:0,score:0,busy:false}:null;
  enterFight(all)
 }
 function enterFight(all){
@@ -1465,8 +1611,10 @@ function trialRoundEnd(){
    $('detail').textContent='止步第 '+(t.stage+1)+' 關　／　'+names[rival]+'　／　'+spent;
    $('again').textContent='從頭挑戰'+enter;t.over=true;return
  }
+ if(level===2)t.masterWins++;
  if(t.stage===t.foes.length-1){
    $('result').textContent='闖關成功';
+   if(t.masterWins===t.foes.length)kittyPrize.award();
    $('detail').textContent=spent;
    $('again').textContent='再闖一次'+enter;t.over=true;void saveRecord(t);return
  }
@@ -13691,7 +13839,7 @@ function installTouch(){
   const active=screen==='fight',demo=!!showcase;
   const id=screen+mode+Number(paused)+Number(book)+Number(demo)+Number($('viewer').hidden)+Number($('gallery').hidden);
   if(force||layoutKey!==id){layoutKey=id;layout()}
-  const status=mode+4*(+playable()+2*+net.guest+4*+net.active+8*+dummy+16*+demo+32*Number(!!showcase?.half));
+  const status=mode+256*Number(trial)+4*(+playable()+2*+net.guest+4*+net.active+8*+dummy+16*+demo+32*Number(!!showcase?.half));
   if(prevRound!==round){clear(true);prevRound=round}
   if(force||status!==lastControls){
    lastControls=status;
@@ -13701,7 +13849,7 @@ function installTouch(){
    $('guardBtn').setAttribute('aria-pressed',!!dummy);
    $('guardBtn').textContent=dummy?'取消防禦':'木人防禦';
    $('reel').textContent=demo?'停止示範':'示範';$('speed').textContent=showcase?.half?'原速':'半速';
-   $('phoneTip').innerHTML=mode===1?'<b>兩組手把</b>　橫放左右分區，直放上下分區':'<b>方向＋「招式」一鍵出招</b>　橫放自動滿版';
+   $('phoneTip').innerHTML=trial?'<b>高手三關全勝</b>　送小貓咪動態游標':mode===1?'<b>兩組手把</b>　橫放左右分區，直放上下分區':'<b>方向＋「招式」一鍵出招</b>　橫放自動滿版';
    $('touchStatus').hidden=!net.active||!active
   }
   nameSkills();

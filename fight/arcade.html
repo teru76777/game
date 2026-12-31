@@ -601,7 +601,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.19.0</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.19.1</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -671,8 +671,8 @@ const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),pi=M
 clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=n=>Math.random()*n,sign=Math.sign,abs=Math.abs;
 let c=cv.getContext('2d');
 const colors=['#4beaff','#ff755e','#ffb43d','#ff85c6','#bf8bff'],names=['堂堂','中平','小羊','小貓咪','小偉'],levels=['新手','標準','高手'],art={};
-const photos=['wBase','wAct','wBasic','wDown','wLegs','wStride','wAir','wGrip','wRoll','wRound','wStrike','wClaw','wRake','wShift','wTurn','wLeap','wWake','wFinger','wFlame',"nineSignal","nineArrival","nineOrders","neon","cat-kicks112","cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
-const imageSource=n=>n==='wBase'?'wei-r15/base.webp':n==='wAct'?'wei-r15/action.webp':n==='wBasic'?'wei-r15/basic.webp':n==='wDown'?'wei-r15/down.webp':n==='wLegs'?'wei-r15/legs.webp':n==='wStride'?'wei-r15/stride.webp':n==='wAir'?'wei-r15/air.webp':n==='wGrip'?'wei-r15/grip.webp':n==='wRoll'?'wei-r15/roll.webp':n==='wRound'?'wei-r15/round.webp':n==='wStrike'?'wei-r15/strike.webp':n==='wClaw'?'wei-r15/claw.webp':n==='wRake'?'wei-r15/rake.webp':n==='wShift'?'wei-r15/shift.webp':n==='wTurn'?'wei-r15/turn.webp':n==='wLeap'?'wei-r15/leap.webp':n==='wWake'?'wei-r15/wake.webp':n==='wFinger'?'wei-r15/finger.webp':n==='wFlame'?'wei-r15/violet.webp':n==='nineSignal'?'arcade/nine-signal.webp':n==='nineArrival'?'arcade/nine-arrival.webp':n==='nineOrders'?'arcade/nine-orders.webp':n==='neon'?'arcade/shinjuku.webp':spectralSprites.includes(n)?'arcade/zp104-'+n+'.webp':n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
+const photos=['wBase','wAct','wBasic','wDown','wLegs','wStride','wAir','wGrip','wRoll','wRound','wStrike','wClaw','wRake','wShift','wTurn','wLeap','wWake','wFinger','wSky','wFlame',"nineSignal","nineArrival","nineOrders","neon","cat-kicks112","cat-silk","tangCollar","heads","night","tang1","tang2","tang3","portrait","aimZ","footZ","levelFight","z1","z2","z3","yang","yang-face","yang-motion","cat","cat-b","cat-red","cat-red-b","cat-dress","cat-dress-b","cat-photo23","cat-guard0-c","cat-guard1-c","cat-guard2-c","cat-red-c","cat-c","cat-dress-c","cat-hime","cat-hime-b","cat-hime-c","cat-guard3-c","cat-latte","cat-latte-b","cat-latte-c","cat-guard4-c","cat-front-latte","cat-front-red","cat-front-gold","cat-front-dress","cat-front-hime","cat-guard5-c","cat-red-face","cat-face","cat-dress-face","cat-front-onyx","cat-onyx","cat-onyx-b","cat-gala","cat-gala-b","cat-gala-c","cat-gala-guard-c","cat-knit","cat-knit-b","cat-knit-c","cat-front-win","cat-focus26","cat-select-user","cat-settle17","cat-settle17-reflect","cat-victory20"];
+const imageSource=n=>n==='wBase'?'wei-r15/base.webp':n==='wAct'?'wei-r15/action.webp':n==='wBasic'?'wei-r15/basic.webp':n==='wDown'?'wei-r15/down.webp':n==='wLegs'?'wei-r15/legs.webp':n==='wStride'?'wei-r15/stride.webp':n==='wAir'?'wei-r15/air.webp':n==='wGrip'?'wei-r15/grip.webp':n==='wRoll'?'wei-r15/roll.webp':n==='wRound'?'wei-r15/round.webp':n==='wStrike'?'wei-r15/strike.webp':n==='wClaw'?'wei-r15/claw.webp':n==='wRake'?'wei-r15/rake.webp':n==='wShift'?'wei-r15/shift.webp':n==='wTurn'?'wei-r15/turn.webp':n==='wLeap'?'wei-r15/leap.webp':n==='wWake'?'wei-r15/wake.webp':n==='wFinger'?'wei-r15/finger.webp':n==='wSky'?'wei-r15/sky.webp':n==='wFlame'?'wei-r15/violet.webp':n==='nineSignal'?'arcade/nine-signal.webp':n==='nineArrival'?'arcade/nine-arrival.webp':n==='nineOrders'?'arcade/nine-orders.webp':n==='neon'?'arcade/shinjuku.webp':spectralSprites.includes(n)?'arcade/zp104-'+n+'.webp':n==='cat-victory20'?'arcade/cat-victory20.png':n.startsWith('cat-settle17')?'arcade/'+n+'.png':n.startsWith('yang')||n.startsWith('cat')?'arcade/'+n+'.webp':["tangCollar","portrait","aimZ","footZ","levelFight","z1","z2","z3"].includes(n)?n+"-full1.webp":n+".webp";
 // Sheets download only when a selected fighter or outfit needs them.
 for(const n of photos){art[n]=new Image();art[n].sheet=n}
 
@@ -759,7 +759,7 @@ function outfitArt(look){
  return list
 }
 const uniqueArt=list=>[...new Set(list.flat(2).filter(Boolean))];
-const fighterArt=(id,side=0)=>id===4?['wBase', 'wAct', 'wBasic', 'wDown', 'wLegs', 'wStride', 'wAir', 'wGrip', 'wRoll', 'wRound', 'wStrike', 'wClaw', 'wRake', 'wShift', 'wTurn', 'wLeap', 'wWake', 'wFinger']:id===3?outfitArt(catOutfit(side)):plainSheets[id];
+const fighterArt=(id,side=0)=>id===4?['wBase', 'wAct', 'wBasic', 'wDown', 'wLegs', 'wStride', 'wAir', 'wGrip', 'wRoll', 'wRound', 'wStrike', 'wClaw', 'wRake', 'wShift', 'wTurn', 'wLeap', 'wWake', 'wFinger', 'wSky']:id===3?outfitArt(catOutfit(side)):plainSheets[id];
 // Guarded drawing paths can stream these after the bell.
 const deferredArt=new Set([...spectralSprites,'cat-victory20','cat-front-win','cat-settle17','cat-settle17-reflect','cat-select-user']);
 const openingArt=names=>names.filter(n=>!deferredArt.has(n));
@@ -829,7 +829,7 @@ const styles=[
 ];
 styles.push({type:'近身追擊',chain:'裂影四式',keys:[0,2,0,3],times:[52,61,71,82],command:'穿心肘',detail:'中距離突進',finish:'裂空踢',walk:5.6,run:11.6,back:4.25});
 moveNames.push(['暮火','破曉','斷弦','弧月踢','穿影肘','暮火潮','夜巡八式','雙爪','調息']);
-moveNames[4][15]='究極必殺';moveNames[4][16]='紫星引爆';
+moveNames[4][15]='肛門緊縮術';moveNames[4][16]='紫星引爆';
 const routeKeys=(id,classic)=>classic?[0,1,2,3]:styles[id].keys;
 const cmds=[['DF',0,'飛行道具'],['FDX',0,'對空'],['DB',0,'可續兩次'],['DB',1,'旋轉踢'],['FDB',1,'突進'],['DFDF',0,'超必殺'],['DFDB',0,'超必殺'],['DF',1,''],['DD',0,'回血・每局一次']];
 const throwNames=['貼身・扛肩摔','貼身・勾腿摔','貼身・焰返投','貼身・燕返摔'];
@@ -1187,7 +1187,7 @@ function skillButton(i,j,key){
  // Do not queue a ground move for landing or turn an invalid tap into a jab.
  if(!kind)return;
  hint(p,kind==='weiStar'?'終極':j===11||kind===ultimateById[a.id]?'究極':j===10?'超必':'招式');
- p.press.push({key,mask:0,skill:kind,t:tick,sim:simTick,hist:p.hist.slice(),running:false,dir:p.x*a.f,low:p.y<0})
+ p.press.push({key,weiCold:a.id===4&&!novaReady(a),mask:0,skill:kind,t:tick,sim:simTick,hist:p.hist.slice(),running:false,dir:p.x*a.f,low:p.y<0})
 }
 function requestCounter(i){
  const a=actors[i];
@@ -1218,7 +1218,7 @@ function drawGuide(){
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
   let rows=cmds.map(([path,type,detail],j)=>{
-   const text=id===4?(['貼地飛行','升空對空','可分三次輸入','三段踢','突進','超必殺・貼地火潮','超必殺・八連擊','近身二連'][j]||detail):id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','前進八擊・按住蓄力最多十六擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
+   const text=id===4?(['貼地飛行','升空對空','可分三次輸入','三段踢','突進','爆氣限定・超必殺・貼地火潮','爆氣限定・超必殺・八連擊','近身二連'][j]||detail):id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','前進八擊・按住蓄力最多十六擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
    let atk=[k[4+type],k[6+type]].map(n=>'<kbd class="atk">'+n+'</kbd>').join('或');
    // Touch rows show the one-tap route. Healing is the only drawn motion.
@@ -1255,7 +1255,7 @@ function drawGuide(){
   line([['站防',b],['蹲防',down+'+'+b],['跑步',f+' '+f],['後跳',b+' '+b],['跳躍',up]])+
   line([['翻滾',lp+'+'+lk],['防禦反擊 1氣',touchMode?'反擊':keyName(counterKey(p))],['吹飛',hp+'+'+hk],['爆氣',lp+'+'+lk+'+'+hp]])+
   line([[throwNames[id],f+'／'+b+' + '+hp+'／'+hk],['大跳',down+'　'+up+'+'+f]]);
-  if(id===4)basics+=line([['飛拳、飛踢',touchMode?'跳躍時按拳、腳':'跳躍時按 Z、X、A 或 S'],['低踢',down+' + '+lk],['掃腿',touchMode?'斜下 + 腳':down+' + '+hk]]);
+  if(id===4)basics+=line([['飛拳、飛踢',touchMode?'跳躍時按拳、腳':'跳躍時按 Z、X'],['下擊、側踹',touchMode?'空中左右推桿＋拳、腳':'跳躍時按 A、S'],['低踢',down+' + '+lk],['掃腿',touchMode?'斜下 + 腳':down+' + '+hk]]);
   return '<section class="'+(['blue','red','gold','rose','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
@@ -1289,12 +1289,24 @@ function toggleSpeed(){
 }
 $('speed').onclick=toggleSpeed;
 function playBeat(){
+ // Let hit stun and recovery finish before sending MAX during the demo.
+ if([180,471,759].includes(showcase.n)){
+   const w=actors[+(showcase.n!==471)];
+   if(w.id===4&&!w.max&&(w.act||w.stun||w.block||w.knock||w.fall||w.y||w.back||w.roll||w.land||w.caught))return false
+ }
+
  // Pause the script, not the fight. Wait for the combo and landing
  // so the next command never reaches a player who is still knocked down.
  const [a,b]=actors;
  if(showcase.n===300&&b.id>=2&&(b.act?.ember||b.act?.fanRush||a.stun||a.knock||a.fall))return false;
  const t=++showcase.n;
  const press=(i,j)=>attackButton(i,j,keyName(keys[i][j]));
+ // Demonstrate the same MAX chord before each XiaoWei one-stock sequence.
+ if(t===181||t===472||t===760){
+   const i=+(t!==472),fighter=actors[i];
+   if(fighter.id===4&&!fighter.max){press(i,4);press(i,5);press(i,6)}
+ }
+
  // Dash into striking distance. All four presses pass through the live buffer.
  if(t===28){pads[0].x=1;pads[0].run=true}
  if(t>=28&&t<166&&b.x-a.x<=157&&pads[0].run){pads[0].x=0;pads[0].run=false}
@@ -1580,7 +1592,7 @@ function keyboard(e,down){
 function attackButton(i,j,name,key){
    let p=pads[i];hint(p,name);
    let q=p.press[p.press.length-1];if(q&&!q.skill&&tick-q.t<=3&&!(q.mask&(1<<(j-4)))){q.mask|=1<<(j-4);if(q.mask===12)q.chord=key;else if(j===4||j===6)q.key=key}
-   else p.press.push({key,mask:1<<(j-4),t:tick,sim:simTick,hist:p.hist.slice(),running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
+   else p.press.push({key,weiCold:actors[i].id===4&&!novaReady(actors[i]),mask:1<<(j-4),t:tick,sim:simTick,hist:p.hist.slice(),running:!!p.run&&p.x*actors[i].f>0,dir:p.x*actors[i].f,low:p.y<0});
 }
 addEventListener('keydown',e=>keyboard(e,true));addEventListener('keyup',e=>keyboard(e,false));
 addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest)sendNet(['reset']);else releaseNet(0);return}if(!showcase)resetPads();if(screen==='fight'&&!book&&!paused)pause()});
@@ -2425,6 +2437,15 @@ function energy(a,n){a.meter=Math.min(300,a.meter+n)}
 function fires(a,k){return k==='shots'||k==='date'||k==='storm'||k==='wave'&&a.id!==2||k==='item'&&a.id===0}
 function shotBusy(a){return a.shotLock>0||balls.some(o=>o.a===a&&o.ttl>0)}
 function begin(a,b,q){
+ // The one-stock supers require a live transformed state at press AND startup.
+ // A finishing attack can still display the outfit after spending MAX.
+ if(a.id===4&&(q.kind==='storm'||q.kind==='ultra')&&(q.weiCold||!novaReady(a))){
+   const pad=pads[a.i];
+   if(pad?.queue===q)pad.queue=null;
+   if(!a.act)label(a,'超必殺・需先爆氣');
+   return false
+ }
+
  if(q.kind==='weiStar'&&!novaReady(a)){
    // A rejected command is spent immediately. Do not let it activate once
    // a subsequent MAX command is accepted or turn it into the 2-stock move.
@@ -4901,11 +4922,11 @@ function weiDecide(a,b,p,d,ch,locked,threat,doit){
     ch<(a.max?[0,.22,.36]:[0,.065,.10])[level]){
     use('weiRing');a.weiNextClaw=simTick+450;return
  }
- if(a.meter>=100&&!threat&&d<195&&ch<[.045,.11,.17][level]){use('ultra');return}
+ if(novaReady(a)&&a.meter>=100&&!threat&&d<195&&ch<[.045,.11,.17][level]){use('ultra');return}
  if(d>395){
    // Space projectiles independently of the engine lock; walk in on the next read.
    if(safe&&!shotBusy(a)&&simTick>=(a.weiNextShot||0)&&ch<[.16,.31,.37][level]){
-     use(a.meter>=100&&ch<.075?'storm':'wave');a.weiNextShot=simTick+188;return
+     use(novaReady(a)&&a.meter>=100&&ch<.075?'storm':'wave');a.weiNextShot=simTick+188;return
    }
    p.x=a.f;p.run=true;
    if(ch>.84&&d<510){p.jump=5;p.jumpDir=p.x;p.y=1;p.high=true}
@@ -5062,7 +5083,7 @@ function step(a,b){if(a.id===4&&a.weiLand>0)a.weiLand--;
    let q=p.press.shift();
    // Buffer follow-ups during the last few frames before landing.
    const landing=a.airUsed&&a.vy<0&&a.y<95;
-   p.queue=parse(p,landing?{y:0}:a,q.mask,q);p.queue.deadline=simTick+(landing?13:12);
+   p.queue=parse(p,landing?{y:0}:a,q.mask,q);if(q.weiCold)p.queue.weiCold=true;p.queue.deadline=simTick+(landing?13:12);
    if(landing){p.queue.land=true;p.queue.until=tick+13}
  }
  if(p.queue&&((p.queue.deadline==null?tick>p.queue.until:simTick>p.queue.deadline)||(!(p.queue.land&&a.y)&&begin(a,b,p.queue))))p.queue=null;
@@ -6956,6 +6977,15 @@ const weiSheets=(()=>{
 })();
 const weiGallery=[[0,'備戰'],[18,'推眼鏡'],[29,'移步'],[20,'跨步'],[30,'疾跑'],[9,'前衝'],[2,'防禦'],[3,'蹲防'],[31,'收膝'],[32,'低踢'],[13,'掃腿'],[52,'前踢'],[53,'高踢'],[10,'跳躍'],[33,'飛拳'],[34,'飛踢'],[35,'衝膝'],[39,'落地'],[36,'捉拿'],[37,'轉肩'],[38,'摔落'],[4,'橫擊'],[5,'肘擊'],[12,'暮火'],[11,'破曉'],[14,'蓄勢'],[15,'推掌'],[8,'受擊'],[16,'倒地'],[26,'起身'],[17,'勝利'],
  [40,'伏身'],[41,'翻肩'],[42,'滾背'],[43,'收腿'],[44,'入場'],[45,'鬆腕'],[46,'力竭'],[47,'落敗'],[48,'前手刺拳'],[49,'後手重拳'],[50,'蹲直拳'],[51,'提膝']];
+// R16. Reserve index 80 for novaFrame. Full, independently drawn heavy aerials.
+for (const [n,name,normal,burst] of [
+ [81,'轉肩下擊',[25,36,597,624,215,263],[25,649,597,1241,215,266]],
+ [82,'飛身側踹',[603,36,1239,550,782,229],[603,649,1239,1175,782,236]]
+]){
+ weiGallery.push([n,name]);
+ for(const [form,q] of [normal,burst].entries())
+   weiSheets[form][n]=Object.assign(['wSky',...q],{whole:true})
+}
 actionFrames[4]=weiSheets[0];restFrames[4]=[0,1,19,1].map(n=>weiSheets[0][n]);
 function weiPower(a){
  // The opening freeze shows the fingers meeting the glasses before the change.
@@ -7058,9 +7088,15 @@ function weiPose(a){
    return m.hit?(u<6?38:u<11?39:19):u<5?36:19
  }
  if(m.air&&a.y&&['jab','cross','kick','high','blow'].includes(m.k)){
+   if(m.k==='cross'||m.k==='high'){
+     const punch=m.k==='cross';
+     if(u< -4||u>=m.active+4)return weiJumpPose(a);
+     if(u<0)return !punch&&u< -2?10:35;
+     if(u<m.active)return punch?81:82;
+     return punch||u>=m.active+2?10:35
+   }
    if(u< -2||u>=m.active+1)return weiJumpPose(a);
-   if(m.k==='blow'||m.k==='high'&&u<0)return 35;
-   return m.k==='kick'||m.k==='high'?34:33
+   return m.k==='blow'?35:m.k==='kick'?34:33
  }
  const special=weiSpecial(a,m,u);
  if(special!==null)return special;
@@ -7580,6 +7616,7 @@ function weiFire(o){
 }
 // Local hand and shoe marks, using source pixels in each form.
 Object.assign(weiTips,{
+ 81:[[559,379],[566,991]],82:[[1200,331],[1202,943]],
  60:[[216,39],[216,476]],61:[[824,321],[824,759]],62:[[1252,73],[1252,510]],
  63:[[1712,163],[1712,601]],64:[[305,427],[305,865]],65:[[563,84],[563,517]],
  66:[[1277,129],[1277,566]],69:[[854,191],[852,633]],70:[[1206,40],[1206,486]]
@@ -7666,7 +7703,7 @@ function weiBurn(h){
 // R15. Hand-registered on the BACK seam of each full-body exposure, in
 // right-facing floor units. placeSprite supplies facing, roll, air pitch,
 // recoil, and any grab rotation exactly once. No screen-space tracking.
-const weiMarks=Object.freeze([[-32, -133, -34, -131], [-22, -128, -27, -142], [-32, -135, -32, -134], [-69, -74, -86, -74], [-25, -117, -39, -129], [-29, -132, -42, -137], [-22, -157, -29, -150], [-4, -161, -28, -151], [-8, -154, -16, -155], [-47, -115, -48, -118], [-49, -79, -45, -80], [-16, -141, -25, -143], [-62, -83, -71, -81], [-30, -31, -26, -35], [-31, -125, -36, -126], [-29, -119, -35, -122], [18, -24, 24, -23], [-17, -157, -18, -155], [-22, -144, -29, -145], [-32, -135, -32, -134], [-30, -136, -37, -143], [-31, -125, -36, -126], [-25, -117, -39, -129], [-29, -119, -35, -122], [-22, -157, -29, -150], [-49, -79, -45, -80], [-56, -30, -52, -34], [-4, -161, -28, -151], [-16, -141, -25, -143], [-30, -143, -33, -144], [-8, -147, -7, -148], [-40, -65, -44, -64], [-40, -76, -38, -65], [-53, -77, -60, -83], [-22, -87, -23, -85], [-21, -93, -29, -106], [-74, -101, -74, -108], [-45, -103, -48, -105], [-47, -112, -51, -108], [-47, -62, -47, -59], [-84, -68, -87, -72], [39, -132, 39, -142], [-1, -123, 0, -124], [-68, -35, -68, -33], [-20, -129, -20, -128], [-32, -138, -37, -139], [-31, -93, -36, -90], [-47, -72, -52, -72], [-26, -135, -31, -136], [-14, -124, -18, -130], [-60, -65, -64, -64], [-20, -152, -18, -149], [-2, -157, 5, -150], [5, -161, 2, -151], [-48, -142, -48, -142], [-38, -111, -38, -111], [-43, -112, -43, -112], [-50, -64, -50, -64], [-41, -61, -41, -61], [-32, -67, -32, -67], [-44, -144, -49, -144], [-32, -100, -34, -102], [-9, -111, -14, -113], [-24, -110, -28, -115], [-17, -104, -24, -110], [-27, -124, -35, -130], [10, -116, 5, -123], [-55, -142, -57, -143], [-23, -108, -35, -109], [-21, -128, -27, -123], [-11, -150, -14, -149], [-19, -77, -24, -79], [-40, -108, -37, -112], [-11, -148, -12, -154], [-30, -126, -34, -131], [-24, -100, -28, -98], [-3, -21, 0, -22], [-28, -15, -29, -13], [-51, -73, -58, -81], [-69, -122, -74, -125], [-29, -163, -29, -163]]);
+const weiMarks=Object.freeze([[-32, -133, -34, -131], [-22, -128, -27, -142], [-32, -135, -32, -134], [-69, -74, -86, -74], [-25, -117, -39, -129], [-29, -132, -42, -137], [-22, -157, -29, -150], [-4, -161, -28, -151], [-8, -154, -16, -155], [-47, -115, -48, -118], [-49, -79, -45, -80], [-16, -141, -25, -143], [-62, -83, -71, -81], [-30, -31, -26, -35], [-31, -125, -36, -126], [-29, -119, -35, -122], [18, -24, 24, -23], [-17, -157, -18, -155], [-22, -144, -29, -145], [-32, -135, -32, -134], [-30, -136, -37, -143], [-31, -125, -36, -126], [-25, -117, -39, -129], [-29, -119, -35, -122], [-22, -157, -29, -150], [-49, -79, -45, -80], [-56, -30, -52, -34], [-4, -161, -28, -151], [-16, -141, -25, -143], [-30, -143, -33, -144], [-8, -147, -7, -148], [-40, -65, -44, -64], [-40, -76, -38, -65], [-53, -77, -60, -83], [-22, -87, -23, -85], [-21, -93, -29, -106], [-74, -101, -74, -108], [-45, -103, -48, -105], [-47, -112, -51, -108], [-47, -62, -47, -59], [-84, -68, -87, -72], [39, -132, 39, -142], [-1, -123, 0, -124], [-68, -35, -68, -33], [-20, -129, -20, -128], [-32, -138, -37, -139], [-31, -93, -36, -90], [-47, -72, -52, -72], [-26, -135, -31, -136], [-14, -124, -18, -130], [-60, -65, -64, -64], [-20, -152, -18, -149], [-2, -157, 5, -150], [5, -161, 2, -151], [-48, -142, -48, -142], [-38, -111, -38, -111], [-43, -112, -43, -112], [-50, -64, -50, -64], [-41, -61, -41, -61], [-32, -67, -32, -67], [-44, -144, -49, -144], [-32, -100, -34, -102], [-9, -111, -14, -113], [-24, -110, -28, -115], [-17, -104, -24, -110], [-27, -124, -35, -130], [10, -116, 5, -123], [-55, -142, -57, -143], [-23, -108, -35, -109], [-21, -128, -27, -123], [-11, -150, -14, -149], [-19, -77, -24, -79], [-40, -108, -37, -112], [-11, -148, -12, -154], [-30, -126, -34, -131], [-24, -100, -28, -98], [-3, -21, 0, -22], [-28, -15, -29, -13], [-51, -73, -58, -81], [-69, -122, -74, -125], [-29, -163, -29, -163], [-20, -98, -23, -96], [-24, -84, -24, -83]]);
 function weiMarkState(a,v){
  const q=weiMarks[v.n],m=v.m,form=+weiPower(a);
  if(!q)return null;
@@ -8198,6 +8235,12 @@ function placeSprite(a,v){
  }
  c.translate(a.x,575-(carry?carry.centre:throwHeight(a)));c.scale(face*modelScale[id],modelScale[id]);
  if(v.fr.silk)return silkPlace(a,v);
+ if(id===4&&(n===81||n===82)){
+   // Whole body pivot around the hips. The same transform reaches the reflection and the star.
+   const sweep=reduceMotion?0:smooth(sat(u/m.active));
+   const pitch=n===81?.104+.063*sweep:.065+.12*sweep;
+   c.translate(n===81?4:-7,-103);c.rotate(pitch);c.translate(0,103);
+ }
  if(id===4&&(n===33||n===34||n===35)){
    const pitch=n===34?-.313:n===33?.381:.16;
    c.translate(n===34?-19:n===35?20:8,-106);c.rotate(pitch);c.translate(0,106);
@@ -14125,7 +14168,7 @@ $('musicTop').onclick=$('musicFight').onclick=()=>{
 // entire pack may advertise a fifth fighter. Keep the negotiated roster
 // fixed through ready, rematches and transport reconnection.
 // Both peers must understand the new action and its cinematic snapshot.
-const weiProtocol='nc-wei/3';
+const weiProtocol='nc-wei/4';
 const legacyPick=id=>id===4?3:id;
 const rosterSize=()=>net.weiRoom?5:4;
 const validFighter=(id,size=rosterSize())=>Number.isInteger(id)&&id>=0&&id<size;
@@ -15118,7 +15161,7 @@ function installTouch(){
      if(direct.lastElementChild.textContent!==label||direct.dataset.night!==['nine','wafer','date','cross','wei'][a.id]){
        direct.firstElementChild.textContent=star?'終極':'究極';
        direct.lastElementChild.textContent=label;
-       direct.setAttribute('aria-label',star?'紫星引爆　需先爆氣並集滿三格氣':(a.id===4?'究極必殺':'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
+       direct.setAttribute('aria-label',star?'紫星引爆　需先爆氣並集滿三格氣':(a.id===4?'究極必殺　'+moveNames[4][15]:'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
        direct.dataset.night=['nine','wafer','date','cross','wei'][a.id]
      }
      direct.classList.toggle('dry',low);
@@ -15132,13 +15175,17 @@ function installTouch(){
     }
     const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text===nineTitle||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickLabel:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
-   set('a',1,channel?'蓄力中':x*a.f<0&&!a.y&&!a.max?'爆氣':move(10),name);
+   const ignite=x*a.f<0&&!a.y&&!a.max;
+   const locked=a.id===4&&!ignite&&!novaReady(a)&&skillFor(a,10,x,y)!==ultimateById[4];
+   set('a',1,channel?'蓄力中':ignite?'爆氣':locked?'需先爆氣':move(10),name);
    const kind=evade(a,x*a.f,y);
    set('e',2,({blow:'吹飛',counter:'反擊',roll:'翻滾',toast:'乾杯',shots:'三杯'})[kind],(el,text)=>{
     el.lastChild.data=text;el.dataset.ready=kind==='counter';
     el.dataset.night=kind;el.firstElementChild.innerHTML=glyph[{blow:'67',counter:'8',roll:'45',toast:'toast',shots:'shots'}[kind]]
    });
-   bank.querySelector('[data-keys="a"]').classList.toggle('spent',!channel&&a.meter<(skillFor(a,10,x,y)===ultimateById[a.id]?200:100))
+   const superBtn=bank.querySelector('[data-keys="a"]');
+   superBtn.classList.toggle('dry',locked);
+   superBtn.classList.toggle('spent',!locked&&!channel&&a.meter<(skillFor(a,10,x,y)===ultimateById[a.id]?200:100))
   })
  }
  function update(force=false){

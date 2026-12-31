@@ -601,7 +601,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.19.1</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.19.2</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -1218,7 +1218,7 @@ function drawGuide(){
   const token={D:down,F:f,B:b,X:down+'+'+f},pad=keys[p][4]==='Numpad1';
   let role=(i?(mode===1||mode===3?'2P':opposite?'反向出招':'換角後 1P'):'1P')+(net.active&&i===+net.guest?'（你）':'');
   let rows=cmds.map(([path,type,detail],j)=>{
-   const text=id===4?(['貼地飛行','升空對空','可分三次輸入','三段踢','突進','爆氣限定・超必殺・貼地火潮','爆氣限定・超必殺・八連擊','近身二連'][j]||detail):id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','前進八擊・按住蓄力最多十六擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
+   const text=id===4?(['貼地飛行','升空對空','可分三次輸入','三段踢','突進','超必殺・貼地火潮','超必殺・八連擊','近身二連'][j]||detail):id===3?(['按住拳蓄滿・落扇二擊','上挑對空','可續兩次','前進火環三段','近身下段接肘・蹲防','連投六扇・爆氣八扇','前進八擊・按住蓄力最多十六擊','空地皆可・站防'][j]||detail):id===2?(['近身踏步','對空','可續兩次','躍進下踢・站防','近身撞擊','超必殺・空地蓄力','超必殺・拋菸蒂命中 25 連擊','兩段浮空'][j]||detail):j===3?(id?'定點二段':'前進三段'):j===7?(id?'下次傷害提升':'彈跳攻擊'):detail;
    const seq=[...path].map(d=>'<kbd>'+token[d]+'</kbd>').join('');
    let atk=[k[4+type],k[6+type]].map(n=>'<kbd class="atk">'+n+'</kbd>').join('或');
    // Touch rows show the one-tap route. Healing is the only drawn motion.
@@ -1239,7 +1239,7 @@ function drawGuide(){
   if(id===0||id===3||id===1||id===4){
     const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
     const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
-    const title=id===4?moveNames[4][15]+'<i>兩格氣・八擊扣 50。常態連爪，爆氣撲倒':id===0?nineTitle+'<i>究極必殺・兩格氣・九哥指揮堂堂 9 擊扣 50':id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':kickTitle+'<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
+    const title=id===4?moveNames[4][15]+'<i>爆氣限定・究極必殺・兩格氣・八擊扣 50':id===0?nineTitle+'<i>究極必殺・兩格氣・九哥指揮堂堂 9 擊扣 50':id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':kickTitle+'<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
   if(id===4){
@@ -1259,10 +1259,10 @@ function drawGuide(){
   return '<section class="'+(['blue','red','gold','rose','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML='<b>兩格氣時，直接按「究極」出招。</b> 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'');
+  $('tips').innerHTML=(hero===4||rival===4?'<b>小偉先後推＋「超必」爆氣，再用兩格氣按「究極」。</b>':'<b>兩格氣時，直接按「究極」出招。</b>')+' 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===4||rival===4?'小偉須先爆氣才可用究極必殺。':'')+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1290,8 +1290,8 @@ function toggleSpeed(){
 $('speed').onclick=toggleSpeed;
 function playBeat(){
  // Let hit stun and recovery finish before sending MAX during the demo.
- if([180,471,759].includes(showcase.n)){
-   const w=actors[+(showcase.n!==471)];
+ if(showcase.n===759){
+   const w=actors[1];
    if(w.id===4&&!w.max&&(w.act||w.stun||w.block||w.knock||w.fall||w.y||w.back||w.roll||w.land||w.caught))return false
  }
 
@@ -1301,11 +1301,8 @@ function playBeat(){
  if(showcase.n===300&&b.id>=2&&(b.act?.ember||b.act?.fanRush||a.stun||a.knock||a.fall))return false;
  const t=++showcase.n;
  const press=(i,j)=>attackButton(i,j,keyName(keys[i][j]));
- // Demonstrate the same MAX chord before each XiaoWei one-stock sequence.
- if(t===181||t===472||t===760){
-   const i=+(t!==472),fighter=actors[i];
-   if(fighter.id===4&&!fighter.max){press(i,4);press(i,5);press(i,6)}
- }
+ // Normal one-stock moves first. Show the MAX variant in the final exchange.
+ if(t===760&&b.id===4&&!b.max){press(1,4);press(1,5);press(1,6)}
 
  // Dash into striking distance. All four presses pass through the live buffer.
  if(t===28){pads[0].x=1;pads[0].run=true}
@@ -2437,12 +2434,12 @@ function energy(a,n){a.meter=Math.min(300,a.meter+n)}
 function fires(a,k){return k==='shots'||k==='date'||k==='storm'||k==='wave'&&a.id!==2||k==='item'&&a.id===0}
 function shotBusy(a){return a.shotLock>0||balls.some(o=>o.a===a&&o.ttl>0)}
 function begin(a,b,q){
- // The one-stock supers require a live transformed state at press AND startup.
- // A finishing attack can still display the outfit after spending MAX.
- if(a.id===4&&(q.kind==='storm'||q.kind==='ultra')&&(q.weiCold||!novaReady(a))){
+ // Check the two-stock input before remapping it to the shared ultra attack.
+ // Both the button press and startup must be in MAX, even across hit stop.
+ if(a.id===4&&q.kind==='weiRing'&&(q.weiCold||!novaReady(a))){
    const pad=pads[a.i];
    if(pad?.queue===q)pad.queue=null;
-   if(!a.act)label(a,'超必殺・需先爆氣');
+   if(!a.act)label(a,'究極必殺・需先爆氣');
    return false
  }
 
@@ -4918,15 +4915,15 @@ function weiDecide(a,b,p,d,ch,locked,threat,doit){
     ch<(a.meter>=300?[.04,.38,.53]:[.02,.09,.14])[level]){
     use('max');a.ai=19;a.weiNextMax=simTick+700;return
  }
- if(!threat&&!b.guard&&a.meter>=200&&d<=325&&simTick>=(a.weiNextClaw||0)&&
-    ch<(a.max?[0,.22,.36]:[0,.065,.10])[level]){
+ if(a.max>1&&novaReady(a)&&!threat&&!b.guard&&a.meter>=200&&d<=325&&simTick>=(a.weiNextClaw||0)&&
+    ch<[0,.22,.36][level]){
     use('weiRing');a.weiNextClaw=simTick+450;return
  }
- if(novaReady(a)&&a.meter>=100&&!threat&&d<195&&ch<[.045,.11,.17][level]){use('ultra');return}
+ if(a.meter>=100&&!threat&&d<195&&ch<[.045,.11,.17][level]){use('ultra');return}
  if(d>395){
    // Space projectiles independently of the engine lock; walk in on the next read.
    if(safe&&!shotBusy(a)&&simTick>=(a.weiNextShot||0)&&ch<[.16,.31,.37][level]){
-     use(novaReady(a)&&a.meter>=100&&ch<.075?'storm':'wave');a.weiNextShot=simTick+188;return
+     use(a.meter>=100&&ch<.075?'storm':'wave');a.weiNextShot=simTick+188;return
    }
    p.x=a.f;p.run=true;
    if(ch>.84&&d<510){p.jump=5;p.jumpDir=p.x;p.y=1;p.high=true}
@@ -14168,7 +14165,7 @@ $('musicTop').onclick=$('musicFight').onclick=()=>{
 // entire pack may advertise a fifth fighter. Keep the negotiated roster
 // fixed through ready, rematches and transport reconnection.
 // Both peers must understand the new action and its cinematic snapshot.
-const weiProtocol='nc-wei/4';
+const weiProtocol='nc-wei/5';
 const legacyPick=id=>id===4?3:id;
 const rosterSize=()=>net.weiRoom?5:4;
 const validFighter=(id,size=rosterSize())=>Number.isInteger(id)&&id>=0&&id<size;
@@ -15110,7 +15107,7 @@ function installTouch(){
    cy=tall?Math.max(fit*360,fit*360+gapH*.27+edge*.45):stageH/2;
    hintBox.hidden=!tall||dual||gapH<90||screen!=='fight'||!!showcase;
    hintBox.style.top=Math.round(cy+fit*360+gapH*.08)+'px';
-   hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>方向 ＋ <strong>招式</strong>　兩格氣按<strong>究極</strong>';
+   hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>方向 ＋ <strong>招式</strong>　'+((net.guest?rival:hero)===4?'爆氣後兩格氣按':'兩格氣按')+'<strong>究極</strong>';
   }
   if(screen!=='fight'||aux)hintBox.hidden=true;
   css('fit',String(fit));css('center',cy);rasterSize(fit);
@@ -15155,13 +15152,13 @@ function installTouch(){
    if(has){
      const heldHere=charging&&counts[i][11]>0;
      const star=a.id===4&&y<0&&!a.y;
-     const starLocked=star&&!novaReady(a);
-     const low=starLocked||a.meter<(star?300:200)&&!heldHere;
-     const label=star?(starLocked?'需先爆氣':low?'需三格氣':'紫星引爆'):heldHere?'蓄力中':low?'需兩格氣':[nineTitle,waferTitle,'曖昧助攻',kickLabel,'兩格氣'][a.id];
-     if(direct.lastElementChild.textContent!==label||direct.dataset.night!==['nine','wafer','date','cross','wei'][a.id]){
+     const needsMax=a.id===4&&!novaReady(a);
+     const low=needsMax||a.meter<(star?300:200)&&!heldHere;
+     const label=needsMax?'需先爆氣':star?(low?'需三格氣':'紫星引爆'):heldHere?'蓄力中':low?'需兩格氣':[nineTitle,waferTitle,'曖昧助攻',kickLabel,'兩格氣'][a.id];
+     if(direct.firstElementChild.textContent!==(star?'終極':'究極')||direct.lastElementChild.textContent!==label||direct.dataset.night!==['nine','wafer','date','cross','wei'][a.id]){
        direct.firstElementChild.textContent=star?'終極':'究極';
        direct.lastElementChild.textContent=label;
-       direct.setAttribute('aria-label',star?'紫星引爆　需先爆氣並集滿三格氣':(a.id===4?'究極必殺　'+moveNames[4][15]:'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
+       direct.setAttribute('aria-label',star?'紫星引爆　需先爆氣並集滿三格氣':(a.id===4?'究極必殺　'+moveNames[4][15]:'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(needsMax?'　需先爆氣並保留兩格氣':low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
        direct.dataset.night=['nine','wafer','date','cross','wei'][a.id]
      }
      direct.classList.toggle('dry',low);
@@ -15169,14 +15166,14 @@ function installTouch(){
      if(heldHere)direct.style.setProperty('--sweep',(a.act.charge*3)+'deg')
    }
    const name=(el,text)=>{
-    if(a.id===4&&text===moveNames[4][15]){
-      el.firstElementChild.textContent='究極';el.lastElementChild.textContent='兩格氣';
+    if(a.id===4&&(text===moveNames[4][15]||text==='需先爆氣')){
+      el.firstElementChild.textContent='究極';el.lastElementChild.textContent=text==='需先爆氣'?text:'兩格氣';
       el.dataset.night='wei';return
     }
     const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text===nineTitle||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickLabel:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
    const ignite=x*a.f<0&&!a.y&&!a.max;
-   const locked=a.id===4&&!ignite&&!novaReady(a)&&skillFor(a,10,x,y)!==ultimateById[4];
+   const locked=!ignite&&skillFor(a,10,x,y)==='weiRing'&&!novaReady(a);
    set('a',1,channel?'蓄力中':ignite?'爆氣':locked?'需先爆氣':move(10),name);
    const kind=evade(a,x*a.f,y);
    set('e',2,({blow:'吹飛',counter:'反擊',roll:'翻滾',toast:'乾杯',shots:'三杯'})[kind],(el,text)=>{

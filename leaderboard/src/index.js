@@ -22,7 +22,7 @@ export function readRun(body) {
   const { id, key, hero, level, score, time } = body;
   if (typeof id !== 'string' || !/^[a-z0-9]{8,32}$/.test(id)) return null;
   if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key)) return null;
-  if (!whole(hero, 3) || !whole(level, 2) || !whole(score, 20000)) return null;
+  if (!whole(hero, 4) || !whole(level, 2) || !whole(score, 20000)) return null;
   if (!Number.isFinite(time) || time < 3 || time > STAGES * ROUND) return null;
   // Win bonus, then up to 100 health per stage, then the seconds left over.
   // Each stage rounds its seconds up, and the score rounds once per stage.

@@ -601,7 +601,7 @@ html:not(.mobile) #guide #board section.gold .move kbd {line-height:20px;font-si
 <div class="layer" id="home">
 <div id="catKit"><button id="costume" class="cat-look" type="button" aria-keyshortcuts="C" aria-live="polite" hidden></button>
 <button class="cat-look cat-prop" id="weapon" type="button" aria-keyshortcuts="O" hidden></button></div>
-<div id="brand"> NIGHT CIRCUIT　/　17.19.2</div>
+<div id="brand"> NIGHT CIRCUIT　/　17.19.3</div>
 <div class="title"><b>堂堂大戰</b><b>中平</b><i>街頭快打篇</i></div>
 <div id="settings"><div class="choices" id="modes"><button>單人挑戰</button><button>闖關模式</button><button>同機雙人</button><button>練習模式</button><button>房號連線</button></div>
 <div class="choices" id="select"><span id="keyLabel">1P 鍵位</span><button id="layout"></button><span id="pickLabel">1P 選手</span><button id="pick"></button><span id="rivalLabel">對手</span><button id="rival"></button><span id="rankLabel" hidden>闖關紀錄</span><button id="rankOpen" hidden>排行榜</button><span id="dif">電腦強度</span><button id="level"></button><span id="stageLabel">場景</span><button id="stagePick"></button></div>
@@ -1239,12 +1239,13 @@ function drawGuide(){
   if(id===0||id===3||id===1||id===4){
     const seq=touchMode?'':[down,f,down,f].map(d=>'<kbd>'+d+'</kbd>').join('');
     const chord=touchMode?(id===1?'按住究極':'究極'):hp+' + '+hk;
-    const title=id===4?moveNames[4][15]+'<i>爆氣限定・究極必殺・兩格氣・八擊扣 50':id===0?nineTitle+'<i>究極必殺・兩格氣・九哥指揮堂堂 9 擊扣 50':id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':kickTitle+'<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
+    if(id===4)rows+='<div class="move super crossMove"><span>初次變身<i>一格氣・不攻擊・回選角才解除</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>';
+    const title=id===4?moveNames[4][15]+'<i>變身後・究極必殺・兩格氣・八擊扣 50':id===0?nineTitle+'<i>究極必殺・兩格氣・九哥指揮堂堂 9 擊扣 50':id===1?waferTitle+'<i>究極必殺・兩格氣・蓄力 20～50':kickTitle+'<i>究極必殺・兩格氣・五摔接扇舞二十踢・25 連擊共扣 50';
     rows+='<div class="move super crossMove"><span>'+title+'</i></span><b>'+(seq?seq+' + ':'')+'<kbd class="atk">'+chord+'</kbd></b></div>'
   }
   if(id===4){
    const stars=(touchMode?['↓']:[down,f,down,b]).map(d=>'<kbd>'+d+'</kbd>').join('');
-   rows+='<div class="move super crossMove"><span>紫星引爆<i>爆氣限定・三格氣・87 擊扣 60・可防禦</i></span><b>'+stars+' + <kbd class="atk">'+(touchMode?'究極':hp+' + '+hk)+'</kbd></b></div>'
+   rows+='<div class="move super crossMove"><span>紫星引爆<i>變身後・三格氣・87 擊扣 60・可防禦</i></span><b>'+stars+' + <kbd class="atk">'+(touchMode?'究極':hp+' + '+hk)+'</kbd></b></div>'
   }
   const line=items=>'<div>'+items.map(([action,code])=>'<span>'+action+' <strong>'+code+'</strong></span>').join('')+'</div>';
   let basics=touchMode?
@@ -1259,10 +1260,10 @@ function drawGuide(){
   return '<section class="'+(['blue','red','gold','rose','rose'][sideTone(i)])+'"><h3>'+names[id]+'<em>'+styles[id].type+'</em><small>'+role+'　面向'+(face===1?'右':'左')+'　'+(touchMode?'觸控':(up==='↑'?'方向鍵':'WASD')+(pad?' ＋ 數字鍵盤':''))+'</small></h3>'+'<div class="tech"><span>'+styles[id].command+'　<b>'+f+' + '+lk+'</b>　'+styles[id].detail+'</span><span>'+styles[id].chain+'　<b>'+(touchMode?'連按 '+k[styles[id].keys[0]+4]:styles[id].keys.map(v=>k[v+4]).join(' › '))+'</b></span></div>'+rows+'<div class="base">'+basics+'</div></section>'
  }).join('');
  if(touchMode){
-  $('tips').innerHTML=(hero===4||rival===4?'<b>小偉先後推＋「超必」爆氣，再用兩格氣按「究極」。</b>':'<b>兩格氣時，直接按「究極」出招。</b>')+' 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'');
+  $('tips').innerHTML=(hero===4||rival===4?'<b>小偉首次按「究極」花一格變身，再按花兩格出招。</b>':'<b>兩格氣時，直接按「究極」出招。</b>')+' 鍵上會顯示現在按下去的招名。命中後連按拳或腳，會自動接完四連擊。<br>「翻滾」鍵推前變吹飛，防禦中有一格氣時變反擊。「超必」推後變爆氣。操作列可換回搖桿。'+(hero===1||rival===1?'<br>中平按住「究極」蓄力，放開或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'<br>小羊的焚夜炎潮可按住「超必」蓄力，放開出招。':'')+(hero===3||rival===3?'<br>小貓咪的櫻花飛扇可按住「招式」蓄力，天翔焰舞可按住「超必」蓄力，最久 1.5 秒，越久打得越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'');
   return
  }
- $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===4||rival===4?'小偉須先爆氣才可用究極必殺。':'')+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'')+'<br>'+
+ $('tips').innerHTML='<b>由左至右依序按，+ 表示一起按，黃色鍵擇一。</b> 超必殺耗一格氣，究極必殺耗兩格氣。首回合零氣，餘氣保留。'+(hero===4||rival===4?'小偉首次輸入究極花一格變身，再輸入花兩格出招。換回合保留變身。':'')+(hero===1||rival===1?'中平'+(touchMode?'按住究極蓄力，放開':'同時按住重拳和重腳蓄力，放開任一鍵')+'或蓄滿兩秒出拳。'+waferWardHint:'')+(hero===2||rival===2?'炎潮按住拳蓄力，放開或蓄滿出招。':'')+(hero===3||rival===3?'天翔焰舞按住拳蓄力，最久 1.5 秒，越久越遠、連段越多；蓄力時上半身無敵，怕下段和摔技。':'')+'<br>'+
  (mode===1?'數字鍵盤 1、2、4、5 可改按 V、B、N、M。':mode===3?'兩台電腦可各自選鍵位。按 Tab 查招時雙方暫停。':mode===2?'練習無限氣量。R 重置，G 防守，T 練反擊。':'主選單 W 換角、E 換對手。標準以上的電腦會偶爾嘗試精準防禦。')+'　近身四連擊　<b>'+keys[net.guest?1:0].slice(4).map(keyName).join(' › ')+'</b>　依序按。長連段傷害會逐步衰減。貼身按前或後＋重拳或重腳可摔投，同時出投可拆招。'
 }
 $('layout').onclick=()=>{arrowMode=!arrowMode;options()};
@@ -1596,7 +1597,10 @@ addEventListener('blur',()=>{if(net.selecting)return;if(net.active){if(net.guest
 // The demo owns its directional history and buffered attacks while frozen.
 function guide(){book=!book;if(book)drawGuide();$('guide').hidden=!book;if(!showcase)resetPads();sharePause();syncMusic();beep('ui')}
 function pause(){paused=!paused;$('rankRow').hidden=$('tally').hidden=true;if(!showcase)resetPads();$('pause').hidden=!paused;$('result').textContent='暫停';$('detail').textContent=trialRun?'第 '+round+' 關，共 '+trialRun.foes.length+' 關':'第 '+round+' 回合';$('again').textContent=touchMode?'繼續對戰':'繼續對戰　Enter';sharePause();syncMusic();beep('ui')}
-function home(){kittyPrize.clear();showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
+function home(){
+ // Rematches and rounds keep the same fighters. Selection ends their forms.
+ if(actors)for(const a of actors)if(a?.id===4)a.weiForm=false;
+ kittyPrize.clear();showcase=null;trialRun=null;$('again').disabled=false;wantReel=false;screen='menu';if(net.active)leaveRoom();syncMusic();paused=false;book=false;resetPads();$('home').hidden=$('top').hidden=false;$('pause').hidden=$('guide').hidden=$('tools').hidden=true;options()}
 async function start(){
  if(net.selecting)return;
  if(mode===3&&!net.active){roomMenu();return}
@@ -1686,7 +1690,9 @@ async function nextStage(){
 function newRound(){
  stopCall();lastCall='';globalThis.Cinema?.reset();
  drill=null;showcase=null;$('speed').hidden=true;$('reel').hidden=mode!==2;$('reel').textContent='F　示範';gazeState.length=0;resetPads();phase=mode===2?'play':'intro';elapsed=0;seconds=60;balls=[];fx=[];shake=flash=stop=slow=0;cam=0;zoom=mode===2?1.36:1.11;tilt=0;cut=null;win=-1;msg='';
- actors=[0,1].map(i=>({i,id:fighterId(i),x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:trialRun&&!i?trialRun.hp:100,trail:trialRun&&!i?trialRun.hp:100,ate:!!trialRun?.ate&&!i,wait:0,meter:mode===2?300:round>1&&!(trialRun&&i)?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
+ actors=[0,1].map(i=>({i,id:fighterId(i),
+   ...(fighterId(i)===4&&actors?.[i]?.id===4&&actors[i].weiForm?{weiForm:true}:{}),
+   x:640+(i?1:-1)*(mode===2?76:244),f:i?-1:1,y:0,vy:0,vx:0,hp:trialRun&&!i?trialRun.hp:100,trail:trialRun&&!i?trialRun.hp:100,ate:!!trialRun?.ate&&!i,wait:0,meter:mode===2?300:round>1&&!(trialRun&&i)?actors[i].meter:0,shotLock:0,tipsy:0,wake:0,max:0,stun:0,brace:0,block:0,fall:0,inv:0,walk:0,crouch:false,guard:false,act:null,roll:0,combo:0,ct:0,move:'',mt:0,chain:0,link:0,cancel:0,cancelAt:-999,chase:0,chaseAt:-999,juggle:0,ai:0,aiRest:0,aiOpen:0,airUsed:false,jt:0,run:false,land:0,back:0}));
 }
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{setMode(menuOrder[i]);options();if(mode===3)roomMenu()});
 $('play').onclick=start;$('pick').onclick=()=>cycleFighter(0);$('rival').onclick=()=>cycleFighter(1);$('level').onclick=()=>{level=(level+1)%3;options()};$('stagePick').onclick=nextStageArt;
@@ -2434,21 +2440,20 @@ function energy(a,n){a.meter=Math.min(300,a.meter+n)}
 function fires(a,k){return k==='shots'||k==='date'||k==='storm'||k==='wave'&&a.id!==2||k==='item'&&a.id===0}
 function shotBusy(a){return a.shotLock>0||balls.some(o=>o.a===a&&o.ttl>0)}
 function begin(a,b,q){
- // Check the two-stock input before remapping it to the shared ultra attack.
- // Both the button press and startup must be in MAX, even across hit stop.
- if(a.id===4&&q.kind==='weiRing'&&(q.weiCold||!novaReady(a))){
-   const pad=pads[a.i];
-   if(pad?.queue===q)pad.queue=null;
-   if(!a.act)label(a,'究極必殺・需先爆氣');
+ // The first ultimate input uses the existing grounded MAX startup.
+ // A second buffered cold input cannot spend the remaining two bars.
+ const firstForm=a.id===4&&q.kind==='weiRing'&&!a.weiForm&&!a.max;
+ if(firstForm)q={...q,kind:'max'};
+ else if(q.kind==='weiRing'&&(q.weiCold||!novaReady(a))){
+   if(pads[a.i]?.queue===q)pads[a.i].queue=null;
    return false
  }
-
  if(q.kind==='weiStar'&&!novaReady(a)){
    // A rejected command is spent immediately. Do not let it activate once
    // a subsequent MAX command is accepted or turn it into the 2-stock move.
    if(pads[a.i]?.queue===q){
      pads[a.i].queue=null;
-     if(a.id===4&&!a.act)label(a,'紫星引爆・需先爆氣')
+     if(a.id===4&&!a.act)label(a,'紫星引爆・需先變身')
    }
    return false
  }
@@ -2488,7 +2493,16 @@ function begin(a,b,q){
   a.wake=0;a.roll=27;a.rollD=q.dir<0?-1:1;a.inv=21;a.guard=false;a.crouch=false;label(a,labels[k]);dust(a);beep('swing');return true
  }
  if(k==='max'){
-  if(a.max||!spend(a))return false;a.max=540;a.inv=10;label(a,'MAX 爆氣');burst(a.x,450,a.id===4?'#ba74ff':'#ffdf46',32);beep('power');stop=9;return true
+  if(a.max)return false;
+  if(!spend(a)){
+    if(firstForm){label(a,'變身・需要一格氣');return true}
+    return false
+  }
+  if(a.id===4){
+    a.weiDebut=!a.weiForm;
+    a.weiForm=true
+  }
+  a.max=540;a.inv=10;label(a,a.id===4&&a.weiDebut?'小偉・變身':'MAX 爆氣');burst(a.x,450,a.id===4?'#ba74ff':'#ffdf46',32);beep('power');stop=9;return true
  }
  if(k==='toast'&&a.tipsy>0){label(a,'乾杯・效果仍在');return true}
  if(k==='heal'&&a.ate&&mode!==2){label(a,'本局已補給');return true}
@@ -2544,7 +2558,7 @@ function begin(a,b,q){
  if(pursuitCancel){pre=Math.min(pre,6);active=Math.max(active,5)}
  if(cancel)pre=2;
  if(drive){pre=10;reach=187;dmg=13;stun=25;post=23;push=11;dust(a);pads[a.i].run=false}
- let enhanced=superMove&&k!=='wafer'&&k!=='nine'&&a.max>0,extension=superMove&&b.stun>0&&a.combo>0&&a.ct>0;
+ let enhanced=superMove&&k!=='wafer'&&k!=='nine'&&(a.max>0||ring||k==='weiStar'),extension=superMove&&b.stun>0&&a.combo>0&&a.ct>0;
  const ember=a.id===2&&k==='ultra';
  if(ember&&extension)pre=4;
  if(id===3&&k==='storm'&&enhanced)active+=8;
@@ -4907,15 +4921,18 @@ function weiDecide(a,b,p,d,ch,locked,threat,doit){
  if(a.max>525)return;
  const safe=!threat&&!b.act&&!balls.some(o=>o.a===b&&o.ttl>0);
  // Commit three stocks only at mid range on expert. Never fire into a live projectile.
- if(level===2&&a.max>1&&novaReady(a)&&safe&&!b.guard&&d>400&&d<510&&a.meter===300&&ch<.19&&
+ if(level===2&&novaReady(a)&&safe&&!b.guard&&d>400&&d<510&&a.meter===300&&ch<.19&&
     !balls.some(o=>o.a===a&&o.ttl>0)&&simTick>=(a.weiNextStar||0)){
    use('weiStar');a.weiNextStar=simTick+720;return
  }
- if(safe&&d>=342&&!a.max&&a.meter>=100&&simTick>=(a.weiNextMax||0)&&
+ if(safe&&d>=342&&!novaReady(a)&&!a.max&&a.meter>=100&&simTick>=(a.weiNextMax||0)&&
     ch<(a.meter>=300?[.04,.38,.53]:[.02,.09,.14])[level]){
-    use('max');a.ai=19;a.weiNextMax=simTick+700;return
+    use('weiRing');a.ai=19;a.weiNextMax=simTick+700;return
  }
- if(a.max>1&&novaReady(a)&&!threat&&!b.guard&&a.meter>=200&&d<=325&&simTick>=(a.weiNextClaw||0)&&
+ if(safe&&!novaReady(a)&&a.meter>=300&&d>183&&d<=325&&ch<[0,.10,.18][level]){
+    use('weiRing');a.ai=19;return
+ }
+ if(novaReady(a)&&!threat&&!b.guard&&a.meter>=200&&d<=325&&simTick>=(a.weiNextClaw||0)&&
     ch<[0,.22,.36][level]){
     use('weiRing');a.weiNextClaw=simTick+450;return
  }
@@ -6986,6 +7003,7 @@ for (const [n,name,normal,burst] of [
 actionFrames[4]=weiSheets[0];restFrames[4]=[0,1,19,1].map(n=>weiSheets[0][n]);
 function weiPower(a){
  // The opening freeze shows the fingers meeting the glasses before the change.
+ if(a.weiForm)return !(a.weiDebut&&a.max===540&&stop>4);
  return !!(a.act?.weiMax||a.weiWinMax||a.max>0&&!(a.max===540&&stop>4))
 }
 function weiFrame(a,n){if(n===80)return novaFrame(a);return n>=54&&n<60?weiClawFrames[n-54]:weiSheets[+weiPower(a)][n]}
@@ -7753,7 +7771,8 @@ function weiMark(a,v){
 }
 // R15. The gate reads live MAX only. A consumed super's costume flag must
 // never be usable as another stock of MAX. The opening glasses flash is not ready.
-function novaReady(a){return a.id===4&&a.max>0&&weiPower(a)}
+// Persistent form unlocks both finishers. MAX only controls the timed buff.
+function novaReady(a){return a.id===4&&!!(a.weiForm||a.max>0&&weiPower(a))}
 // Only the index is animated. The same 3-joint chain drives the visible
 // finger, reflected image, and the world-space star at the tip, even on hitstop.
 const novaScale=328/1535,novaAxis=441;
@@ -11950,18 +11969,20 @@ function score(a,i){
  if(touchMetersHigh){
   // Leave the corners clear for the thumbs. Nest the meter under the life bar.
   plate(113,84,304,29,9,'#020713d9');
+  if(a.id===4&&a.max)fill('#efd2ff',166,107,242*a.max/540,2);
   for(let j=0;j<3;j++){
-   const v=sat((a.max?a.max/540*300:a.meter)/100-j);
+   const v=sat((a.max&&a.id!==4?a.max/540*300:a.meter)/100-j);
    plate(166+j*81,91,80,14,5,'#414968');
    if(v>0)plate(166+j*81,91,75*v+5,14,5,a.max?(a.id===4?'#ac5cff':'#ffcf28'):col)
   }
   c.restore();
-  word(a.max?'MAX':Math.floor(a.meter/100),x+dir*111,98,a.max?17:24,a.max?(a.id===4?'#ecceff':'#ffdc69'):col,'center',true,3);
+  word(a.max&&a.id!==4?'MAX':Math.floor(a.meter/100),x+dir*111,98,a.max&&a.id!==4?17:24,a.max?(a.id===4?'#ecceff':'#ffdc69'):col,'center',true,3);
   return
  }
  plate(19,615,328,43,14,'#020713e6');
+ if(a.id===4&&a.max)fill('#efd2ff',81,647,242*a.max/540,3);
  for(let j=0;j<3;j++){
-  const v=sat((a.max?a.max/540*300:a.meter)/100-j);
+  const v=sat((a.max&&a.id!==4?a.max/540*300:a.meter)/100-j);
   plate(81+j*82,628,82,16,6,'#3b465d');
   if(v>0)plate(81+j*82,628,76*v+6,16,6,a.max?(a.id===4?'#ac5cff':'#ffcf28'):grad(81,630,81,644,'#fffcfa',col,secondary))
 
@@ -14165,7 +14186,7 @@ $('musicTop').onclick=$('musicFight').onclick=()=>{
 // entire pack may advertise a fifth fighter. Keep the negotiated roster
 // fixed through ready, rematches and transport reconnection.
 // Both peers must understand the new action and its cinematic snapshot.
-const weiProtocol='nc-wei/5';
+const weiProtocol='nc-wei/6';
 const legacyPick=id=>id===4?3:id;
 const rosterSize=()=>net.weiRoom?5:4;
 const validFighter=(id,size=rosterSize())=>Number.isInteger(id)&&id>=0&&id<size;
@@ -15107,7 +15128,7 @@ function installTouch(){
    cy=tall?Math.max(fit*360,fit*360+gapH*.27+edge*.45):stageH/2;
    hintBox.hidden=!tall||dual||gapH<90||screen!=='fight'||!!showcase;
    hintBox.style.top=Math.round(cy+fit*360+gapH*.08)+'px';
-   hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>方向 ＋ <strong>招式</strong>　'+((net.guest?rival:hero)===4?'爆氣後兩格氣按':'兩格氣按')+'<strong>究極</strong>';
+   hintBox.innerHTML='<b>往後防禦・斜後下蹲防</b><br>方向 ＋ <strong>招式</strong>　'+((net.guest?rival:hero)===4?'<strong>究極</strong> 首次變身，再按出招':'兩格氣按<strong>究極</strong>');
   }
   if(screen!=='fight'||aux)hintBox.hidden=true;
   css('fit',String(fit));css('center',cy);rasterSize(fit);
@@ -15152,13 +15173,13 @@ function installTouch(){
    if(has){
      const heldHere=charging&&counts[i][11]>0;
      const star=a.id===4&&y<0&&!a.y;
-     const needsMax=a.id===4&&!novaReady(a);
-     const low=needsMax||a.meter<(star?300:200)&&!heldHere;
-     const label=needsMax?'需先爆氣':star?(low?'需三格氣':'紫星引爆'):heldHere?'蓄力中':low?'需兩格氣':[nineTitle,waferTitle,'曖昧助攻',kickLabel,'兩格氣'][a.id];
+     const cold=a.id===4&&!novaReady(a),shift=cold&&!star;
+     const low=star&&cold||a.meter<(star?300:shift?100:200)&&!heldHere;
+     const label=shift?(low?'需一格氣':'變身'):star?(cold?'需先變身':low?'需三格氣':'紫星引爆'):heldHere?'蓄力中':low?'需兩格氣':[nineTitle,waferTitle,'曖昧助攻',kickLabel,'兩格氣'][a.id];
      if(direct.firstElementChild.textContent!==(star?'終極':'究極')||direct.lastElementChild.textContent!==label||direct.dataset.night!==['nine','wafer','date','cross','wei'][a.id]){
        direct.firstElementChild.textContent=star?'終極':'究極';
        direct.lastElementChild.textContent=label;
-       direct.setAttribute('aria-label',star?'紫星引爆　需先爆氣並集滿三格氣':(a.id===4?'究極必殺　'+moveNames[4][15]:'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(needsMax?'　需先爆氣並保留兩格氣':low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
+       direct.setAttribute('aria-label',shift?'究極・首次變身　需要一格氣':star?'紫星引爆　需先變身並集滿三格氣':(a.id===4?'究極必殺　'+moveNames[4][15]:'究極必殺　'+moveNames[a.id][specials.indexOf(ultimateById[a.id])])+(low?'　需要兩格氣':a.id===1?'　按住蓄力，放開出拳':''));
        direct.dataset.night=['nine','wafer','date','cross','wei'][a.id]
      }
      direct.classList.toggle('dry',low);
@@ -15166,23 +15187,22 @@ function installTouch(){
      if(heldHere)direct.style.setProperty('--sweep',(a.act.charge*3)+'deg')
    }
    const name=(el,text)=>{
-    if(a.id===4&&(text===moveNames[4][15]||text==='需先爆氣')){
-      el.firstElementChild.textContent='究極';el.lastElementChild.textContent=text==='需先爆氣'?text:'兩格氣';
+    if(a.id===4&&(text===moveNames[4][15]||text==='變身')){
+      el.firstElementChild.textContent='究極';el.lastElementChild.textContent=text==='變身'?text:'兩格氣';
       el.dataset.night='wei';return
     }
     const cross=text===kickTitle,wafer=text===waferTitle||text==='蓄力中';if(el.dataset.keys==='a')el.firstElementChild.textContent=cross||wafer||text===nineTitle||text==='曖昧助攻'?'究極':'超必';el.lastElementChild.textContent=cross?kickLabel:text;el.dataset.night=wafer?'wafer':cross?'cross':text==='曖昧助攻'?'date':''};
    set('9',0,move(9),name);
    const ignite=x*a.f<0&&!a.y&&!a.max;
-   const locked=!ignite&&skillFor(a,10,x,y)==='weiRing'&&!novaReady(a);
-   set('a',1,channel?'蓄力中':ignite?'爆氣':locked?'需先爆氣':move(10),name);
+   const shortcut=skillFor(a,10,x,y)===ultimateById[a.id],opens=shortcut&&a.id===4&&!novaReady(a);
+   set('a',1,channel?'蓄力中':ignite?'爆氣':opens?'變身':move(10),name);
    const kind=evade(a,x*a.f,y);
    set('e',2,({blow:'吹飛',counter:'反擊',roll:'翻滾',toast:'乾杯',shots:'三杯'})[kind],(el,text)=>{
     el.lastChild.data=text;el.dataset.ready=kind==='counter';
     el.dataset.night=kind;el.firstElementChild.innerHTML=glyph[{blow:'67',counter:'8',roll:'45',toast:'toast',shots:'shots'}[kind]]
    });
    const superBtn=bank.querySelector('[data-keys="a"]');
-   superBtn.classList.toggle('dry',locked);
-   superBtn.classList.toggle('spent',!locked&&!channel&&a.meter<(skillFor(a,10,x,y)===ultimateById[a.id]?200:100))
+   superBtn.classList.toggle('spent',!channel&&a.meter<(shortcut&&!opens?200:100))
   })
  }
  function update(force=false){
